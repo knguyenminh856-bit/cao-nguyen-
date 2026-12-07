@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://hd2d/rig.gd" id="1_rig"]
+[ext_resource type="Script" path="res://inspector/stage/stage_loader.gd" id="2_loader"]
+
+[node name="StageRoot" type="Node3D"]
+script = ExtResource("1_rig")
+focus = Vector3(0, 0.9, 0)
+distance = 12.0
+
+[node name="StageLoader" type="Node3D" parent="."]
+script = ExtResource("2_loader")

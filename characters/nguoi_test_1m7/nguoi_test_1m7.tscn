@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://characters/nguoi_test_1m7/nguoi_test_1m7.gd" id="1_nguoi"]
+
+[node name="NguoiTest1m7" type="Node3D"]
+script = ExtResource("1_nguoi")
+body_height = 1.7
+eye_height = 1.59
+walk_mode = 0
+auto_enter_on_map = true
+walk_speed = 4.8
+run_speed = 9.2

@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Cao Nguyên HD-2D · Studio Web Inspector (Live Disk)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- ==================== TOP STUDIO HEADER ==================== -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+            <path d="M12 2.5L21 7.5V16.5L12 21.5L3 16.5V7.5L12 2.5Z" stroke="currentColor" stroke-width="1.8" fill="rgba(56,189,248,0.14)"/>
+            <path d="M12 2.5V12M12 12L21 7.5M12 12L3 7.5M12 12V21.5" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="brand-titles">
+          <span class="brand-name">CAO NGUYÊN · HD-2D INSPECTOR</span>
+          <span class="brand-sub">Zero-Repack · 1 unit = 32 texels · Nearest</span>
+        </div>
+      </div>
+
+      <div class="topbar-active-file" id="topbar-active-file" title="Chưa chọn tài nguyên">
+        <span class="active-file-label">Tài nguyên:</span>
+        <code id="active-res-badge">Chưa chọn file — Click bất kỳ mục nào ở cột trái để xem ngay</code>
+        <button type="button" class="icon-btn subtle" id="btn-copy-res" title="Sao chép đường dẫn res://" hidden>📋</button>
+      </div>
+
+      <div class="topbar-status">
+        <button type="button" class="quick-walk-btn" id="btn-quick-walk-1m7" title="Vào vai người cao 1.70m (tầm mắt 1.59m) đi bộ thực tế trong trường">🚶 Test Người 1m7</button>
+        <button type="button" class="quick-map-btn" id="btn-quick-main-map" title="Mở nhanh Bản đồ chính trong maps/" hidden>
+          🗺️ Map chính
+        </button>
+        <button type="button" class="quick-tunnel-btn" id="btn-quick-start-topbar" title="Bấm 1 chạm để bật ngay Cloudflare Tunnel 4G/5G và mở cửa sổ Link ĐT theo dõi tiến trình">
+          ⚡ Bật ĐT
+        </button>
+        <button type="button" class="mobile-link-btn" id="btn-tunnel-modal" title="Lấy đường dẫn mở trực tiếp trên Điện thoại (4G/5G/Wi-Fi)">
+          📱 Link ĐT
+        </button>
+        <div class="status-pill live" id="disk-status-pill" title="Đọc trực tiếp từ ổ cứng máy tính, không qua bộ nhớ đệm">
+          <span class="pulse-dot"></span>
+          <span id="disk-root-label">LIVE: d:\cao nguyen</span>
+        </div>
+        <div class="status-pill waiting" id="engine-status-pill" title="Trạng thái cầu nối nhân Godot WebGL2">
+          <span class="engine-dot"></span>
+          <span id="engine-status-label">Đang kết nối Godot…</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 3-COLUMN WORKSPACE ==================== -->
+    <div class="workspace-grid">
+      <div class="mobile-drawer-backdrop" id="mobile-drawer-backdrop" hidden></div>
+
+      <!-- ==================== LEFT COLUMN: 6-FOLDER LIVE CATALOG ==================== -->
+      <aside class="panel panel-left" id="panel-left-drawer" aria-label="Cây 6 thư mục trực tiếp từ máy">
+        <div class="drawer-grab-pill" aria-hidden="true"></div>
+        <div class="panel-header">
+          <div class="panel-title-row">
+            <h2 class="panel-title">Ổ Đĩa Trực Tiếp (6 Thư Mục)</h2>
+            <div class="panel-title-actions">
+              <span class="count-chip" id="total-files-chip">0 file</span>
+              <button type="button" class="drawer-close-btn" id="btn-close-left-drawer" aria-label="Đóng ngăn chọn file">✕ Đóng</button>
+            </div>
+          </div>
+
+          <div class="disk-toolbar">
+            <button type="button" class="action-btn" id="btn-refresh-disk" title="Quét nóng lại 6 thư mục ngay lập tức">
+              <span class="btn-ico">🔄</span> Làm mới từ ổ đĩa
+            </button>
+            <label class="toggle-pill" title="Tự động kiểm tra thay đổi trên đĩa mỗi 1.5 giây và nạp lại nóng">
+              <input type="checkbox" id="chk-hot-reload" checked />
+              <span class="toggle-track"></span>
+              <span class="toggle-text">Hot-Reload</span>
+            </label>
+          </div>
+
+          <div class="search-box">
+            <span class="search-ico" aria-hidden="true">🔍</span>
+            <input
+              type="search"
+              id="catalog-search"
+              placeholder="Tìm tên file, thư mục, .tscn, .png, .gd… (/)"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" class="clear-search-btn" id="btn-clear-search" hidden title="Xóa bộ lọc">✕</button>
+          </div>
+
+          <!-- 6 Standard Folder Filter Tabs + All -->
+          <div class="category-pills" id="category-pills" role="tablist" aria-label="Bộ lọc 6 thư mục chuẩn">
+            <button type="button" class="cat-pill active" data-cat="all">
+              <span>✨ Tất cả</span><strong id="cnt-all">0</strong>
+            </button>
+            <button type="button" class="cat-pill" data-cat="maps">
+              <span>🗺️ Maps</span><strong id="cnt-maps">0</strong>
+            </button>
+            <button type="button" class="cat-pill" data-cat="characters">
+              <span>🧍 Characters</span><strong id="cnt-characters">0</strong>
+            </button>
+            <button type="button" class="cat-pill" data-cat="animations">
+              <span>🎞️ Animations</span><strong id="cnt-animations">0</strong>
+            </button>
+            <button type="button" class="cat-pill" data-cat="models">
+              <span>🧊 Models</span><strong id="cnt-models">0</strong>
+            </button>
+            <button type="button" class="cat-pill" data-cat="textures">
+              <span>🎨 Textures</span><strong id="cnt-textures">0</strong>
+            </button>
+            <button type="button" class="cat-pill" data-cat="layers">
+              <span>🌤️ Layers</span><strong id="cnt-layers">0</strong>
+            </button>
+          </div>
+        </div>
+
+        <div class="catalog-tree-scroll" id="catalog-tree-container">
+          <!-- Populated dynamically from /api/catalog -->
+        </div>
+      </aside>
+
+      <!-- ==================== CENTER COLUMN: MULTI-MODE STAGE ==================== -->
+      <main class="stage-column" aria-label="Sân khấu kiểm tra độc lập đa chế độ">
+        <!-- Stage Top Toolbar -->
+        <div class="stage-toolbar">
+          <div class="toolbar-row">
+            <!-- View Mode Switcher -->
+            <div class="seg-group" role="tablist" aria-label="Chế độ hiển thị sân khấu">
+              <button type="button" class="seg-btn active" data-view="3d" id="tab-view-3d">
+                🧊 3D HD-2D Stage
+              </button>
+              <button type="button" class="seg-btn" data-view="blueprint" id="tab-view-blueprint">
+                📐 Bản Vẽ Khối 3D
+              </button>
+              <button type="button" class="seg-btn" data-view="2d" id="tab-view-2d">
+                🔍 2D Pixel / Sprite Sheet Loupe
+              </button>
+              <button type="button" class="seg-btn" data-view="code" id="tab-view-code">
+                📄 Mã Nguồn File Gốc
+              </button>
+            </div>
+
+            <div class="toolbar-divider"></div>
+
+            <!-- Lighting & Atmosphere Presets (set_env) -->
+            <div class="seg-group" id="env-preset-group" aria-label="Ánh sáng môi trường">
+              <button type="button" class="seg-btn env-btn" data-env="golden" title="Ánh nắng chiều ấm áp HD-2D">
+                🌅 Hoàng hôn (Golden)
+              </button>
+              <button type="button" class="seg-btn env-btn" data-env="night" title="Ánh trăng lạnh & đèn nội thất ấm">
+                🌙 Ban đêm (Night)
+              </button>
+              <button type="button" class="seg-btn env-btn" data-env="rain" title="Thời tiết mưa & phản xạ mặt ướt">
+                🌧️ Mưa (Rain)
+              </button>
+              <button type="button" class="seg-btn env-btn active" data-env="studio" title="Ánh sáng trung tính kiểm tra đúng mã màu ramp">
+                💡 Studio chuẩn màu
+              </button>
+            </div>
+          </div>
+
+          <div class="toolbar-row toolbar-row-secondary" id="toolbar-3d-controls">
+            <!-- Lớp hiển thị Map -->
+            <div class="chip-group" aria-label="Lớp hiển thị Map">
+              <button type="button" class="tool-chip active" id="btn-layer-macro" title="Bật/tắt kiến trúc &amp; địa hình lớn (Tòa nhà, Sân, Rào)">
+                🏛️ Vật chất lớn
+              </button>
+              <button type="button" class="tool-chip active" id="btn-layer-items" title="Bật/tắt lớp Item nhỏ (Máy bán nước, Trạm điện, Ghế, Đèn, Xe)">
+                🪑 Item nhỏ
+              </button>
+              <button type="button" class="tool-chip" id="btn-layer-trees" title="Bật/tắt lớp Cây xanh cảnh quan">
+                🌳 Cây xanh
+              </button>
+              <button type="button" class="tool-chip" id="btn-layer-details" title="Bật/tắt chi tiết kiến trúc phụ (cửa, mái, phào)">
+                ✨ Chi tiết khối
+              </button>
+            </div>
+
+            <div class="toolbar-divider"></div>
+
+            <!-- Camera tự do -->
+            <div class="chip-group" aria-label="Camera tự do">
+              <button type="button" class="tool-chip active" id="btn-touch-mode" title="Chuyển chế độ 1 ngón/chuột: Kéo tự do hoặc Xoay 360°">
+                ✋ Kéo tự do
+              </button>
+              <button type="button" class="tool-chip" id="btn-cam-zoom-in" title="Phóng to Camera 3D">
+                🔍+
+              </button>
+              <button type="button" class="tool-chip" id="btn-cam-zoom-out" title="Thu nhỏ Camera 3D">
+                🔍−
+              </button>
+            </div>
+
+            <div class="toolbar-divider"></div>
+
+            <!-- Visual Helpers -->
+            <div class="chip-group" aria-label="Công cụ đo lường &amp; hậu kỳ">
+              <button type="button" class="tool-chip" id="btn-toggle-grid" title="Bật/tắt lưới mặt đất 1 unit = 32 texels">
+                📏 Lưới 1u=32px
+              </button>
+              <button type="button" class="tool-chip" id="btn-toggle-human" title="Bật/tắt khung chuẩn tỉ lệ nhân vật cao 2.0u (64px)">
+                🧍 Khung tỉ lệ người 2u
+              </button>
+              <button type="button" class="tool-chip" id="btn-toggle-dof" title="Bật/tắt Tilt-Shift Bokeh DOF">
+                🌫️ DOF
+              </button>
+              <button type="button" class="tool-chip" id="btn-toggle-fog" title="Bật/tắt sương mù chiều sâu">
+                ☁️ Fog
+              </button>
+            </div>
+
+            <div class="toolbar-divider"></div>
+
+            <!-- Quick Camera Angles -->
+            <div class="chip-group" id="camera-preset-group" aria-label="Góc xoay Camera nhanh">
+              <button type="button" class="tool-chip cam-chip active" data-cam="wide" data-yaw="0" data-pitch="42" data-zoom="16">Toàn cảnh rộng 42°</button>
+              <button type="button" class="tool-chip cam-chip" data-cam="top" data-yaw="0" data-pitch="58" data-zoom="24">Nhìn từ trên 58°</button>
+              <button type="button" class="tool-chip cam-chip" data-cam="backyard" data-yaw="-48" data-pitch="40" data-zoom="10">Sân sau (Tây)</button>
+              <button type="button" class="tool-chip cam-chip" data-cam="shed" data-yaw="145" data-pitch="40" data-zoom="10">Nhà xe (Đông Bắc)</button>
+              <button type="button" class="tool-chip cam-chip" data-cam="front" data-yaw="0" data-pitch="22" data-zoom="-8">Mặt trước 0°</button>
+              <button type="button" class="tool-chip cam-chip" data-cam="left" data-yaw="-85" data-pitch="28" data-zoom="6">Cạnh trái -85°</button>
+              <button type="button" class="tool-chip cam-chip" data-cam="rear" data-yaw="180" data-pitch="32" data-zoom="8">Mặt sau 180°</button>
+              <button type="button" class="tool-chip" id="btn-reset-cam" title="Đưa Camera về tâm chuẩn">
+                ↺ Reset Camera
+              </button>
+            </div>
+
+            <div class="toolbar-divider"></div>
+
+            <!-- Floor Cutaway Selector -->
+            <div class="cutaway-group" aria-label="Cắt tầng kiến trúc Cutaway">
+              <span class="mini-label">Cutaway:</span>
+              <button type="button" class="tool-chip cut-chip active" data-floor="-1">Full</button>
+              <button type="button" class="tool-chip cut-chip" data-floor="0">Tầng 1</button>
+              <button type="button" class="tool-chip cut-chip" data-floor="1">Tầng 2</button>
+              <button type="button" class="tool-chip cut-chip" data-floor="2">Tầng 3</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage Viewport Stack -->
+        <div class="stage-viewport-wrap">
+          <!-- 1) 3D HD-2D Godot Stage (kept alive in background when switching tabs) -->
+          <section class="stage-pane active" id="stage-3d-pane" aria-label="Sân khấu 3D Godot WebGL2">
+            <iframe
+              id="godot-frame"
+              src="/web_engine/engine.html"
+              title="Godot 4 WebGL2 HD-2D Stage"
+              allow="autoplay; fullscreen; gamepad"
+            ></iframe>
+
+            <!-- Welcome & 1-Tap Main Map Card (auto-hidden as soon as an asset is loaded) -->
+            <div class="stage-welcome-card" id="stage-welcome-card">
+              <div class="welcome-badge">⚡ LIVE DISK · MOBILE &amp; DESKTOP</div>
+              <h3 class="welcome-title">Sân Khấu Kiểm Tra 3D HD-2D</h3>
+              <p class="welcome-desc" id="welcome-status-desc">
+                1 ngón tay kéo: <strong>Xoay 360°</strong> · 2 ngón chụm/mở &amp; kéo: <strong>Zoom &amp; Pan mặt đất</strong>
+              </p>
+              <div class="welcome-actions">
+                <button type="button" class="welcome-cta-walk" id="btn-welcome-walk-1m7">🚶 Nhập vai Người 1m7</button>
+                <button type="button" class="welcome-cta-primary" id="btn-welcome-open-map">
+                  🗺️ Mở ngay Map chính
+                </button>
+                <button type="button" class="welcome-cta-secondary" id="btn-welcome-browse">
+                  📂 Chọn File (6 mục)
+                </button>
+              </div>
+            </div>
+
+            <!-- Walk 1m7 HUD (In-map First/Third Person Controller Overlay) -->
+            <div class="walk-1m7-hud" id="walk-1m7-hud" style="display: none;">
+              <div class="walk-hud-header">
+                <span class="walk-hud-readout" id="walk-1m7-readout">🧍 Người 1.70m · Sân trệt</span>
+                <div class="walk-hud-floors">
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-down" title="Đi xuống tầng dưới (Phím Q)">▼ Lầu −</button>
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-up" title="Đi lên tầng trên (Phím E)">▲ Lầu +</button>
+                  <button type="button" class="walk-floor-btn pad-toggle-btn" id="btn-walk-pad-toggle" title="Bật/tắt cụm phím điều hướng ảo">🎮 Phím ảo</button>
+                </div>
+              </div>
+              <div class="walk-hud-modes">
+                <button type="button" class="walk-mode-btn active" data-wmode="1" title="Góc nhìn thứ nhất 1m7 (Phím V)">👁️ Góc 1</button>
+                <button type="button" class="walk-mode-btn" data-wmode="2" title="Góc nhìn thứ ba thấy nhân vật (Phím V)">🧍 Góc 3</button>
+                <button type="button" class="walk-mode-btn" data-wmode="0" title="Toàn cảnh chiến lược (Phím V)">🦅 Toàn cảnh</button>
+              </div>
+              <div class="walk-hud-teleports">
+                <button type="button" class="walk-tp-btn" data-tp="gate">🚪 Cổng</button>
+                <button type="button" class="walk-tp-btn" data-tp="courtyard">🏫 Sân U</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f2">🏢 Lầu 2</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f3">🏢 Lầu 3</button>
+                <button type="button" class="walk-tp-btn" data-tp="left_alley">🛤️ Hẻm 2 tòa</button>
+                <button type="button" class="walk-tp-btn" data-tp="sports">🏀 Sân TD</button>
+                <button type="button" class="walk-tp-btn" data-tp="shed">🛵 Nhà xe</button>
+              </div>
+              <div class="walk-hud-gamepad" id="walk-hud-gamepad" style="display: none;">
+                <div class="pad-dpad">
+                  <button type="button" class="pad-btn" data-dir="up" title="Tiến lên (W / ↑)">▲</button>
+                  <div class="pad-row-mid">
+                    <button type="button" class="pad-btn" data-dir="left" title="Trái (A / ←)">◄</button>
+                    <button type="button" class="pad-btn" data-dir="down" title="Lùi (S / ↓)">▼</button>
+                    <button type="button" class="pad-btn" data-dir="right" title="Phải (D / →)">►</button>
+                  </div>
+                </div>
+                <div class="pad-actions">
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_left" title="Xoay trái (Q)">⟲</button>
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_right" title="Xoay phải (E)">⟳</button>
+                </div>
+              </div>
+              <div class="walk-hud-tips">
+                WASD / Phím điều hướng đi bộ · Shift chạy · Kéo chuột nhìn 360° · V đổi góc
+              </div>
+            </div>
+          </section>
+
+          <!-- 2) 2D Pixel / Sprite Sheet Loupe -->
+          <section class="stage-pane" id="stage-2d-pane" aria-label="Kính lúp soi Pixel Art & Sprite Sheet">
+            <div class="loupe-subbar">
+              <div class="chip-group" id="loupe-zoom-group">
+                <span class="mini-label">Zoom nguyên:</span>
+                <button type="button" class="tool-chip zoom-chip" data-zoom="1">1×</button>
+                <button type="button" class="tool-chip zoom-chip" data-zoom="2">2×</button>
+                <button type="button" class="tool-chip zoom-chip active" data-zoom="4">4×</button>
+                <button type="button" class="tool-chip zoom-chip" data-zoom="8">8×</button>
+                <button type="button" class="tool-chip zoom-chip" data-zoom="16">16×</button>
+              </div>
+
+              <div class="chip-group">
+                <button type="button" class="tool-chip active" id="btn-loupe-grid32" title="Hiển thị lưới 32×32 px = 1 unit">
+                  📐 Lưới 32×32px (1u)
+                </button>
+                <button type="button" class="tool-chip" id="btn-loupe-grid1" title="Hiển thị lưới từng texel 1×1 px (khi zoom ≥ 4×)">
+                  🔲 Lưới 1px
+                </button>
+                <button type="button" class="tool-chip active" id="btn-loupe-checker" title="Đổi nền caro trong suốt Sáng/Tối">
+                  ♟️ Nền Caro
+                </button>
+              </div>
+
+              <div class="seg-group" id="loupe-crop-group">
+                <button type="button" class="seg-btn active" data-loupe-mode="sheet">Toàn bộ Sheet</button>
+                <button type="button" class="seg-btn" data-loupe-mode="frame">Cắt từng Frame</button>
+              </div>
+
+              <div class="loupe-image-picker-wrap" id="loupe-image-picker-wrap" hidden>
+                <label class="mini-label" for="loupe-image-select">Ảnh:</label>
+                <select id="loupe-image-select" class="compact-select"></select>
+              </div>
+
+              <span class="loupe-dims-readout" id="loupe-dims-readout">—</span>
+            </div>
+
+            <div class="loupe-canvas-scroll checker-dark" id="loupe-scroll">
+              <div class="loupe-empty" id="loupe-empty">
+                <div class="empty-glyph">🎨</div>
+                <h3>Chế độ Soi Pixel Art &amp; Sprite Sheet (Nearest 1:1)</h3>
+                <p>Chọn một file <code>.png</code>, <code>.anim.json</code>, nhân vật hoặc model có texture ở cột trái để soi từng pixel và cắt khung frame trực tiếp từ đĩa cứng.</p>
+              </div>
+              <div class="loupe-stage-inner" id="loupe-stage-inner" hidden>
+                <canvas id="loupe-canvas"></canvas>
+              </div>
+            </div>
+
+            <!-- Walk 1m7 HUD (In-map First/Third Person Controller Overlay) -->
+            <div class="walk-1m7-hud" id="walk-1m7-hud" style="display: none;">
+              <div class="walk-hud-header">
+                <span class="walk-hud-readout" id="walk-1m7-readout">🧍 Người 1.70m · Sân trệt</span>
+                <div class="walk-hud-floors">
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-down" title="Đi xuống tầng dưới (Phím Q)">▼ Lầu −</button>
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-up" title="Đi lên tầng trên (Phím E)">▲ Lầu +</button>
+                  <button type="button" class="walk-floor-btn pad-toggle-btn" id="btn-walk-pad-toggle" title="Bật/tắt cụm phím điều hướng ảo">🎮 Phím ảo</button>
+                </div>
+              </div>
+              <div class="walk-hud-modes">
+                <button type="button" class="walk-mode-btn active" data-wmode="1" title="Góc nhìn thứ nhất 1m7 (Phím V)">👁️ Góc 1</button>
+                <button type="button" class="walk-mode-btn" data-wmode="2" title="Góc nhìn thứ ba thấy nhân vật (Phím V)">🧍 Góc 3</button>
+                <button type="button" class="walk-mode-btn" data-wmode="0" title="Toàn cảnh chiến lược (Phím V)">🦅 Toàn cảnh</button>
+              </div>
+              <div class="walk-hud-teleports">
+                <button type="button" class="walk-tp-btn" data-tp="gate">🚪 Cổng</button>
+                <button type="button" class="walk-tp-btn" data-tp="courtyard">🏫 Sân U</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f2">🏢 Lầu 2</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f3">🏢 Lầu 3</button>
+                <button type="button" class="walk-tp-btn" data-tp="left_alley">🛤️ Hẻm 2 tòa</button>
+                <button type="button" class="walk-tp-btn" data-tp="sports">🏀 Sân TD</button>
+                <button type="button" class="walk-tp-btn" data-tp="shed">🛵 Nhà xe</button>
+              </div>
+              <div class="walk-hud-gamepad" id="walk-hud-gamepad" style="display: none;">
+                <div class="pad-dpad">
+                  <button type="button" class="pad-btn" data-dir="up" title="Tiến lên (W / ↑)">▲</button>
+                  <div class="pad-row-mid">
+                    <button type="button" class="pad-btn" data-dir="left" title="Trái (A / ←)">◄</button>
+                    <button type="button" class="pad-btn" data-dir="down" title="Lùi (S / ↓)">▼</button>
+                    <button type="button" class="pad-btn" data-dir="right" title="Phải (D / →)">►</button>
+                  </div>
+                </div>
+                <div class="pad-actions">
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_left" title="Xoay trái (Q)">⟲</button>
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_right" title="Xoay phải (E)">⟳</button>
+                </div>
+              </div>
+              <div class="walk-hud-tips">
+                WASD / Phím điều hướng đi bộ · Shift chạy · Kéo chuột nhìn 360° · V đổi góc
+              </div>
+            </div>
+          </section>
+
+          <!-- 3) Raw Disk Source Code Viewer -->
+          <section class="stage-pane" id="stage-code-pane" aria-label="Trình xem mã nguồn trực tiếp trên đĩa">
+            <div class="code-subbar">
+              <div class="code-file-selector">
+                <span class="mini-label">File đang đọc trên đĩa:</span>
+                <select id="code-file-select" class="compact-select"></select>
+                <span class="code-meta-badge" id="code-meta-badge">—</span>
+              </div>
+              <div class="chip-group">
+                <button type="button" class="tool-chip" id="btn-reload-code" title="Đọc lại nội dung mới nhất từ ổ cứng">
+                  🔄 Đọc lại từ đĩa
+                </button>
+                <button type="button" class="tool-chip" id="btn-copy-code" title="Sao chép toàn bộ mã nguồn">
+                  📋 Sao chép mã
+                </button>
+              </div>
+            </div>
+            <div class="code-viewer-scroll" id="code-viewer-scroll">
+              <div class="code-empty" id="code-empty">
+                <div class="empty-glyph">📄</div>
+                <h3>Xem Trực Tiếp File Gốc Trên Ổ Đĩa</h3>
+                <p>Chọn bất kỳ file <code>.tscn</code>, <code>.gd</code>, <code>.gdshader</code>, <code>.anim.json</code> nào ở cột trái để đọc nội dung sống trên ổ cứng.</p>
+              </div>
+              <div class="code-table-wrap" id="code-table-wrap" hidden>
+                <pre class="code-lines" id="code-lines" aria-hidden="true"></pre>
+                <pre class="code-content" id="code-content"></pre>
+              </div>
+            </div>
+
+            <!-- Walk 1m7 HUD (In-map First/Third Person Controller Overlay) -->
+            <div class="walk-1m7-hud" id="walk-1m7-hud" style="display: none;">
+              <div class="walk-hud-header">
+                <span class="walk-hud-readout" id="walk-1m7-readout">🧍 Người 1.70m · Sân trệt</span>
+                <div class="walk-hud-floors">
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-down" title="Đi xuống tầng dưới (Phím Q)">▼ Lầu −</button>
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-up" title="Đi lên tầng trên (Phím E)">▲ Lầu +</button>
+                  <button type="button" class="walk-floor-btn pad-toggle-btn" id="btn-walk-pad-toggle" title="Bật/tắt cụm phím điều hướng ảo">🎮 Phím ảo</button>
+                </div>
+              </div>
+              <div class="walk-hud-modes">
+                <button type="button" class="walk-mode-btn active" data-wmode="1" title="Góc nhìn thứ nhất 1m7 (Phím V)">👁️ Góc 1</button>
+                <button type="button" class="walk-mode-btn" data-wmode="2" title="Góc nhìn thứ ba thấy nhân vật (Phím V)">🧍 Góc 3</button>
+                <button type="button" class="walk-mode-btn" data-wmode="0" title="Toàn cảnh chiến lược (Phím V)">🦅 Toàn cảnh</button>
+              </div>
+              <div class="walk-hud-teleports">
+                <button type="button" class="walk-tp-btn" data-tp="gate">🚪 Cổng</button>
+                <button type="button" class="walk-tp-btn" data-tp="courtyard">🏫 Sân U</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f2">🏢 Lầu 2</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f3">🏢 Lầu 3</button>
+                <button type="button" class="walk-tp-btn" data-tp="left_alley">🛤️ Hẻm 2 tòa</button>
+                <button type="button" class="walk-tp-btn" data-tp="sports">🏀 Sân TD</button>
+                <button type="button" class="walk-tp-btn" data-tp="shed">🛵 Nhà xe</button>
+              </div>
+              <div class="walk-hud-gamepad" id="walk-hud-gamepad" style="display: none;">
+                <div class="pad-dpad">
+                  <button type="button" class="pad-btn" data-dir="up" title="Tiến lên (W / ↑)">▲</button>
+                  <div class="pad-row-mid">
+                    <button type="button" class="pad-btn" data-dir="left" title="Trái (A / ←)">◄</button>
+                    <button type="button" class="pad-btn" data-dir="down" title="Lùi (S / ↓)">▼</button>
+                    <button type="button" class="pad-btn" data-dir="right" title="Phải (D / →)">►</button>
+                  </div>
+                </div>
+                <div class="pad-actions">
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_left" title="Xoay trái (Q)">⟲</button>
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_right" title="Xoay phải (E)">⟳</button>
+                </div>
+              </div>
+              <div class="walk-hud-tips">
+                WASD / Phím điều hướng đi bộ · Shift chạy · Kéo chuột nhìn 360° · V đổi góc
+              </div>
+            </div>
+          </section>
+
+          <!-- 4) 2.5D/3D Interactive Blueprint & Scope Zone Editor -->
+          <section class="stage-pane bp-theme-light" id="stage-blueprint-pane" aria-label="Bản vẽ khối 2.5D/3D tương tác &amp; khoanh vùng chỉ định sửa">
+            <div class="bp-subbar" id="bp-subbar">
+              <div class="seg-group" id="bp-cam-group" aria-label="Góc nhìn bản vẽ khối">
+                <button type="button" class="seg-btn active" data-bp-cam="top2d" title="Chiếu bằng 2D CAD thẳng từ trên xuống (yaw 0°, pitch 90°)">🗺️ Mặt Bằng 2D</button>
+                <button type="button" class="seg-btn" data-bp-cam="iso3d" title="Góc nhìn hơi 3D (yaw -24°, pitch 46°)">🧊 Hơi 3D</button>
+                <button type="button" class="seg-btn" data-bp-cam="low3d" title="Nhìn thấp 3D để soi rõ chiều cao tầng lầu">🎥 Nhìn Thấp 3D</button>
+              </div>
+
+              <div class="seg-group" id="bp-tool-group" aria-label="Công cụ tương tác">
+                <button type="button" class="seg-btn active" data-bp-tool="select" title="Chọn &amp; di chuyển / kéo cạnh / kéo chiều cao">👆 Chọn / Kéo</button>
+                <button type="button" class="seg-btn" data-bp-tool="pan" title="Kéo tự do trượt bản vẽ đi bất kỳ đâu">✋ Kéo Map</button>
+                <button type="button" class="seg-btn" data-bp-tool="draw_zone" title="Kéo vẽ vùng chỉ định sửa màu vàng cam trên mặt sân">🎯 Khoanh Vùng</button>
+                <button type="button" class="seg-btn" data-bp-tool="orbit" title="Xoay &amp; nghiêng góc nhìn 3D">📷 Xoay Cam</button>
+              </div>
+
+              <div class="chip-group">
+                <button type="button" class="tool-chip active" id="bp-btn-theme" title="Chuyển giao diện bản vẽ Nền Sáng / Nền Tối">☀️ Sáng</button>
+                <button type="button" class="tool-chip" id="bp-btn-multiselect" title="Chế độ chọn nhiều khối cùng lúc (chạm nhiều lần để gom)">☑️ Chọn Nhiều</button>
+                <button type="button" class="tool-chip active" id="bp-btn-snap-grid" title="Đổi bước nhảy lưới (0.5u → 0.1u → Tắt)">🧲 Snap 0.5u</button>
+                <button type="button" class="tool-chip active" id="bp-btn-snap-edge" title="Tự động bắt dính mép khối lân cận">📐 Bắt Mép</button>
+              </div>
+
+              <div class="chip-group bp-add-wrap">
+                <button type="button" class="tool-chip bp-accent-chip" id="bp-btn-add-menu" title="Thêm khối công trình hoặc sân bãi mới">➕ Thêm Khối ▾</button>
+              </div>
+
+              <div class="chip-group">
+                <button type="button" class="tool-chip" id="bp-btn-group" title="Gộp nhóm các khối đang chọn (giữ nguyên hình dáng chữ U/L)">🔗 Gộp Nhóm</button>
+                <button type="button" class="tool-chip" id="bp-btn-merge" title="Hợp nhất các khối đang chọn thành 1 khối đặc mới">🧱 Hợp Nhất</button>
+                <button type="button" class="tool-chip" id="bp-btn-ungroup" title="Tách khối khỏi nhóm">✂️ Tách Nhóm</button>
+                <button type="button" class="tool-chip" id="bp-btn-split-z" title="Cắt đôi khối đang chọn theo trục dọc Z">🔪 Cắt Dọc Z</button>
+                <button type="button" class="tool-chip" id="bp-btn-split-x" title="Cắt đôi khối đang chọn theo trục ngang X">🔪 Cắt Ngang X</button>
+              </div>
+
+              <div class="chip-group">
+                <button type="button" class="tool-chip" id="bp-btn-dup" title="Nhân bản khối đang chọn">📋 Nhân Bản</button>
+                <button type="button" class="tool-chip" id="bp-btn-rot90" title="Xoay 90° khối đang chọn">🔄 Xoay 90°</button>
+                <button type="button" class="tool-chip bp-danger-chip" id="bp-btn-delete" title="Xóa khối đang chọn (Delete)">🗑️ Xóa</button>
+              </div>
+
+              <div class="chip-group">
+                <button type="button" class="tool-chip" id="bp-btn-undo" title="Hoàn tác (Ctrl+Z)">↩️ Undo</button>
+                <button type="button" class="tool-chip" id="bp-btn-redo" title="Làm lại (Ctrl+Y)">↪️ Redo</button>
+                <button type="button" class="tool-chip" id="bp-btn-reset-live" title="Khôi phục nguyên bản đọc trực tiếp từ maps/truong_cao_nguyen/">🔄 Map Thật</button>
+              </div>
+
+              <div class="chip-group bp-subbar-right">
+                <button type="button" class="tool-chip active" id="bp-btn-lock-outside" title="Khóa không cho xê dịch khối nằm ngoài vùng chỉ định">🔒 Khóa Ngoài Vùng</button>
+                <button type="button" class="tool-chip" id="bp-btn-toggle-drawer" title="Đóng/mở bảng thuộc tính &amp; vùng chỉ định">🎛️ Thuộc Tính</button>
+                <button type="button" class="tool-chip bp-export-chip" id="bp-btn-export" title="Lưu &amp; xuất file yêu cầu sửa theo vùng chỉ định">📤 Xuất Yêu Cầu Sửa</button>
+              </div>
+            </div>
+
+            <div class="bp-workspace">
+              <div class="bp-canvas-wrap" id="bp-canvas-wrap">
+                <canvas id="bp-canvas"></canvas>
+
+                <div class="bp-top-left-overlay">
+                  <div class="bp-hud-top" id="bp-hud-top">
+                    <span id="bp-hud-cursor">X: 0.0u · Z: 0.0u</span>
+                    <span id="bp-hud-cam">Yaw: 0° · Pitch: 90°</span>
+                    <span id="bp-hud-stats">0 khối · 0 sửa</span>
+                  </div>
+
+                  <div class="bp-hud-legend" id="bp-hud-legend">
+                    <span class="bp-leg"><i style="background:#d95b43"></i>Tòa nhà</span>
+                    <span class="bp-leg"><i style="background:#b94a48"></i>Nhà xe</span>
+                    <span class="bp-leg"><i style="background:#cbd5e1"></i>Thể thao</span>
+                    <span class="bp-leg"><i style="background:#c2cbd4"></i>Sân lát</span>
+                    <span class="bp-leg"><i style="background:#e8a590"></i>Gạch đỏ</span>
+                    <span class="bp-leg"><i style="background:#4eb86b"></i>Cây/Hoa</span>
+                    <span class="bp-leg"><i style="background:#64748b"></i>Rào/Đường</span>
+                    <span class="bp-leg"><i style="background:#2563eb"></i>Item nhỏ</span>
+                    <span class="bp-leg"><i style="background:#f59e0b"></i>Vùng sửa</span>
+                  </div>
+                </div>
+
+                <div class="bp-zoom-controls" id="bp-zoom-controls" aria-label="Thu phóng &amp; căn khung bản vẽ">
+                  <button type="button" class="bp-zoom-btn" id="bp-btn-zoom-in" title="Phóng to bản vẽ">+</button>
+                  <button type="button" class="bp-zoom-btn" id="bp-btn-zoom-out" title="Thu nhỏ bản vẽ">−</button>
+                  <button type="button" class="bp-zoom-btn bp-zoom-fit" id="bp-btn-zoom-fit" title="Căn vừa toàn bộ khuôn viên">⌖ Vừa Khung</button>
+                </div>
+
+                <div class="bp-add-menu" id="bp-add-menu" hidden>
+                  <div class="bp-add-menu-title">Chọn loại khối thêm vào tâm sân</div>
+                  <button type="button" class="bp-add-item" data-preset="building">🏛️ Tòa nhà (8×6u · H=7.4u · 2 tầng)</button>
+                  <button type="button" class="bp-add-item" data-preset="shed">🏍️ Nhà xe mái che (10×4u · H=3.2u)</button>
+                  <button type="button" class="bp-add-item" data-preset="sports">🏀 Sàn thể thao (14×10u · H=0.38u)</button>
+                  <button type="button" class="bp-add-item" data-preset="paved">🧱 Sân / Lối đi lát xám (8×4u · H=0.05u)</button>
+                  <button type="button" class="bp-add-item" data-preset="round_garden">🌺 Bồn hoa tròn (Ø4u · H=0.45u)</button>
+                  <button type="button" class="bp-add-item" data-preset="lawn">🌿 Bồn cỏ xanh (6×3u · H=0.37u)</button>
+                  <button type="button" class="bp-add-item" data-preset="fence">🚧 Hàng rào / Cổng (6×0.5u · H=2.0u)</button>
+                  <button type="button" class="bp-add-item" data-preset="prop">🪑 Item nhỏ / Tiện ích (1.5×1.5u · H=2.0u)</button>
+                </div>
+              </div>
+
+              <aside class="bp-inspector" id="bp-inspector" aria-label="Thuộc tính khối & Vùng chỉ định sửa">
+                <div class="bp-inspector-head">
+                  <span>🎛️ Thuộc Tính &amp; Vùng Sửa</span>
+                  <button type="button" class="drawer-close-btn" id="bp-btn-close-inspector">✕</button>
+                </div>
+                <div class="bp-inspector-scroll">
+                  <!-- Card 1: Selected Block Properties -->
+                  <section class="bp-card" id="bp-prop-card">
+                    <header class="bp-card-head">
+                      <h4>🧊 Khối Đang Chọn</h4>
+                      <span class="count-chip" id="bp-sel-count-chip">0</span>
+                    </header>
+                    <div class="bp-card-body" id="bp-prop-body">
+                      <div class="meta-placeholder">Chạm/click vào một khối trên bản vẽ 2.5D/3D để chỉnh tọa độ, kích thước <code>W×D</code>, <strong>Độ cao H</strong>, <strong>Cao độ Y</strong> và <strong>Số tầng</strong>.</div>
+                    </div>
+                  </section>
+
+                  <!-- Card 2: Scope Zones -->
+                  <section class="bp-card">
+                    <header class="bp-card-head">
+                      <h4>🎯 Vùng Chỉ Định Sửa</h4>
+                      <span class="count-chip" id="bp-zones-count-chip">0 vùng</span>
+                    </header>
+                    <div class="bp-card-body">
+                      <div class="bp-zone-actions">
+                        <button type="button" class="action-btn" id="bp-btn-zone-from-sel">🎯 Khoanh quanh khối chọn</button>
+                        <button type="button" class="action-btn" id="bp-btn-zone-draw">✏️ Vẽ vùng trên sân</button>
+                      </div>
+                      <div class="bp-zones-list" id="bp-zones-list">
+                        <div class="meta-placeholder">Chưa có vùng chỉ định. Khoanh vùng để khóa chặt phạm vi cho AI sửa đúng chỗ.</div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <!-- Card 3: Global Note & Save/Export -->
+                  <section class="bp-card">
+                    <header class="bp-card-head">
+                      <h4>📝 Lời Dặn &amp; Xuất File</h4>
+                      <span class="scale-rule-tag" id="bp-dirty-chip">Sạch</span>
+                    </header>
+                    <div class="bp-card-body bp-global-body">
+                      <textarea id="bp-global-note" class="bp-textarea" rows="3" placeholder="Ghi chú chung gửi cho AI (VD: Chỉ mở rộng sân thể thao và nâng nhà xe lên 4.2u)..."></textarea>
+                      <div class="bp-zone-actions">
+                        <button type="button" class="action-btn" id="bp-btn-save-draft">💾 Lưu Nháp</button>
+                        <button type="button" class="action-btn bp-btn-primary" id="bp-btn-export-side">📤 Xuất Yêu Cầu</button>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </aside>
+            </div>
+
+            <!-- Walk 1m7 HUD (In-map First/Third Person Controller Overlay) -->
+            <div class="walk-1m7-hud" id="walk-1m7-hud" style="display: none;">
+              <div class="walk-hud-header">
+                <span class="walk-hud-readout" id="walk-1m7-readout">🧍 Người 1.70m · Sân trệt</span>
+                <div class="walk-hud-floors">
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-down" title="Đi xuống tầng dưới (Phím Q)">▼ Lầu −</button>
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-up" title="Đi lên tầng trên (Phím E)">▲ Lầu +</button>
+                  <button type="button" class="walk-floor-btn pad-toggle-btn" id="btn-walk-pad-toggle" title="Bật/tắt cụm phím điều hướng ảo">🎮 Phím ảo</button>
+                </div>
+              </div>
+              <div class="walk-hud-modes">
+                <button type="button" class="walk-mode-btn active" data-wmode="1" title="Góc nhìn thứ nhất 1m7 (Phím V)">👁️ Góc 1</button>
+                <button type="button" class="walk-mode-btn" data-wmode="2" title="Góc nhìn thứ ba thấy nhân vật (Phím V)">🧍 Góc 3</button>
+                <button type="button" class="walk-mode-btn" data-wmode="0" title="Toàn cảnh chiến lược (Phím V)">🦅 Toàn cảnh</button>
+              </div>
+              <div class="walk-hud-teleports">
+                <button type="button" class="walk-tp-btn" data-tp="gate">🚪 Cổng</button>
+                <button type="button" class="walk-tp-btn" data-tp="courtyard">🏫 Sân U</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f2">🏢 Lầu 2</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f3">🏢 Lầu 3</button>
+                <button type="button" class="walk-tp-btn" data-tp="left_alley">🛤️ Hẻm 2 tòa</button>
+                <button type="button" class="walk-tp-btn" data-tp="sports">🏀 Sân TD</button>
+                <button type="button" class="walk-tp-btn" data-tp="shed">🛵 Nhà xe</button>
+              </div>
+              <div class="walk-hud-gamepad" id="walk-hud-gamepad" style="display: none;">
+                <div class="pad-dpad">
+                  <button type="button" class="pad-btn" data-dir="up" title="Tiến lên (W / ↑)">▲</button>
+                  <div class="pad-row-mid">
+                    <button type="button" class="pad-btn" data-dir="left" title="Trái (A / ←)">◄</button>
+                    <button type="button" class="pad-btn" data-dir="down" title="Lùi (S / ↓)">▼</button>
+                    <button type="button" class="pad-btn" data-dir="right" title="Phải (D / →)">►</button>
+                  </div>
+                </div>
+                <div class="pad-actions">
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_left" title="Xoay trái (Q)">⟲</button>
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_right" title="Xoay phải (E)">⟳</button>
+                </div>
+              </div>
+              <div class="walk-hud-tips">
+                WASD / Phím điều hướng đi bộ · Shift chạy · Kéo chuột nhìn 360° · V đổi góc
+              </div>
+            </div>
+          </section>
+
+          <!-- Non-intrusive live toast notification -->
+          <div class="stage-toast" id="stage-toast" hidden></div>
+        </div>
+
+        <!-- ==================== BOTTOM ANIMATION TRANSPORT BAR ==================== -->
+        <footer class="anim-transport-bar" aria-label="Thanh điều khiển hoạt ảnh độc lập">
+          <div class="anim-controls-left">
+            <button type="button" class="transport-btn" id="btn-anim-prev" title="Lùi 1 frame ([)">⏮</button>
+            <button type="button" class="transport-btn primary" id="btn-anim-play" title="Phát / Tạm dừng (Space)">
+              ▶ Play
+            </button>
+            <button type="button" class="transport-btn" id="btn-anim-next" title="Tiến 1 frame (])">⏭</button>
+          </div>
+
+          <div class="anim-scrubber-wrap">
+            <span class="frame-readout" id="anim-frame-readout">Frame 1 / 1</span>
+            <input
+              type="range"
+              id="anim-frame-slider"
+              min="0"
+              max="0"
+              step="1"
+              value="0"
+              aria-label="Chọn frame hoạt ảnh"
+            />
+          </div>
+
+          <div class="anim-controls-right">
+            <label class="fps-control" title="Tốc độ phát hoạt ảnh (1–30 FPS)">
+              <span class="mini-label">FPS</span>
+              <input type="range" id="anim-fps-slider" min="1" max="30" step="1" value="8" />
+              <input type="number" id="anim-fps-number" min="1" max="30" step="1" value="8" />
+            </label>
+
+            <button type="button" class="tool-chip active" id="btn-anim-loop" title="Lặp vòng hoạt ảnh">
+              🔁 Loop
+            </button>
+            <button type="button" class="tool-chip" id="btn-anim-flipx" title="Lật ngang nhân vật / sprite (Flip X)">
+              ⇄ Flip X
+            </button>
+          </div>
+        </footer>
+      </main>
+
+      <!-- ==================== RIGHT COLUMN: DISK METADATA & LIVE @EXPORT ==================== -->
+      <aside class="panel panel-right" id="panel-right-drawer" aria-label="Thông tin file gốc & tinh chỉnh @export sống">
+        <div class="drawer-grab-pill" aria-hidden="true"></div>
+        <div class="mobile-right-drawer-bar">
+          <span class="panel-title">🎛️ Chi Tiết &amp; @export Sống</span>
+          <button type="button" class="drawer-close-btn" id="btn-close-right-drawer" aria-label="Đóng ngăn chi tiết">✕ Đóng</button>
+        </div>
+        <div class="panel-right-scroll">
+          <!-- Section 1: Disk File Metadata -->
+          <section class="inspector-card">
+            <header class="card-header">
+              <h3>💾 File Gốc Trên Máy</h3>
+              <span class="ext-tag" id="meta-ext-tag">—</span>
+            </header>
+            <div class="card-body" id="disk-meta-body">
+              <div class="meta-placeholder">
+                Chưa chọn tài nguyên. Click một mục bên cột trái để chiết xuất thông tin trực tiếp từ ổ đĩa.
+              </div>
+            </div>
+
+            <!-- Walk 1m7 HUD (In-map First/Third Person Controller Overlay) -->
+            <div class="walk-1m7-hud" id="walk-1m7-hud" style="display: none;">
+              <div class="walk-hud-header">
+                <span class="walk-hud-readout" id="walk-1m7-readout">🧍 Người 1.70m · Sân trệt</span>
+                <div class="walk-hud-floors">
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-down" title="Đi xuống tầng dưới (Phím Q)">▼ Lầu −</button>
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-up" title="Đi lên tầng trên (Phím E)">▲ Lầu +</button>
+                  <button type="button" class="walk-floor-btn pad-toggle-btn" id="btn-walk-pad-toggle" title="Bật/tắt cụm phím điều hướng ảo">🎮 Phím ảo</button>
+                </div>
+              </div>
+              <div class="walk-hud-modes">
+                <button type="button" class="walk-mode-btn active" data-wmode="1" title="Góc nhìn thứ nhất 1m7 (Phím V)">👁️ Góc 1</button>
+                <button type="button" class="walk-mode-btn" data-wmode="2" title="Góc nhìn thứ ba thấy nhân vật (Phím V)">🧍 Góc 3</button>
+                <button type="button" class="walk-mode-btn" data-wmode="0" title="Toàn cảnh chiến lược (Phím V)">🦅 Toàn cảnh</button>
+              </div>
+              <div class="walk-hud-teleports">
+                <button type="button" class="walk-tp-btn" data-tp="gate">🚪 Cổng</button>
+                <button type="button" class="walk-tp-btn" data-tp="courtyard">🏫 Sân U</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f2">🏢 Lầu 2</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f3">🏢 Lầu 3</button>
+                <button type="button" class="walk-tp-btn" data-tp="left_alley">🛤️ Hẻm 2 tòa</button>
+                <button type="button" class="walk-tp-btn" data-tp="sports">🏀 Sân TD</button>
+                <button type="button" class="walk-tp-btn" data-tp="shed">🛵 Nhà xe</button>
+              </div>
+              <div class="walk-hud-gamepad" id="walk-hud-gamepad" style="display: none;">
+                <div class="pad-dpad">
+                  <button type="button" class="pad-btn" data-dir="up" title="Tiến lên (W / ↑)">▲</button>
+                  <div class="pad-row-mid">
+                    <button type="button" class="pad-btn" data-dir="left" title="Trái (A / ←)">◄</button>
+                    <button type="button" class="pad-btn" data-dir="down" title="Lùi (S / ↓)">▼</button>
+                    <button type="button" class="pad-btn" data-dir="right" title="Phải (D / →)">►</button>
+                  </div>
+                </div>
+                <div class="pad-actions">
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_left" title="Xoay trái (Q)">⟲</button>
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_right" title="Xoay phải (E)">⟳</button>
+                </div>
+              </div>
+              <div class="walk-hud-tips">
+                WASD / Phím điều hướng đi bộ · Shift chạy · Kéo chuột nhìn 360° · V đổi góc
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 2: 3D AABB & Texel Scale -->
+          <section class="inspector-card">
+            <header class="card-header">
+              <h3>📐 Kích Thước Thực 3D (AABB)</h3>
+              <span class="scale-rule-tag">1u = 32px</span>
+            </header>
+            <div class="card-body" id="aabb-meta-body">
+              <div class="aabb-grid">
+                <div class="aabb-box">
+                  <span class="aabb-axis">Rộng (W · X)</span>
+                  <strong id="aabb-w-u">— u</strong>
+                  <small id="aabb-w-px">— px</small>
+                </div>
+                <div class="aabb-box">
+                  <span class="aabb-axis">Cao (H · Y)</span>
+                  <strong id="aabb-h-u">— u</strong>
+                  <small id="aabb-h-px">— px</small>
+                </div>
+                <div class="aabb-box">
+                  <span class="aabb-axis">Sâu (D · Z)</span>
+                  <strong id="aabb-d-u">— u</strong>
+                  <small id="aabb-d-px">— px</small>
+                </div>
+              </div>
+              <div class="scale-ref-note" id="aabb-ref-note">
+                Chuẩn: Nhân vật <code>2.0u (64px)</code> · Cửa <code>1.9u</code> · Bàn <code>0.75u</code> · Ghế <code>0.45u</code>
+              </div>
+            </div>
+
+            <!-- Walk 1m7 HUD (In-map First/Third Person Controller Overlay) -->
+            <div class="walk-1m7-hud" id="walk-1m7-hud" style="display: none;">
+              <div class="walk-hud-header">
+                <span class="walk-hud-readout" id="walk-1m7-readout">🧍 Người 1.70m · Sân trệt</span>
+                <div class="walk-hud-floors">
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-down" title="Đi xuống tầng dưới (Phím Q)">▼ Lầu −</button>
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-up" title="Đi lên tầng trên (Phím E)">▲ Lầu +</button>
+                  <button type="button" class="walk-floor-btn pad-toggle-btn" id="btn-walk-pad-toggle" title="Bật/tắt cụm phím điều hướng ảo">🎮 Phím ảo</button>
+                </div>
+              </div>
+              <div class="walk-hud-modes">
+                <button type="button" class="walk-mode-btn active" data-wmode="1" title="Góc nhìn thứ nhất 1m7 (Phím V)">👁️ Góc 1</button>
+                <button type="button" class="walk-mode-btn" data-wmode="2" title="Góc nhìn thứ ba thấy nhân vật (Phím V)">🧍 Góc 3</button>
+                <button type="button" class="walk-mode-btn" data-wmode="0" title="Toàn cảnh chiến lược (Phím V)">🦅 Toàn cảnh</button>
+              </div>
+              <div class="walk-hud-teleports">
+                <button type="button" class="walk-tp-btn" data-tp="gate">🚪 Cổng</button>
+                <button type="button" class="walk-tp-btn" data-tp="courtyard">🏫 Sân U</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f2">🏢 Lầu 2</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f3">🏢 Lầu 3</button>
+                <button type="button" class="walk-tp-btn" data-tp="left_alley">🛤️ Hẻm 2 tòa</button>
+                <button type="button" class="walk-tp-btn" data-tp="sports">🏀 Sân TD</button>
+                <button type="button" class="walk-tp-btn" data-tp="shed">🛵 Nhà xe</button>
+              </div>
+              <div class="walk-hud-gamepad" id="walk-hud-gamepad" style="display: none;">
+                <div class="pad-dpad">
+                  <button type="button" class="pad-btn" data-dir="up" title="Tiến lên (W / ↑)">▲</button>
+                  <div class="pad-row-mid">
+                    <button type="button" class="pad-btn" data-dir="left" title="Trái (A / ←)">◄</button>
+                    <button type="button" class="pad-btn" data-dir="down" title="Lùi (S / ↓)">▼</button>
+                    <button type="button" class="pad-btn" data-dir="right" title="Phải (D / →)">►</button>
+                  </div>
+                </div>
+                <div class="pad-actions">
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_left" title="Xoay trái (Q)">⟲</button>
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_right" title="Xoay phải (E)">⟳</button>
+                </div>
+              </div>
+              <div class="walk-hud-tips">
+                WASD / Phím điều hướng đi bộ · Shift chạy · Kéo chuột nhìn 360° · V đổi góc
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 3: Live @export Inspector -->
+          <section class="inspector-card">
+            <header class="card-header">
+              <h3>🎛️ Tinh Chỉnh <code>@export</code> Sống</h3>
+              <span class="count-chip" id="exports-count-chip">0</span>
+            </header>
+            <div class="card-body" id="exports-controls-body">
+              <div class="meta-placeholder">
+                Khi nạp một Prefab / Scene có biến <code>@export</code>, các thanh kéo &amp; công tắc tương tác trực tiếp sẽ xuất hiện tại đây.
+              </div>
+            </div>
+
+            <!-- Walk 1m7 HUD (In-map First/Third Person Controller Overlay) -->
+            <div class="walk-1m7-hud" id="walk-1m7-hud" style="display: none;">
+              <div class="walk-hud-header">
+                <span class="walk-hud-readout" id="walk-1m7-readout">🧍 Người 1.70m · Sân trệt</span>
+                <div class="walk-hud-floors">
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-down" title="Đi xuống tầng dưới (Phím Q)">▼ Lầu −</button>
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-up" title="Đi lên tầng trên (Phím E)">▲ Lầu +</button>
+                  <button type="button" class="walk-floor-btn pad-toggle-btn" id="btn-walk-pad-toggle" title="Bật/tắt cụm phím điều hướng ảo">🎮 Phím ảo</button>
+                </div>
+              </div>
+              <div class="walk-hud-modes">
+                <button type="button" class="walk-mode-btn active" data-wmode="1" title="Góc nhìn thứ nhất 1m7 (Phím V)">👁️ Góc 1</button>
+                <button type="button" class="walk-mode-btn" data-wmode="2" title="Góc nhìn thứ ba thấy nhân vật (Phím V)">🧍 Góc 3</button>
+                <button type="button" class="walk-mode-btn" data-wmode="0" title="Toàn cảnh chiến lược (Phím V)">🦅 Toàn cảnh</button>
+              </div>
+              <div class="walk-hud-teleports">
+                <button type="button" class="walk-tp-btn" data-tp="gate">🚪 Cổng</button>
+                <button type="button" class="walk-tp-btn" data-tp="courtyard">🏫 Sân U</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f2">🏢 Lầu 2</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f3">🏢 Lầu 3</button>
+                <button type="button" class="walk-tp-btn" data-tp="left_alley">🛤️ Hẻm 2 tòa</button>
+                <button type="button" class="walk-tp-btn" data-tp="sports">🏀 Sân TD</button>
+                <button type="button" class="walk-tp-btn" data-tp="shed">🛵 Nhà xe</button>
+              </div>
+              <div class="walk-hud-gamepad" id="walk-hud-gamepad" style="display: none;">
+                <div class="pad-dpad">
+                  <button type="button" class="pad-btn" data-dir="up" title="Tiến lên (W / ↑)">▲</button>
+                  <div class="pad-row-mid">
+                    <button type="button" class="pad-btn" data-dir="left" title="Trái (A / ←)">◄</button>
+                    <button type="button" class="pad-btn" data-dir="down" title="Lùi (S / ↓)">▼</button>
+                    <button type="button" class="pad-btn" data-dir="right" title="Phải (D / →)">►</button>
+                  </div>
+                </div>
+                <div class="pad-actions">
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_left" title="Xoay trái (Q)">⟲</button>
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_right" title="Xoay phải (E)">⟳</button>
+                </div>
+              </div>
+              <div class="walk-hud-tips">
+                WASD / Phím điều hướng đi bộ · Shift chạy · Kéo chuột nhìn 360° · V đổi góc
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 4: Extracted Bundle Dependencies -->
+          <section class="inspector-card">
+            <header class="card-header">
+              <h3>🔗 Phụ Thuộc Đọc Từ Đĩa</h3>
+              <span class="count-chip" id="deps-count-chip">0 file</span>
+            </header>
+            <div class="card-body" id="deps-list-body">
+              <div class="meta-placeholder">
+                Danh sách các file <code>.png</code>, <code>.gdshader</code>, <code>.gd</code>, <code>.tscn</code> được máy chủ quét đệ quy trực tiếp từ ổ cứng.
+              </div>
+            </div>
+
+            <!-- Walk 1m7 HUD (In-map First/Third Person Controller Overlay) -->
+            <div class="walk-1m7-hud" id="walk-1m7-hud" style="display: none;">
+              <div class="walk-hud-header">
+                <span class="walk-hud-readout" id="walk-1m7-readout">🧍 Người 1.70m · Sân trệt</span>
+                <div class="walk-hud-floors">
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-down" title="Đi xuống tầng dưới (Phím Q)">▼ Lầu −</button>
+                  <button type="button" class="walk-floor-btn" id="btn-walk-floor-up" title="Đi lên tầng trên (Phím E)">▲ Lầu +</button>
+                  <button type="button" class="walk-floor-btn pad-toggle-btn" id="btn-walk-pad-toggle" title="Bật/tắt cụm phím điều hướng ảo">🎮 Phím ảo</button>
+                </div>
+              </div>
+              <div class="walk-hud-modes">
+                <button type="button" class="walk-mode-btn active" data-wmode="1" title="Góc nhìn thứ nhất 1m7 (Phím V)">👁️ Góc 1</button>
+                <button type="button" class="walk-mode-btn" data-wmode="2" title="Góc nhìn thứ ba thấy nhân vật (Phím V)">🧍 Góc 3</button>
+                <button type="button" class="walk-mode-btn" data-wmode="0" title="Toàn cảnh chiến lược (Phím V)">🦅 Toàn cảnh</button>
+              </div>
+              <div class="walk-hud-teleports">
+                <button type="button" class="walk-tp-btn" data-tp="gate">🚪 Cổng</button>
+                <button type="button" class="walk-tp-btn" data-tp="courtyard">🏫 Sân U</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f2">🏢 Lầu 2</button>
+                <button type="button" class="walk-tp-btn" data-tp="u_f3">🏢 Lầu 3</button>
+                <button type="button" class="walk-tp-btn" data-tp="left_alley">🛤️ Hẻm 2 tòa</button>
+                <button type="button" class="walk-tp-btn" data-tp="sports">🏀 Sân TD</button>
+                <button type="button" class="walk-tp-btn" data-tp="shed">🛵 Nhà xe</button>
+              </div>
+              <div class="walk-hud-gamepad" id="walk-hud-gamepad" style="display: none;">
+                <div class="pad-dpad">
+                  <button type="button" class="pad-btn" data-dir="up" title="Tiến lên (W / ↑)">▲</button>
+                  <div class="pad-row-mid">
+                    <button type="button" class="pad-btn" data-dir="left" title="Trái (A / ←)">◄</button>
+                    <button type="button" class="pad-btn" data-dir="down" title="Lùi (S / ↓)">▼</button>
+                    <button type="button" class="pad-btn" data-dir="right" title="Phải (D / →)">►</button>
+                  </div>
+                </div>
+                <div class="pad-actions">
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_left" title="Xoay trái (Q)">⟲</button>
+                  <button type="button" class="pad-btn action-spin" data-dir="turn_right" title="Xoay phải (E)">⟳</button>
+                </div>
+              </div>
+              <div class="walk-hud-tips">
+                WASD / Phím điều hướng đi bộ · Shift chạy · Kéo chuột nhìn 360° · V đổi góc
+              </div>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ==================== MOBILE BOTTOM DRAWER SWITCHER BAR ==================== -->
+    <nav class="mobile-drawer-bar" id="mobile-drawer-bar" aria-label="Ngăn kéo điều khiển trên điện thoại">
+      <button type="button" class="mobile-drawer-btn" id="btn-mobile-files" aria-expanded="false">
+        <span>📂 Chọn File (6 mục)</span>
+        <strong class="mobile-btn-badge" id="mobile-files-count">0</strong>
+      </button>
+      <button type="button" class="mobile-drawer-btn" id="btn-mobile-inspector" aria-expanded="false">
+        <span>🎛️ Chi tiết / @export</span>
+        <strong class="mobile-btn-badge" id="mobile-exports-count">0</strong>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MOBILE / 4G TUNNEL LINK MODAL ==================== -->
+  <div class="modal-backdrop" id="tunnel-modal-backdrop" hidden>
+    <div class="tunnel-modal" role="dialog" aria-modal="true" aria-labelledby="tunnel-modal-title">
+      <header class="tunnel-modal-header">
+        <div>
+          <h3 id="tunnel-modal-title">📱 Truy Cập Trên Điện Thoại (4G / 5G / Wi-Fi)</h3>
+          <p class="tunnel-modal-sub">Đọc trực tiếp file gốc từ ổ cứng máy tính · Đã bật nén Gzip tốc độ cao</p>
+        </div>
+        <button type="button" class="drawer-close-btn" id="btn-close-tunnel-modal" aria-label="Đóng cửa sổ">✕</button>
+      </header>
+
+      <div class="tunnel-modal-body">
+        <div class="tunnel-section">
+          <div class="tunnel-label-row">
+            <span class="tunnel-tag cloudflare">🌍 Mạng Ngoài 4G / 5G / Wi-Fi Khác (Cloudflare Tunnel)</span>
+            <div class="tunnel-header-actions">
+              <span class="tunnel-status-badge idle" id="tunnel-status-badge">⚪ Chưa bật</span>
+              <button type="button" class="icon-btn" id="btn-refresh-tunnel" title="Kiểm tra lại link tunnel">🔄 Làm mới</button>
+            </div>
+          </div>
+          <div class="tunnel-url-row" id="tunnel-public-wrap">
+            <input type="text" class="tunnel-url-input" id="tunnel-public-input" readonly value="Đang kiểm tra kết nối tunnel…" />
+            <button type="button" class="tunnel-copy-btn primary" id="btn-copy-tunnel-url" disabled>📋 Copy Link</button>
+            <button type="button" class="tunnel-copy-btn" id="btn-open-tunnel-url" disabled title="Mở link HTTPS trong tab mới">🌐 Mở Link</button>
+          </div>
+          <div class="tunnel-action-row">
+            <button type="button" class="tunnel-quick-btn" id="btn-quick-start-tunnel" title="Khởi động nhanh Cloudflare Tunnel trực tiếp từ Web Inspector">
+              ⚡ Bật nhanh ĐT
+            </button>
+          </div>
+          <small class="tunnel-hint" id="tunnel-public-hint">
+            Bấm <strong>⚡ Bật nhanh ĐT</strong> để mở đường hầm Cloudflare 4G/5G trực tiếp, hoặc chạy <code>BAT_NHANH_WEB_DT.bat</code>.
+          </small>
+        </div>
+
+        <div class="tunnel-section">
+          <div class="tunnel-label-row">
+            <span class="tunnel-tag lan">📶 Điện Thoại Cùng Mạng Wi-Fi Nội Bộ (LAN)</span>
+          </div>
+          <div class="tunnel-lan-list" id="tunnel-lan-list">
+            <div class="meta-placeholder">Đang dò địa chỉ IP LAN…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BLUEPRINT EXPORT PREVIEW MODAL ==================== -->
+  <div class="modal-backdrop" id="bp-export-modal-backdrop" hidden>
+    <div class="tunnel-modal bp-export-modal" role="dialog" aria-modal="true" aria-labelledby="bp-export-modal-title">
+      <header class="tunnel-modal-header">
+        <div>
+          <h3 id="bp-export-modal-title">📤 Đã Xuất Yêu Cầu Sửa Theo Vùng Chỉ Định</h3>
+          <p class="tunnel-modal-sub" id="bp-export-paths-sub">Lưu trực tiếp vào inspector/edit_requests/latest_request.{json,md}</p>
+        </div>
+        <button type="button" class="drawer-close-btn" id="bp-btn-close-export-modal" aria-label="Đóng">✕</button>
+      </header>
+      <div class="tunnel-modal-body">
+        <div class="bp-export-stats" id="bp-export-stats"></div>
+        <div class="tunnel-section">
+          <div class="tunnel-label-row">
+            <span class="tunnel-tag cloudflare">🤖 Lệnh Gửi Nhanh Cho AI (Copy dán vào chat)</span>
+          </div>
+          <textarea class="bp-textarea bp-prompt-box" id="bp-export-prompt-text" rows="3" readonly></textarea>
+          <div class="bp-export-btn-row">
+            <button type="button" class="tunnel-copy-btn primary" id="bp-btn-copy-prompt">📋 Copy Lệnh Gửi Cho AI</button>
+            <button type="button" class="tunnel-copy-btn" id="bp-btn-copy-md">📋 Copy Markdown</button>
+            <button type="button" class="tunnel-copy-btn" id="bp-btn-download-json">💾 Tải JSON</button>
+            <button type="button" class="tunnel-copy-btn" id="bp-btn-download-png">📸 Tải Ảnh PNG Bản Vẽ</button>
+          </div>
+        </div>
+        <div class="tunnel-section">
+          <div class="tunnel-label-row">
+            <span class="tunnel-tag lan">📄 Xem trước latest_request.md</span>
+          </div>
+          <pre class="bp-export-md-preview" id="bp-export-md-preview"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/blueprint_editor.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

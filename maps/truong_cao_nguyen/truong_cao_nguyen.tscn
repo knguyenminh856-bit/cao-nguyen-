@@ -1,0 +1,45 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://hd2d/rig.gd" id="1_rig"]
+[ext_resource type="PackedScene" path="res://hd2d/prefabs/terrain.tscn" id="2_terrain"]
+[ext_resource type="PackedScene" path="res://models/kien_truc/khung_toa_chu_u/khung_toa_chu_u.tscn" id="3_chu_u"]
+[ext_resource type="PackedScene" path="res://models/kien_truc/khung_toa_thang_trai/khung_toa_thang_trai.tscn" id="4_thang_trai"]
+[ext_resource type="PackedScene" path="res://models/kien_truc/khung_nha_xe/khung_nha_xe.tscn" id="5_nha_xe"]
+[ext_resource type="PackedScene" path="res://models/kien_truc/khung_cong_hang_rao/khung_cong_hang_rao.tscn" id="6_cong_rao"]
+[ext_resource type="PackedScene" path="res://models/san_bai/khung_san_duong/khung_san_duong.tscn" id="7_san_duong"]
+[ext_resource type="PackedScene" path="res://models/san_bai/khung_bon_cay/khung_bon_cay.tscn" id="8_bon_cay"]
+[ext_resource type="PackedScene" path="res://characters/nguoi_test_1m7/nguoi_test_1m7.tscn" id="9_nguoi_1m7"]
+
+[node name="TruongCaoNguyen" type="Node3D"]
+script = ExtResource("1_rig")
+focus = Vector3(2.0, 2.5, 1.0)
+distance = 175.0
+fov = 21.0
+
+[node name="Terrain" parent="." instance=ExtResource("2_terrain")]
+recipe_path = "res://maps/truong_cao_nguyen/truong_cao_nguyen_recipe.gd"
+
+[node name="CongTrinh" type="Node3D" parent="."]
+
+[node name="KhungToaChuU" parent="CongTrinh" instance=ExtResource("3_chu_u")]
+position = Vector3(33.45, 0.0, -11.45)
+
+[node name="KhungToaThangTrai" parent="CongTrinh" instance=ExtResource("4_thang_trai")]
+position = Vector3(-11.1, 0.0, -11.55)
+
+[node name="KhungNhaXe" parent="CongTrinh" instance=ExtResource("5_nha_xe")]
+position = Vector3(30.7, 0.0, -15.8)
+
+[node name="KhungCongHangRao" parent="CongTrinh" instance=ExtResource("6_cong_rao")]
+position = Vector3(0.0, 0.0, 0.0)
+
+[node name="KhungSanDuong" parent="CongTrinh" instance=ExtResource("7_san_duong")]
+position = Vector3(0.0, 0.0, 0.0)
+
+[node name="KhungBonCay" parent="CongTrinh" instance=ExtResource("8_bon_cay")]
+position = Vector3(32.15, 0.0, 6.0)
+
+[node name="NguoiTest1m7" parent="." instance=ExtResource("9_nguoi_1m7")]
+position = Vector3(33.45, 0.028, 41.5)
+walk_mode = 0
+auto_enter_on_map = true

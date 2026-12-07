@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://models/san_bai/khung_bon_cay/khung_bon_cay.gd" id="1_bon_cay"]
+
+[node name="KhungBonCay" type="Node3D" groups=["hd2d_footprint"]]
+script = ExtResource("1_bon_cay")

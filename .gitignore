@@ -1,0 +1,11 @@
+.godot/
+*.uid
+build/
+shots/
+scratch/
+tu_lieu_thuc_te/
+file 360 độ/
+inspector/web_engine/
+inspector/.tunnel*
+*.avi
+*.mp4

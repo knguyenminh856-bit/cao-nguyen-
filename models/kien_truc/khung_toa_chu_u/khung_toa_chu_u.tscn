@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://models/kien_truc/khung_toa_chu_u/khung_toa_chu_u.gd" id="1_script"]
+
+[node name="KhungToaChuU" type="Node3D"]
+script = ExtResource("1_script")
+floors = 3
+floor_height = 3.4
+plinth_height = 0.45
+roof_overhang = 0.65
+awning_projection = 0.95
+show_portico = true
+show_stair_screens = true

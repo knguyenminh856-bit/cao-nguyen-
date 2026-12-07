@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://models/noi_that_lop_hoc/ke_binh_nuoc_uong_inox/ke_binh_nuoc_uong_inox.gd" id="1_ke_binh"]
+
+[node name="KeBinhNuocUongInox" type="Node3D" groups=["hd2d_footprint"]]
+script = ExtResource("1_ke_binh")
