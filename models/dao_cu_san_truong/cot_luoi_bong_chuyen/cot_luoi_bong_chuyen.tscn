@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://models/dao_cu_san_truong/cot_luoi_bong_chuyen/cot_luoi_bong_chuyen.gd" id="1_cot_luoi_bc"]
+
+[node name="CotLuoiBongChuyen" type="Node3D" groups=["hd2d_footprint"]]
+script = ExtResource("1_cot_luoi_bc")

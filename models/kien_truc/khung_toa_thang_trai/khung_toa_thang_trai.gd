@@ -72,41 +72,31 @@ func _build(root: Node3D) -> void:
 	var b := Builder.new()
 	var mats: Dictionary = Palette.materials().duplicate()
 
-	# Góc 14 (Loop 2) — Balanced neutral split-stone plinth, pattern-22 running-bond terracotta brick & granito chip steps
-	mats["da_che_chan_tuong"] = Palette._amat(3, ["#4e5054", "#66696e", "#818488", "#9ea1a4"], {"aux0": "#b8b5ae", "course": 4.0, "block_w": 9.0, "rough": 0.82, "spec": 0.22, "bump": 0.42})
-	mats["gach_op_cam"] = Palette._smat(22, ["#945238", "#bc704b", "#de966d", "#d8cdc0"], {"course": 3.5, "rough": 0.74, "spec": 0.25, "bump": 0.38, "moss": 0.0})
-	mats["tuong_kem_sang"] = Palette._smat(11, ["#c4bea8", "#d6d0ba", "#e7e2ce", "#f6f2e2"], {"rough": 0.84, "spec": 0.20, "bump": 0.05})
-	mats["bac_granito_do"] = Palette._amat(1, ["#6e3434", "#8e4742", "#ad5d54", "#c8776b"], {"aux0": "#eaded2", "aux1": "#b8ada4", "aux2": "#452022", "chip_density": 0.34, "rough": 0.38, "spec": 0.52, "bump": 0.10})
-	mats["diem_mai_nau"] = Palette._smat(11, ["#5e3430", "#7c463f", "#9a5a50", "#b57266"], {"rough": 0.72, "spec": 0.24, "bump": 0.06})
-	mats["bien_nen_trang"] = Palette._smat(11, ["#dce2ec", "#eaeef5", "#f5f7fb", "#ffffff"], {"rough": 0.42, "spec": 0.52, "bump": 0.01})
+	# Góc 14 (Loop 3) — Neutral granite split-stone plinth with dark recessed mortar, warm apricot-terracotta brick & clean roller plaster
+	mats["da_che_chan_tuong"] = Palette._amat(3, ["#424346", "#5a5b5e", "#747578", "#909092"], {"aux0": "#323336", "course": 5.5, "block_w": 12.5, "rough": 0.84, "spec": 0.20, "bump": 0.30})
+	mats["gach_op_cam"] = Palette._smat(22, ["#a66040", "#bf7854", "#d4916c", "#cfc6b8"], {"course": 3.4, "rough": 0.74, "spec": 0.24, "bump": 0.24, "moss": 0.0})
+	mats["tuong_kem_sang"] = Palette._smat(26, ["#c6c0aa", "#d8d2bc", "#eae5d1", "#f8f4e6"], {"rough": 0.84, "spec": 0.20, "bump": 0.015})
+	mats["bac_granito_do"] = Palette._amat(1, ["#6e3434", "#8e4742", "#ad5d54", "#c8776b"], {"aux0": "#eaded2", "aux1": "#b8ada4", "aux2": "#452022", "chip_density": 0.72, "rough": 0.38, "spec": 0.52, "bump": 0.025})
+	mats["diem_mai_nau"] = Palette._smat(26, ["#5e3430", "#7c463f", "#9a5a50", "#b57266"], {"rough": 0.72, "spec": 0.24, "bump": 0.02})
+	mats["bien_nen_trang"] = Palette._smat(26, ["#dce2ec", "#eaeef5", "#f5f7fb", "#ffffff"], {"rough": 0.42, "spec": 0.52, "bump": 0.01})
 
-	# Góc 15 (Loop 2) — Direct overrides avoiding pattern-21/hex-paver conflicts + dark-mortar planter brick & clean dark glass
-	mats["tam_dan_muong"] = Palette._cmat(["#584f46", "#6e6357", "#85786a", "#9c8e7d"], {"joint_step": 0.0, "agg_strength": 0.032, "rough": 0.90, "spec": 0.14, "bump": 0.16})
+	# Góc 15 (Loop 3) — Neutral precast drain slabs, dark-grey drainage slots, dark-mortar planter brick, soft shaded alcove & galvanized iron
+	mats["tam_dan_muong"] = Palette._cmat(["#6e6a63", "#848078", "#9a958c", "#afa99f"], {"joint_step": 0.0, "agg_strength": 0.022, "rough": 0.89, "spec": 0.14, "bump": 0.12})
+	mats["khe_dan_muong"] = Palette._smat(26, ["#232528", "#2d3034", "#383b40", "#44484e"], {"rough": 0.94, "spec": 0.04, "bump": 0.01})
 	mats["them_cua_do_cam"] = Palette._cmat(["#7c4c3b", "#975f4b", "#b2755d", "#c98e74"], {"joint_step": 0.0, "agg_strength": 0.018, "rough": 0.66, "spec": 0.28, "bump": 0.08})
-	mats["gach_xay_bon_cam"] = Palette._amat(3, ["#66301d", "#92482c", "#b8623d", "#d47c52"], {"aux0": "#2d2825", "course": 3.0, "block_w": 7.0, "rough": 0.78, "spec": 0.22, "bump": 0.46})
-	mats["op_chan_da_xam"] = Palette._amat(3, ["#1e2128", "#2d313a", "#3f4450", "#555b68"], {"aux0": "#15171c", "course": 4.5, "block_w": 9.0, "rough": 0.46, "spec": 0.40, "bump": 0.44})
-	mats["kinh_cua_tay"] = Palette._smat(11, ["#101c2b", "#1a2c42", "#263f5c", "#355578"], {"rough": 0.16, "spec": 0.86, "bump": 0.01})
-	mats["ong_pvc_xam"] = Palette._smat(11, ["#54595c", "#6c7275", "#858c8f", "#9fa6a8"], {"rough": 0.42, "spec": 0.52, "bump": 0.03})
-	if not mats.has("hoc_toi_sanh"):
-		mats["hoc_toi_sanh"] = Palette._smat(11, ["#090b10", "#10131b", "#181c26", "#222734"], {"rough": 0.96, "spec": 0.02, "bump": 0.0})
-	if not mats.has("sat_xep_ma_kem"):
-		mats["sat_xep_ma_kem"] = Palette._smat(11, ["#7c8084", "#9ca0a2", "#bcc0be", "#dedfd8"], {"rough": 0.34, "spec": 0.72, "bump": 0.05})
+	mats["gach_xay_bon_cam"] = Palette._amat(3, ["#6c3622", "#964e32", "#ba6844", "#d48158"], {"aux0": "#2f2a27", "course": 3.2, "block_w": 7.2, "rough": 0.78, "spec": 0.22, "bump": 0.34})
+	mats["op_chan_da_xam"] = Palette._amat(3, ["#282b32", "#383c45", "#4b505c", "#606674"], {"aux0": "#1e2026", "course": 4.8, "block_w": 10.0, "rough": 0.48, "spec": 0.38, "bump": 0.34})
+	mats["kinh_cua_tay"] = Palette._smat(26, ["#162436", "#20344c", "#2c4664", "#3c5c80"], {"rough": 0.16, "spec": 0.86, "bump": 0.008})
+	mats["ong_pvc_xam"] = Palette._smat(26, ["#5a6063", "#72787b", "#8b9295", "#a4abae"], {"rough": 0.40, "spec": 0.54, "bump": 0.015})
+	mats["hoc_toi_sanh"] = Palette._smat(26, ["#262930", "#32363f", "#3f444f", "#4e5461"], {"rough": 0.94, "spec": 0.04, "bump": 0.005})
+	mats["sat_xep_ma_kem"] = Palette._smat(20, ["#6d737c", "#8e959f", "#b3bac4", "#e4e9f0"], {"rough": 0.28, "spec": 0.82, "bump": 0.03})
 
-	# Góc 14, 16 & 17 (Loop 2) — Preserve Palette specialized granito/ceramic/inox304 shaders when present, with high-contrast fallbacks
-	if not mats.has("gach_hanh_lang_kem"):
-		mats["gach_hanh_lang_kem"] = Palette._smat(14, ["#9e917b", "#b3a58e", "#e4dac7", "#f5efe3"], {"course": 13.0, "rough": 0.44, "spec": 0.46, "bump": 0.12})
+	# Góc 14, 16 & 17 (Loop 3) — Dedicated smooth granito, glazed 40cm ceramic, sloped non-grouted skirting & polished inox 304
 	mats["gach_lat_hanh_lang"] = mats["gach_hanh_lang_kem"]
-	if not mats.has("gach_len_tuong"):
-		mats["gach_len_tuong"] = Palette._smat(14, ["#7a6352", "#947a66", "#ad927c", "#c6ad97"], {"course": 13.0, "rough": 0.50, "spec": 0.40, "bump": 0.10})
-	if not mats.has("da_mai_vang"):
-		mats["da_mai_vang"] = Palette._smat(14, ["#8f6b34", "#ab8344", "#dfb86c", "#f5d996"], {"course": 30.0, "rough": 0.30, "spec": 0.65, "bump": 0.08})
-	if not mats.has("da_mai_do"):
-		mats["da_mai_do"] = Palette._amat(1, ["#763a3c", "#98504a", "#ba6a5e", "#d88a7a"], {"aux0": "#eaded2", "aux1": "#b8ada4", "aux2": "#452022", "chip_density": 0.32, "course": 28.0, "rough": 0.36, "spec": 0.54, "bump": 0.09})
-	mats["da_bac_do_hong"] = Palette._amat(1, ["#7c4640", "#9c5c52", "#b87468", "#d49082"], {"aux0": "#efe4d8", "aux1": "#bfa99e", "aux2": "#4a2220", "chip_density": 0.32, "rough": 0.38, "spec": 0.50, "bump": 0.09})
-	if not mats.has("inox_bong"):
-		mats["inox_bong"] = Palette._smat(11, ["#526073", "#78889e", "#aebdcd", "#f4f9ff"], {"rough": 0.08, "spec": 1.0, "bump": 0.02})
-	mats["bantran_bong_den"] = Palette._smat(11, ["#d6cca4", "#ebe2be", "#f8f3dc", "#fffef4"], {"rough": 0.22, "spec": 0.68, "bump": 0.02, "emissive": 1.40, "emit_color": Color(1.0, 0.93, 0.76)})
-	mats["nhua_pvc_trang"] = Palette._smat(11, ["#b4bcc8", "#cdd5df", "#e6ebf1", "#fcfdff"], {"rough": 0.28, "spec": 0.68, "bump": 0.02})
+	mats["gach_len_cheo_thang"] = Palette._smat(26, ["#7a6352", "#947a66", "#ad927c", "#c6ad97"], {"rough": 0.44, "spec": 0.44, "bump": 0.02})
+	mats["da_bac_do_hong"] = Palette._amat(1, ["#7c4640", "#9c5c52", "#b87468", "#d49082"], {"aux0": "#efe4d8", "aux1": "#bfa99e", "aux2": "#4a2220", "chip_density": 0.72, "rough": 0.38, "spec": 0.50, "bump": 0.025})
+	mats["bantran_bong_den"] = Palette._smat(26, ["#d6cca4", "#ebe2be", "#f8f3dc", "#fffef4"], {"rough": 0.24, "spec": 0.64, "bump": 0.01, "emissive": 0.92, "emit_color": Color(1.0, 0.94, 0.80)})
+	mats["nhua_pvc_trang"] = Palette._smat(26, ["#b4bcc8", "#cdd5df", "#e6ebf1", "#fcfdff"], {"rough": 0.28, "spec": 0.68, "bump": 0.015})
 
 	# Safe fallbacks for shared palette keys
 	if not mats.has("co_bon_cay"):
@@ -469,8 +459,8 @@ func _build(root: Node3D) -> void:
 			b.box("cot_trang", Transform3D(Basis(), Vector3(x_col_cx, y_transom, zm)),
 				Vector3(0.16, 0.11, span), c_ao_mid, c_hi, true)
 			for m_off: float in [-span * 0.18, span * 0.18]:
-				b.boxp("cot_trang", Vector3(x_col_cx, (y_transom + (yf_ceil - 0.43)) * 0.5, zm + m_off),
-					Vector3(0.12, (yf_ceil - 0.43) - y_transom, 0.10), c_ao_mid, c_hi)
+				b.box("cot_trang", Transform3D(Basis(), Vector3(x_col_cx, (y_transom + (yf_ceil - 0.43)) * 0.5, zm + m_off)),
+					Vector3(0.12, (yf_ceil - 0.43) - y_transom, 0.10), c_ao_mid, c_hi, true)
 
 	# Floor-1 corridor benches: deep-AO 5 piers (6 shaded openings) + white lintel + recessed neck + widest 0.40u 'da_mai_vang' top (Góc 16 Action 5!)
 	for bi in range(1, n_bays - 1):
@@ -904,12 +894,12 @@ func _build_gable_planters_and_porch_steps(
 		var ch := y_c1 - y_b1
 
 		var z_fw_c := sgn * (z_wall_s + 0.405) # abs in [14.83 .. 14.94]
-		b.boxp("gach_op_cam", Vector3((px0 + px1) * 0.5, byc, z_fw_c),
+		b.boxp("gach_xay_bon_cam", Vector3((px0 + px1) * 0.5, byc, z_fw_c),
 			Vector3(px1 - px0, bh, 0.11), c_br_lo, Color.WHITE)
 		var z_ew_c := sgn * (z_wall_s + 0.175) # abs in [14.48 .. 14.83]
-		b.boxp("gach_op_cam", Vector3(px0 + 0.06, byc, z_ew_c),
+		b.boxp("gach_xay_bon_cam", Vector3(px0 + 0.06, byc, z_ew_c),
 			Vector3(0.12, bh, 0.35), c_br_lo, Color.WHITE)
-		b.boxp("gach_op_cam", Vector3(px1 - 0.13, byc, z_ew_c),
+		b.boxp("gach_xay_bon_cam", Vector3(px1 - 0.13, byc, z_ew_c),
 			Vector3(0.26, bh, 0.35), c_br_lo, Color.WHITE)
 
 		# Deepened inner cement plaster walls (y = 0.19 .. 0.380) + recessed green soil/grass bed at y = 0.19
@@ -947,13 +937,13 @@ func _build_gable_planters_and_porch_steps(
 		var cx_len := cx1 - cx0 # 0.86
 		var wt := 0.11
 
-		b.boxp("gach_op_cam", Vector3(cx_mid, byc, sgn * (cz_out_abs - wt * 0.5)),
+		b.boxp("gach_xay_bon_cam", Vector3(cx_mid, byc, sgn * (cz_out_abs - wt * 0.5)),
 			Vector3(cx_len, bh, wt), c_br_lo, Color.WHITE)
-		b.boxp("gach_op_cam", Vector3(cx_mid, byc, sgn * (cz_in_abs + wt * 0.5)),
+		b.boxp("gach_xay_bon_cam", Vector3(cx_mid, byc, sgn * (cz_in_abs + wt * 0.5)),
 			Vector3(cx_len, bh, wt), c_br_lo, Color.WHITE)
-		b.boxp("gach_op_cam", Vector3(cx0 + wt * 0.5, byc, cz_mid),
+		b.boxp("gach_xay_bon_cam", Vector3(cx0 + wt * 0.5, byc, cz_mid),
 			Vector3(wt, bh, cz_len - wt * 2.0), c_br_lo, Color.WHITE)
-		b.boxp("gach_op_cam", Vector3(cx1 - wt * 0.5, byc, cz_mid),
+		b.boxp("gach_xay_bon_cam", Vector3(cx1 - wt * 0.5, byc, cz_mid),
 			Vector3(wt, bh, cz_len - wt * 2.0), c_br_lo, Color.WHITE)
 
 		# Tall exposed white inner plaster basin walls (y = 0.19 .. 0.380) + deep soil at y = 0.19 (s072!)
@@ -990,13 +980,13 @@ func _build_gable_planters_and_porch_steps(
 		var b_wt := 0.095
 		var bx_mid := (bx0 + bx1) * 0.5
 		var bx_len := bx1 - bx0
-		b.boxp("gach_op_cam", Vector3(bx1 - b_wt * 0.5, byc, z_ped),
+		b.boxp("gach_xay_bon_cam", Vector3(bx1 - b_wt * 0.5, byc, z_ped),
 			Vector3(b_wt, bh, bz_hw * 2.0), c_br_lo, Color.WHITE)
-		b.boxp("gach_op_cam", Vector3(bx0 + b_wt * 0.5, byc, z_ped),
+		b.boxp("gach_xay_bon_cam", Vector3(bx0 + b_wt * 0.5, byc, z_ped),
 			Vector3(b_wt, bh, bz_hw * 2.0), c_br_lo, Color.WHITE)
-		b.boxp("gach_op_cam", Vector3(bx_mid, byc, z_ped - bz_hw + b_wt * 0.5),
+		b.boxp("gach_xay_bon_cam", Vector3(bx_mid, byc, z_ped - bz_hw + b_wt * 0.5),
 			Vector3(bx_len - b_wt * 2.0, bh, b_wt), c_br_lo, Color.WHITE)
-		b.boxp("gach_op_cam", Vector3(bx_mid, byc, z_ped + bz_hw - b_wt * 0.5),
+		b.boxp("gach_xay_bon_cam", Vector3(bx_mid, byc, z_ped + bz_hw - b_wt * 0.5),
 			Vector3(bx_len - b_wt * 2.0, bh, b_wt), c_br_lo, Color.WHITE)
 		b.boxp("cot_trang", Vector3(bx_mid, 0.11, z_ped),
 			Vector3(bx_len - b_wt * 2.0, 0.17, bz_hw * 2.0 - b_wt * 2.0), c_pl_lo, Color.WHITE)
@@ -1055,7 +1045,7 @@ func _build_west_rear_apron_and_drain(
 		b.boxp("xi_mang_xam", Vector3(((x_tr_out - 0.06) + (x_wall_w - 0.04)) * 0.5, 0.016, (z_cn0 + z_cn1) * 0.5),
 			Vector3((x_wall_w - 0.04) - (x_tr_out - 0.06), 0.032, absf(z_cn1 - z_cn0)), Color(0.80, 0.72, 0.64), Color(0.96, 0.88, 0.80))
 
-	# 32 discrete 'tam_dan_muong' slabs with crisp 0.015m joints & neat 2x3 drainage slots (Góc 15 Action 3!)
+	# 32 discrete 'tam_dan_muong' precast concrete slabs with crisp 0.014m joints & 2 slim drainage slots per slab (0 domino dots, Góc 15!)
 	var z_s0 := z_lo + 0.04
 	var z_s1 := z_hi - 0.04
 	var n_slabs := 32
@@ -1064,16 +1054,15 @@ func _build_west_rear_apron_and_drain(
 	for si in n_slabs:
 		var z_slab_c := z_s0 + (float(si) + 0.5) * slab_len
 		b.boxp("tam_dan_muong", Vector3(x_slab_c, (0.076 + 0.115) * 0.5, z_slab_c),
-			Vector3(0.415, 0.039, slab_len - 0.015), Color(0.76, 0.72, 0.67), Color(0.98, 0.93, 0.87))
-		for x_hole: float in [x_slab_c + 0.085, x_slab_c - 0.085]:
-			for z_off: float in [-0.23, 0.0, 0.23]:
-				var z_hole := z_slab_c + z_off
-				b.quad("hoc_toi_sanh",
-					Vector3(x_hole - 0.013, 0.1158, z_hole - 0.017),
-					Vector3(x_hole - 0.013, 0.1158, z_hole + 0.017),
-					Vector3(x_hole + 0.013, 0.1158, z_hole + 0.017),
-					Vector3(x_hole + 0.013, 0.1158, z_hole - 0.017),
-					Vector3.UP, Color.WHITE, Color.WHITE)
+			Vector3(0.415, 0.039, slab_len - 0.014), Color(0.84, 0.82, 0.79), Color(0.98, 0.96, 0.93))
+		for z_off: float in [-0.18, 0.18]:
+			var z_slot := z_slab_c + z_off
+			b.quad("khe_dan_muong",
+				Vector3(x_slab_c - 0.008, 0.1156, z_slot - 0.085),
+				Vector3(x_slab_c - 0.008, 0.1156, z_slot + 0.085),
+				Vector3(x_slab_c + 0.008, 0.1156, z_slot + 0.085),
+				Vector3(x_slab_c + 0.008, 0.1156, z_slot - 0.085),
+				Vector3.UP, Color.WHITE, Color.WHITE)
 
 
 func _build_west_brick_planters(b: RefCounted, x_wall_w: float) -> void:
@@ -1171,8 +1160,9 @@ func _add_west_central_gate(b: RefCounted, x_g: float, y_lo: float, y_hi: float,
 		var zp := lerpf(z_inner_a, z_inner_b, float(ci) / float(n_cells))
 		if absf(zp - zm) < 0.06:
 			continue
-		b.boxp("sat_xep_ma_kem", Vector3(x_g, y_lo + h * 0.5, zp),
-			Vector3(0.034, h - 0.08, 0.024), Color(0.74, 0.72, 0.63), Color(0.93, 0.90, 0.80))
+		var x_leaf_w := x_g + (0.008 if (ci % 2 == 0) else -0.008)
+		b.boxp("sat_xep_ma_kem", Vector3(x_leaf_w, y_lo + h * 0.5, zp),
+			Vector3(0.024, h - 0.08, 0.022), Color(0.76, 0.80, 0.86), Color(0.95, 0.97, 1.0))
 
 	var band_bh := 0.165
 	for y_frac: float in [0.15, 0.32, 0.50, 0.68, 0.85]:
@@ -1186,10 +1176,10 @@ func _add_west_central_gate(b: RefCounted, x_g: float, y_lo: float, y_hi: float,
 			var zc := (z0 + z1) * 0.5
 			var ang_up := atan2(-dy, dz)
 			var ang_dn := atan2(dy, dz)
-			b.box("sat_xep_ma_kem", Transform3D(Basis(Vector3.RIGHT, ang_up), Vector3(x_g - 0.008, yc, zc)),
-				Vector3(0.010, 0.016, dlen), Color(0.70, 0.68, 0.60), Color(0.90, 0.87, 0.78), true)
-			b.box("sat_xep_ma_kem", Transform3D(Basis(Vector3.RIGHT, ang_dn), Vector3(x_g + 0.008, yc, zc)),
-				Vector3(0.010, 0.016, dlen), Color(0.70, 0.68, 0.60), Color(0.90, 0.87, 0.78), true)
+			b.box("sat_xep_ma_kem", Transform3D(Basis(Vector3.RIGHT, ang_up), Vector3(x_g - 0.007, yc, zc)),
+				Vector3(0.009, 0.014, dlen), Color(0.72, 0.76, 0.82), Color(0.92, 0.95, 0.99), true)
+			b.box("sat_xep_ma_kem", Transform3D(Basis(Vector3.RIGHT, ang_dn), Vector3(x_g + 0.007, yc, zc)),
+				Vector3(0.009, 0.014, dlen), Color(0.72, 0.76, 0.82), Color(0.92, 0.95, 0.99), true)
 
 
 func _add_folding_iron_gate(b: RefCounted, x_g: float, y_lo: float, y_hi: float, za: float, zb: float) -> void:
@@ -1225,8 +1215,9 @@ func _add_folding_iron_gate(b: RefCounted, x_g: float, y_lo: float, y_hi: float,
 		var zp := lerpf(z_inner_a, z_inner_b, float(ci) / float(n_cells))
 		if absf(zp - zm) < 0.045:
 			continue
-		b.boxp("khung_thep_xam", Vector3(x_g, y_lo + h * 0.5, zp),
-			Vector3(0.034, h - 0.06, 0.017), c_bar_lo, c_f_hi)
+		var x_bar_f := x_g + (0.008 if (ci % 2 == 0) else -0.008)
+		b.boxp("sat_xep_ma_kem", Vector3(x_bar_f, y_lo + h * 0.5, zp),
+			Vector3(0.024, h - 0.06, 0.018), c_bar_lo, c_f_hi)
 
 	var band_bh := 0.155
 	for y_frac: float in [0.16, 0.39, 0.62, 0.85]:
@@ -1240,10 +1231,10 @@ func _add_folding_iron_gate(b: RefCounted, x_g: float, y_lo: float, y_hi: float,
 			var zc := (z0 + z1) * 0.5
 			var ang_up := atan2(-dy, dz)
 			var ang_dn := atan2(dy, dz)
-			b.box("inox_bong", Transform3D(Basis(Vector3.RIGHT, ang_up), Vector3(x_g - 0.008, yc, zc)),
-				Vector3(0.010, 0.015, dlen), Color(0.72, 0.78, 0.86), Color.WHITE, true)
-			b.box("inox_bong", Transform3D(Basis(Vector3.RIGHT, ang_dn), Vector3(x_g + 0.008, yc, zc)),
-				Vector3(0.010, 0.015, dlen), Color(0.72, 0.78, 0.86), Color.WHITE, true)
+			b.box("sat_xep_ma_kem", Transform3D(Basis(Vector3.RIGHT, ang_up), Vector3(x_g - 0.007, yc, zc)),
+				Vector3(0.009, 0.014, dlen), Color(0.72, 0.78, 0.86), Color.WHITE, true)
+			b.box("sat_xep_ma_kem", Transform3D(Basis(Vector3.RIGHT, ang_dn), Vector3(x_g + 0.007, yc, zc)),
+				Vector3(0.009, 0.014, dlen), Color(0.72, 0.78, 0.86), Color.WHITE, true)
 
 
 func _add_corridor_ceiling_lamp(b: RefCounted, x_c: float, y_soffit: float, z_c: float, with_conduit: bool = true) -> void:
@@ -1271,22 +1262,22 @@ func _add_corridor_railing_z(b: RefCounted, x_c: float, y_fl: float, za: float, 
 	b.box("cot_trang", Transform3D(Basis(), Vector3(x_c, y_fl + 0.342, zm)),
 		Vector3(0.25, 0.044, span), c_wlo, Color.WHITE, true)
 
-	# 8-sided cylindrical 'inox_bong' handrail + metallic flanges + 3 mid bars + round posts (Góc 16 Action 5!)
+	# 10-sided cylindrical 'inox_bong' handrail + conical flanges + 3 cylindrical mid tubes + round posts (Góc 16 Action 5!)
 	b.prism("inox_bong", Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x_c, y_fl + 1.02, za)),
-		8, 0.030, 0.030, span, Color(0.64, 0.70, 0.78), Color.WHITE, false)
-	for z_fl: float in [za + 0.012, zb - 0.012]:
-		b.box("inox_bong", Transform3D(Basis(), Vector3(x_c, y_fl + 1.02, z_fl)),
-			Vector3(0.088, 0.082, 0.024), c_mlo, Color.WHITE, true)
+		10, 0.026, 0.026, span, Color(0.68, 0.74, 0.82), Color.WHITE, true)
+	for z_fl: float in [za, zb - 0.016]:
+		b.prism("inox_bong", Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x_c, y_fl + 1.02, z_fl)),
+			10, 0.036, 0.036, 0.016, c_mlo, Color.WHITE, true)
 	for ry: float in [0.52, 0.68, 0.84]:
-		b.box("inox_bong", Transform3D(Basis(), Vector3(x_c, y_fl + ry, zm)),
-			Vector3(0.036, 0.034, span), c_mlo, Color.WHITE, true)
+		b.prism("inox_bong", Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x_c, y_fl + ry, za)),
+			10, 0.013, 0.013, span, c_mlo, Color.WHITE, true)
 	var n_posts := 3 if span > 3.0 else 1
 	for pi in range(1, n_posts + 1):
 		var zp := lerpf(za, zb, float(pi) / float(n_posts + 1))
-		b.box("inox_bong", Transform3D(Basis(), Vector3(x_c, y_fl + 0.373, zp)),
-			Vector3(0.084, 0.018, 0.084), c_mlo, Color.WHITE, true)
-		b.prism("inox_bong", Transform3D(Basis(), Vector3(x_c, y_fl + 0.373, zp)),
-			8, 0.022, 0.022, 0.647, Color(0.66, 0.72, 0.80), Color.WHITE, false)
+		b.prism("inox_bong", Transform3D(Basis(), Vector3(x_c, y_fl + 0.364, zp)),
+			10, 0.036, 0.024, 0.016, c_mlo, Color.WHITE, true)
+		b.prism("inox_bong", Transform3D(Basis(), Vector3(x_c, y_fl + 0.376, zp)),
+			10, 0.019, 0.019, 0.644, Color(0.68, 0.74, 0.82), Color.WHITE, false)
 
 
 func _add_corridor_railing_x(b: RefCounted, z_c: float, y_fl: float, xa: float, xb: float) -> void:
@@ -1302,17 +1293,29 @@ func _add_corridor_railing_x(b: RefCounted, z_c: float, y_fl: float, xa: float, 
 		Vector3(span, 0.044, 0.25), c_wlo, Color.WHITE, true)
 
 	b.prism("inox_bong", Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(xa, y_fl + 1.02, z_c)),
-		8, 0.030, 0.030, span, Color(0.64, 0.70, 0.78), Color.WHITE, false)
-	for x_fl: float in [xa + 0.012, xb - 0.012]:
-		b.box("inox_bong", Transform3D(Basis(), Vector3(x_fl, y_fl + 1.02, z_c)),
-			Vector3(0.024, 0.082, 0.088), c_mlo, Color.WHITE, true)
+		10, 0.026, 0.026, span, Color(0.68, 0.74, 0.82), Color.WHITE, true)
+	for x_fl: float in [xa, xb - 0.016]:
+		b.prism("inox_bong", Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(x_fl, y_fl + 1.02, z_c)),
+			10, 0.036, 0.036, 0.016, c_mlo, Color.WHITE, true)
 	for ry: float in [0.52, 0.68, 0.84]:
-		b.box("inox_bong", Transform3D(Basis(), Vector3(xm, y_fl + ry, z_c)),
-			Vector3(span, 0.034, 0.036), c_mlo, Color.WHITE, true)
-	b.box("inox_bong", Transform3D(Basis(), Vector3(xm, y_fl + 0.373, z_c)),
-		Vector3(0.084, 0.018, 0.084), c_mlo, Color.WHITE, true)
-	b.prism("inox_bong", Transform3D(Basis(), Vector3(xm, y_fl + 0.373, z_c)),
-		8, 0.022, 0.022, 0.647, Color(0.66, 0.72, 0.80), Color.WHITE, false)
+		b.prism("inox_bong", Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(xa, y_fl + ry, z_c)),
+			10, 0.013, 0.013, span, c_mlo, Color.WHITE, true)
+	b.prism("inox_bong", Transform3D(Basis(), Vector3(xm, y_fl + 0.364, z_c)),
+		10, 0.036, 0.024, 0.016, c_mlo, Color.WHITE, true)
+	b.prism("inox_bong", Transform3D(Basis(), Vector3(xm, y_fl + 0.376, z_c)),
+		10, 0.019, 0.019, 0.644, Color(0.68, 0.74, 0.82), Color.WHITE, false)
+
+
+func _emit_inox_tube_seg(b: RefCounted, p0: Vector3, p1: Vector3, radius: float, c_lo: Color) -> void:
+	var dv := p1 - p0
+	var dl := dv.length()
+	if dl < 0.008:
+		return
+	var dir := dv / dl
+	var ref_v := Vector3.FORWARD if absf(dir.dot(Vector3.UP)) > 0.92 else Vector3.UP
+	var right := dir.cross(ref_v).normalized()
+	var fwd := right.cross(dir).normalized()
+	b.prism("inox_bong", Transform3D(Basis(right, dir, fwd), p0), 10, radius, radius, dl, c_lo, Color.WHITE, true)
 
 
 func _build_stairwell(
@@ -1375,9 +1378,9 @@ func _build_stairwell(
 			Vector3(x_run_0 - x_back, 0.14, 0.024), c_sk_lo, Color.WHITE)
 		b.boxp("gach_len_tuong", Vector3((x_back + x_run_0) * 0.5, ym + 0.07, z_hi - 0.012),
 			Vector3(x_run_0 - x_back, 0.14, 0.024), c_sk_lo, Color.WHITE)
-		b.box("gach_len_tuong", Transform3D(Basis(Vector3.BACK, -ang), Vector3((x_run_0 + x_run_1) * 0.5, (ya + ym) * 0.5 + 0.11, z_lo + 0.013)),
+		b.box("gach_len_cheo_thang", Transform3D(Basis(Vector3.BACK, -ang), Vector3((x_run_0 + x_run_1) * 0.5, (ya + ym) * 0.5 + 0.11, z_lo + 0.013)),
 			Vector3(waist_len, 0.14, 0.024), c_sk_lo, Color.WHITE, true)
-		b.box("gach_len_tuong", Transform3D(Basis(Vector3.BACK, ang), Vector3((x_run_0 + x_run_1) * 0.5, (ym + yb) * 0.5 + 0.11, z_hi - 0.013)),
+		b.box("gach_len_cheo_thang", Transform3D(Basis(Vector3.BACK, ang), Vector3((x_run_0 + x_run_1) * 0.5, (ym + yb) * 0.5 + 0.11, z_hi - 0.013)),
 			Vector3(waist_len, 0.14, 0.024), c_sk_lo, Color.WHITE, true)
 
 		# Flight 1 (ya at x_run_1 -> ym at x_run_0): smooth white underside waist slab (bottom = true!) + 10 solid 2-tone steps
@@ -1416,41 +1419,34 @@ func _build_stairwell(
 		b.box("da_mai_vang", Transform3D(Basis(), Vector3(x_run_0 - 0.035, ym + 0.055, z_mid)),
 			Vector3(0.072, 0.11, z_r2 - z_r1 + 0.072), c_ylo, Color.WHITE, true)
 
-		# Starting & top newel posts ('inox_bong' 0.058x0.96 + base plate + 8-sided finial cap) + intermediate posts with base plates
+		# Cylindrical 10-sided polished inox 304 newel posts, intermediate balusters & twin tubular handrails (Góc 17!)
 		for nw_pt: Vector3 in [Vector3(x_run_1 - 0.02, ya + 0.08, z_r1), Vector3(x_run_1 - 0.02, yb + 0.02, z_r2)]:
-			b.box("inox_bong", Transform3D(Basis(), nw_pt + Vector3(0.0, 0.009, 0.0)),
-				Vector3(0.082, 0.018, 0.082), c_in_lo, Color.WHITE, true)
-			b.boxp("inox_bong", nw_pt + Vector3(0.0, 0.48, 0.0), Vector3(0.058, 0.94, 0.058), c_in_lo, Color.WHITE)
-			b.prism("inox_bong", Transform3D(Basis(), nw_pt + Vector3(0.0, 0.95, 0.0)), 8, 0.040, 0.018, 0.045, c_in_lo, Color.WHITE, true)
+			b.prism("inox_bong", Transform3D(Basis(), nw_pt), 10, 0.038, 0.028, 0.018, c_in_lo, Color.WHITE, true)
+			b.prism("inox_bong", Transform3D(Basis(), nw_pt + Vector3(0.0, 0.018, 0.0)), 10, 0.025, 0.025, 0.93, c_in_lo, Color.WHITE, false)
+			b.prism("inox_bong", Transform3D(Basis(), nw_pt + Vector3(0.0, 0.948, 0.0)), 10, 0.032, 0.014, 0.042, c_in_lo, Color.WHITE, true)
 
 		for s_idx: int in [3, 6, 9]:
 			var frac := (float(s_idx) + 0.5) / float(steps_per_half)
 			var xp1 := lerpf(x_run_1, x_run_0, frac)
 			var yp1 := lerpf(ya, ym, frac) + 0.06
-			b.box("inox_bong", Transform3D(Basis(), Vector3(xp1, yp1, z_r1)), Vector3(0.070, 0.016, 0.070), c_in_lo, Color.WHITE, true)
-			b.boxp("inox_bong", Vector3(xp1, yp1 + 0.43, z_r1), Vector3(0.042, 0.86, 0.042), c_in_lo, Color.WHITE)
+			b.prism("inox_bong", Transform3D(Basis(), Vector3(xp1, yp1, z_r1)), 10, 0.030, 0.020, 0.014, c_in_lo, Color.WHITE, true)
+			b.prism("inox_bong", Transform3D(Basis(), Vector3(xp1, yp1 + 0.014, z_r1)), 10, 0.017, 0.017, 0.85, c_in_lo, Color.WHITE, false)
 		for s_idx2: int in [0, 3, 6]:
 			var frac2 := (float(s_idx2) + 0.5) / float(steps_per_half)
 			var xp2 := lerpf(x_run_0, x_run_1, frac2)
 			var yp2 := lerpf(ym, yb, frac2) + 0.06
-			b.box("inox_bong", Transform3D(Basis(), Vector3(xp2, yp2, z_r2)), Vector3(0.070, 0.016, 0.070), c_in_lo, Color.WHITE, true)
-			b.boxp("inox_bong", Vector3(xp2, yp2 + 0.43, z_r2), Vector3(0.042, 0.86, 0.042), c_in_lo, Color.WHITE)
+			b.prism("inox_bong", Transform3D(Basis(), Vector3(xp2, yp2, z_r2)), 10, 0.030, 0.020, 0.014, c_in_lo, Color.WHITE, true)
+			b.prism("inox_bong", Transform3D(Basis(), Vector3(xp2, yp2 + 0.014, z_r2)), 10, 0.017, 0.017, 0.85, c_in_lo, Color.WHITE, false)
 		for zr_c: float in [z_r1, z_r2]:
-			b.box("inox_bong", Transform3D(Basis(), Vector3(x_run_0 - 0.035, ym + 0.11, zr_c)), Vector3(0.070, 0.016, 0.070), c_in_lo, Color.WHITE, true)
-			b.boxp("inox_bong", Vector3(x_run_0 - 0.035, ym + 0.52, zr_c), Vector3(0.044, 0.84, 0.044), c_in_lo, Color.WHITE)
+			b.prism("inox_bong", Transform3D(Basis(), Vector3(x_run_0 - 0.035, ym + 0.11, zr_c)), 10, 0.032, 0.022, 0.014, c_in_lo, Color.WHITE, true)
+			b.prism("inox_bong", Transform3D(Basis(), Vector3(x_run_0 - 0.035, ym + 0.124, zr_c)), 10, 0.019, 0.019, 0.83, c_in_lo, Color.WHITE, false)
 
-		# High-contrast 3D metallic twin parallel 'inox_bong' handrails (+0.90 main, +0.71 secondary, +0.45 guard) + landing turn
-		for rail_cfg: Array in [[0.90, 0.054], [0.71, 0.040], [0.45, 0.030]]:
+		for rail_cfg: Array in [[0.90, 0.024], [0.71, 0.017], [0.45, 0.013]]:
 			var ry_off: float = rail_cfg[0]
-			var r_sz: float = rail_cfg[1]
-			b.box("inox_bong", Transform3D(Basis(Vector3.BACK, -ang), Vector3((x_run_0 + x_run_1) * 0.5, (ya + ym) * 0.5 + ry_off, z_r1)),
-				Vector3(waist_len + 0.05, r_sz, r_sz), c_in_lo, Color.WHITE, true)
-			b.box("inox_bong", Transform3D(Basis(Vector3.BACK, ang), Vector3((x_run_0 + x_run_1) * 0.5, (ym + yb) * 0.5 + ry_off, z_r2)),
-				Vector3(waist_len + 0.05, r_sz, r_sz), c_in_lo, Color.WHITE, true)
-			b.box("inox_bong", Transform3D(Basis(), Vector3(x_run_0 - 0.035, ym + ry_off + 0.04, z_mid)),
-				Vector3(r_sz, r_sz, (z_r2 - z_r1) + r_sz), c_in_lo, Color.WHITE, true)
-			b.box("inox_bong", Transform3D(Basis(), Vector3(x_run_0 - 0.035, ym + ry_off + 0.02, z_r2)),
-				Vector3(r_sz, 0.08, r_sz), c_in_lo, Color.WHITE, true)
+			var r_rad: float = rail_cfg[1]
+			_emit_inox_tube_seg(b, Vector3(x_run_1 + 0.02, ya + ry_off, z_r1), Vector3(x_run_0 - 0.035, ym + ry_off + 0.03, z_r1), r_rad, c_in_lo)
+			_emit_inox_tube_seg(b, Vector3(x_run_0 - 0.035, ym + ry_off + 0.03, z_r2), Vector3(x_run_1 + 0.02, yb + ry_off, z_r2), r_rad, c_in_lo)
+			_emit_inox_tube_seg(b, Vector3(x_run_0 - 0.035, ym + ry_off + 0.03, z_r1), Vector3(x_run_0 - 0.035, ym + ry_off + 0.03, z_r2), r_rad, c_in_lo)
 
 
 func _emit_two_tone_stair_step(
@@ -1514,11 +1510,11 @@ func _add_east_door(
 	b.box("da_mai_vang", Transform3D(Basis(), Vector3(x_wall + 0.030, y_fl + 0.008, z_c)),
 		Vector3(0.060, 0.016, w), Color(0.86, 0.83, 0.78), Color.WHITE, true)
 
-	# Outer white masonry/wood door frame
-	b.boxp("cot_trang", Vector3(x_wall + fd * 0.5, y_fl + total_h * 0.5, z_c - w * 0.5 - ft * 0.5),
-		Vector3(fd, total_h, ft), c_lo, c_hi)
-	b.boxp("cot_trang", Vector3(x_wall + fd * 0.5, y_fl + total_h * 0.5, z_c + w * 0.5 + ft * 0.5),
-		Vector3(fd, total_h, ft), c_lo, c_hi)
+	# Outer white masonry/wood door frame (bottom = true for low-angle corridor cameras)
+	b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + total_h * 0.5, z_c - w * 0.5 - ft * 0.5)),
+		Vector3(fd, total_h, ft), c_lo, c_hi, true)
+	b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + total_h * 0.5, z_c + w * 0.5 + ft * 0.5)),
+		Vector3(fd, total_h, ft), c_lo, c_hi, true)
 	b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + total_h + ft * 0.5, z_c)),
 		Vector3(fd + 0.01, ft, w + ft * 2.0), c_lo, c_hi, true)
 	b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + h + ft * 0.5, z_c)),
@@ -1530,13 +1526,13 @@ func _add_east_door(
 		var y_tr_c := y_fl + h + ft + th * 0.5
 		b.boxp("kinh_cua", Vector3(x_wall + 0.018, y_tr_c, z_c),
 			Vector3(0.018, th, w), Color(0.68, 0.74, 0.84), Color(0.90, 0.94, 0.98))
-		b.boxp("cot_trang", Vector3(x_wall + 0.040, y_tr_c, z_c),
-			Vector3(0.036, th, 0.048), c_lo, c_hi)
+		b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + 0.040, y_tr_c, z_c)),
+			Vector3(0.036, th, 0.048), c_lo, c_hi, true)
 		b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + 0.030, y_tr_c, z_c)),
 			Vector3(0.018, 0.022, w - 0.02), Color(0.92, 0.94, 0.98), Color.WHITE, true)
 		for z_tv: float in [z_c - w * 0.25, z_c + w * 0.25]:
-			b.boxp("cot_trang", Vector3(x_wall + 0.030, y_tr_c, z_tv),
-				Vector3(0.018, th - 0.01, 0.020), Color(0.92, 0.94, 0.98), Color.WHITE)
+			b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + 0.030, y_tr_c, z_tv)),
+				Vector3(0.018, th - 0.01, 0.020), Color(0.92, 0.94, 0.98), Color.WHITE, true)
 
 	# 2 distinct blue-grey door leaves with raised center panel molding + barred upper glass
 	var leaf_w := w * 0.5 - 0.014
@@ -1787,18 +1783,18 @@ func _add_west_window_z(
 	b.boxp("kinh_cua_tay", Vector3(x_wall - 0.010, y_bot + h * 0.5, z_c),
 		Vector3(0.016, h, w), Color(0.68, 0.74, 0.84), Color(0.92, 0.96, 1.0))
 
-	# Layer 3: Crisp ~1-texel (0.028m) interior white security bars (n_bars = 6 -> 2 crisp vertical bars per casement)
-	var x_bar := x_wall - 0.024
+	# Layer 3: Subtle recessed silver-grey interior security bars so blue-grey casement sash reads cleanly (Góc 15, s080..s082)
+	var x_bar := x_wall - 0.022
 	var n_bars := 6
 	for bi_s in range(1, n_bars):
 		if panes == 2 and bi_s == 3:
 			continue
 		var zb_s := (z_c - w * 0.5) + w * (float(bi_s) / float(n_bars))
-		b.boxp("cot_trang", Vector3(x_bar, y_bot + h * 0.5, zb_s),
-			Vector3(0.014, h - 0.08, 0.028), Color(0.76, 0.80, 0.86), Color(0.92, 0.95, 0.98))
+		b.box("sat_xep_ma_kem", Transform3D(Basis(), Vector3(x_bar, y_bot + h * 0.5, zb_s)),
+			Vector3(0.012, h - 0.08, 0.022), Color(0.54, 0.58, 0.64), Color(0.74, 0.78, 0.84), true)
 	for by_f: float in [0.35, 0.73]:
-		b.box("cot_trang", Transform3D(Basis(), Vector3(x_bar, y_bot + h * by_f, z_c)),
-			Vector3(0.014, 0.026, w - 0.08), Color(0.76, 0.80, 0.86), Color(0.92, 0.95, 0.98), true)
+		b.box("sat_xep_ma_kem", Transform3D(Basis(), Vector3(x_bar, y_bot + h * by_f, z_c)),
+			Vector3(0.012, 0.022, w - 0.08), Color(0.54, 0.58, 0.64), Color(0.74, 0.78, 0.84), true)
 
 	# Layer 4 & 5: Deep blue-grey outer sash frame & casement moldings ('cua_xanh_xam' tuned for direct West sunlight!)
 	var x_fr := x_wall - 0.050
@@ -2777,10 +2773,10 @@ func _build_rainwater_downspouts(
 		var west_pipe_z: Array[float] = [z_cols[2] + 0.18, z_cols[z_cols.size() - 3] - 0.18]
 		for z_wp: float in west_pipe_z:
 			var x_wp := x_wall_w - 0.055
-			b.box("ong_pvc_xam", Transform3D(Basis(), Vector3(x_wp - 0.01, y_awn_bot - 0.04, z_wp)),
-				Vector3(0.12, 0.08, 0.12), Color(0.74, 0.76, 0.78), Color.WHITE, true)
+			b.prism("ong_pvc_xam", Transform3D(Basis(), Vector3(x_wp, y_awn_bot - 0.11, z_wp)),
+				10, 0.048, 0.078, 0.11, Color(0.74, 0.76, 0.78), Color.WHITE, true)
 			b.prism("ong_pvc_xam", Transform3D(Basis(), Vector3(x_wp, 0.118, z_wp)),
-				10, 0.045, 0.045, y_awn_bot - 0.118, Color(0.78, 0.80, 0.82), Color.WHITE, false)
+				10, 0.045, 0.045, y_awn_bot - 0.228, Color(0.78, 0.80, 0.82), Color.WHITE, false)
 			# Mid-height flared PVC socket coupling (măng-xông) at y = 1.55 + base cement collar on apron at y = 0.118
 			b.prism("ong_pvc_xam", Transform3D(Basis(), Vector3(x_wp, 1.55, z_wp)),
 				10, 0.052, 0.052, 0.09, Color(0.74, 0.77, 0.80), Color.WHITE, true)

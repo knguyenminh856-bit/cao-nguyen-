@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://models/cay_coi/chau_su_trang_cay_kim_tien/chau_su_trang_cay_kim_tien.gd" id="1_zzpot"]
+
+[node name="ChauSuTrangCayKimTien" type="Node3D" groups=["hd2d_footprint"]]
+script = ExtResource("1_zzpot")

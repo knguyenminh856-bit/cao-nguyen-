@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://models/dao_cu_san_truong/may_ban_nuoc_tu_dong/may_ban_nuoc_tu_dong.gd" id="1_vending"]
+
+[node name="MayBanNuocTuDong" type="Node3D" groups=["hd2d_footprint"]]
+script = ExtResource("1_vending")

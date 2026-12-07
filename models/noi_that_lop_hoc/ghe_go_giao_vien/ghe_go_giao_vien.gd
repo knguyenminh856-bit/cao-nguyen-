@@ -37,9 +37,6 @@ extends "res://hd2d/core/gen.gd"
 		splat_width = clampf(v, 0.06, 0.16)
 		_queue()
 
-static var _chair_mats: Dictionary = {}
-
-
 func _init() -> void:
 	add_to_group("hd2d_footprint")
 
@@ -78,13 +75,14 @@ static func _make_wood_mat(cols: Array, rough: float, spec: float, bump: float) 
 
 
 static func _materials() -> Dictionary:
-	if not _chair_mats.is_empty():
-		return _chair_mats
-	_chair_mats = {
+	return {
 		"dark_mahogany": _make_wood_mat(["#1b1012", "#2d181a", "#452424", "#613532"], 0.42, 0.35, 0.22),
 		"amber_seat": _make_wood_mat(["#5a2d18", "#824322", "#ad5e30", "#cf7b44"], 0.38, 0.38, 0.20),
 	}
-	return _chair_mats
+
+
+static func clear_caches() -> void:
+	pass
 
 
 func _map_y(base_y: float) -> float:

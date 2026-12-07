@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://models/dao_cu_san_truong/rao_chan_di_dong_san_the_duc/rao_chan_di_dong_san_the_duc.gd" id="1_barrier"]
+
+[node name="RaoChanDiDongSanTheDuc" type="Node3D" groups=["hd2d_footprint"]]
+script = ExtResource("1_barrier")

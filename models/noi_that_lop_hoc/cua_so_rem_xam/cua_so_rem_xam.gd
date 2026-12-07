@@ -126,9 +126,8 @@ void fragment() {
 }
 """
 
-static var _glass_mat: ShaderMaterial = null
-static var _curtain_mat: ShaderMaterial = null
-static var _extra_mats: Dictionary = {}
+static func clear_caches() -> void:
+	pass
 
 @export_range(0.80, 2.40, 0.02) var window_width := 1.42:
 	set(v):
@@ -166,27 +165,24 @@ func footprint_world() -> Rect2:
 
 func _get_materials() -> Dictionary:
 	var mats: Dictionary = Palette.materials().duplicate()
-	if _glass_mat == null:
-		var sh := Shader.new()
-		sh.code = GLASS_SHADER_CODE
-		_glass_mat = ShaderMaterial.new()
-		_glass_mat.shader = sh
-	if _curtain_mat == null:
-		var csh := Shader.new()
-		csh.code = CURTAIN_SHADER_CODE
-		_curtain_mat = ShaderMaterial.new()
-		_curtain_mat.shader = csh
-	if _extra_mats.is_empty():
-		_extra_mats = {
-			"song_sat_xam": Kit._smat(11, ["#1e232b", "#2b323d", "#394250", "#485262"], {"texel": 32.0, "rough": 0.42, "spec": 0.65, "bump": 0.06}),
-			"tay_nam_den": Kit._smat(11, ["#13161c", "#1e222a", "#2b303a", "#3a404c"], {"texel": 32.0, "rough": 0.52, "spec": 0.45, "bump": 0.04}),
-			"inox_treo": Kit._smat(11, ["#4e5664", "#758090", "#a4b0c0", "#d8e2ee"], {"texel": 32.0, "rough": 0.22, "spec": 0.88, "bump": 0.02}),
-			"nhua_trang": Kit._smat(11, ["#9ba1ac", "#c0c5ce", "#dfe2e7", "#f3f2ef"], {"texel": 32.0, "rough": 0.38, "spec": 0.50, "bump": 0.02}),
-		}
-	for k in _extra_mats:
-		mats[k] = _extra_mats[k]
-	mats["rem_vai_xam"] = _curtain_mat
-	mats["kinh_cua_glass"] = _glass_mat
+	var sh := Shader.new()
+	sh.code = GLASS_SHADER_CODE
+	var glass_mat := ShaderMaterial.new()
+	glass_mat.shader = sh
+	var csh := Shader.new()
+	csh.code = CURTAIN_SHADER_CODE
+	var curtain_mat := ShaderMaterial.new()
+	curtain_mat.shader = csh
+	var extra_mats: Dictionary = {
+		"song_sat_xam": Kit._smat(11, ["#1e232b", "#2b323d", "#394250", "#485262"], {"texel": 32.0, "rough": 0.42, "spec": 0.65, "bump": 0.06}),
+		"tay_nam_den": Kit._smat(11, ["#13161c", "#1e222a", "#2b303a", "#3a404c"], {"texel": 32.0, "rough": 0.52, "spec": 0.45, "bump": 0.04}),
+		"inox_treo": Kit._smat(11, ["#4e5664", "#758090", "#a4b0c0", "#d8e2ee"], {"texel": 32.0, "rough": 0.22, "spec": 0.88, "bump": 0.02}),
+		"nhua_trang": Kit._smat(11, ["#9ba1ac", "#c0c5ce", "#dfe2e7", "#f3f2ef"], {"texel": 32.0, "rough": 0.38, "spec": 0.50, "bump": 0.02}),
+	}
+	for k in extra_mats:
+		mats[k] = extra_mats[k]
+	mats["rem_vai_xam"] = curtain_mat
+	mats["kinh_cua_glass"] = glass_mat
 	return mats
 
 

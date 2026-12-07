@@ -131,16 +131,16 @@ shader_type spatial;
 render_mode cull_back;
 #include "res://hd2d/shaders/common.gdshaderinc"
 
-uniform vec3 c0 : source_color = vec3(0.235, 0.255, 0.290);
-uniform vec3 c1 : source_color = vec3(0.345, 0.365, 0.392);
-uniform vec3 c2 : source_color = vec3(0.447, 0.463, 0.478);
-uniform vec3 c3 : source_color = vec3(0.553, 0.565, 0.565);
+uniform vec3 c0 : source_color = vec3(0.333, 0.322, 0.302);
+uniform vec3 c1 : source_color = vec3(0.529, 0.510, 0.475);
+uniform vec3 c2 : source_color = vec3(0.612, 0.588, 0.549);
+uniform vec3 c3 : source_color = vec3(0.690, 0.667, 0.624);
 uniform float texel = 32.0;
 uniform vec2 court_origin = vec2(-72.20, -19.40);
 uniform vec2 bay_size = vec2(4.2667, 4.2375);
-uniform float rough = 0.91;
+uniform float rough = 0.90;
 uniform float spec = 0.13;
-uniform float bump = 0.22;
+uniform float bump = 0.10;
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -184,13 +184,13 @@ vec2 court_pat(vec2 t, float seam_half, bool is_flat) {
 		vec2 cf = fract(pm / bay_size);
 		vec2 dm = min(cf, vec2(1.0) - cf) * bay_size;
 		if (min(dm.x, dm.y) < seam_half) {
-			return vec2(0.10, 0.12);
+			return vec2(0.10, 0.22);
 		}
 	}
-	float grain = vnoise(t * 0.08) * 0.42 + vnoise(t * 0.27 + vec2(5.3, 5.3)) * 0.30 + hash12(t) * 0.28;
-	float damp = smoothstep(0.60, 0.82, vnoise(t * 0.035 + vec2(11.3, 4.7)));
-	float v = 0.58 + (grain - 0.5) * 0.44 - damp * 0.18;
-	return vec2(clamp(v, 0.0, 1.0), 0.55 + grain * 0.45);
+	float grain = (vnoise(t * 0.11) - 0.5) * 0.10 + (vnoise(t * 0.29 + vec2(5.3, 5.3)) - 0.5) * 0.06 + (hash12(t) - 0.5) * 0.04;
+	float damp = smoothstep(0.56, 0.86, vnoise(t * 0.032 + vec2(11.3, 4.7))) * 0.045;
+	float v = 0.64 + grain - damp;
+	return vec2(clamp(v, 0.35, 0.95), 0.72 + grain * 0.60);
 }
 
 void fragment() {
@@ -200,16 +200,23 @@ void fragment() {
 	bool is_flat = abs(wnrm.y) > 0.5;
 	vec2 uv = is_flat ? (wpos.xz - court_origin) : face_uv(opos, onrm);
 	float fw = max(fwidth(uv.x), fwidth(uv.y));
-	float detail_fade = 1.0 - smoothstep(0.05, 0.20, fw);
-	float seam_half = clamp(0.55 * fw, 0.016, 0.036);
+	float detail_fade = 1.0 - smoothstep(0.045, 0.18, fw);
+	float seam_half = clamp(0.55 * fw, 0.015, 0.032);
 
 	vec2 t = floor(uv * texel);
 	vec2 p = court_pat(t, seam_half, is_flat);
-	vec2 px1 = court_pat(t + vec2(1.0, 0.0), seam_half, is_flat);
-	vec2 py1 = court_pat(t + vec2(0.0, 1.0), seam_half, is_flat);
+	bool is_seam = p.x < 0.25;
+	vec2 px1 = is_seam ? p : court_pat(t + vec2(1.0, 0.0), seam_half, is_flat);
+	vec2 py1 = is_seam ? p : court_pat(t + vec2(0.0, 1.0), seam_half, is_flat);
 
-	float big = vnoise(wpos.xz * 0.09 + wpos.y * 0.07);
-	vec3 col = ramp4(p.x + (big - 0.5) * 0.08, c0, c1, c2, c3);
+	float big = (vnoise(wpos.xz * 0.08 + wpos.y * 0.06) - 0.5) * 0.09;
+	vec3 col;
+	if (is_seam) {
+		col = mix(c2, c0, mix(0.28, 0.88, detail_fade));
+	} else {
+		float st = clamp((p.x - 0.50) * 2.2 + big, 0.0, 1.0);
+		col = st < 0.45 ? mix(c1, c2, st / 0.45) : mix(c2, c3, (st - 0.45) / 0.55);
+	}
 	col *= COLOR.rgb;
 	float wet = wetness * (0.5 + 0.5 * clamp(wnrm.y, 0.0, 1.0));
 	ALBEDO = col * (1.0 - wet * 0.35);
@@ -220,7 +227,7 @@ void fragment() {
 	vec3 B;
 	cotangent(NORMAL, VERTEX, uv, T, B);
 	float bump_eff = bump * detail_fade;
-	NORMAL = normalize(NORMAL - (T * (px1.y - p.y) + B * (py1.y - p.y)) * bump_eff * 0.6);
+	NORMAL = normalize(NORMAL - (T * (px1.y - p.y) + B * (py1.y - p.y)) * bump_eff * 0.55);
 }
 """
 
@@ -364,15 +371,15 @@ shader_type spatial;
 render_mode cull_back;
 #include "res://hd2d/shaders/common.gdshaderinc"
 
-uniform vec3 c0 : source_color = vec3(0.333, 0.345, 0.376);
-uniform vec3 c1 : source_color = vec3(0.490, 0.498, 0.506);
-uniform vec3 c2 : source_color = vec3(0.620, 0.612, 0.584);
-uniform vec3 c3 : source_color = vec3(0.722, 0.706, 0.667);
+uniform vec3 c0 : source_color = vec3(0.427, 0.408, 0.373);
+uniform vec3 c1 : source_color = vec3(0.529, 0.510, 0.471);
+uniform vec3 c2 : source_color = vec3(0.635, 0.612, 0.569);
+uniform vec3 c3 : source_color = vec3(0.729, 0.706, 0.659);
 uniform float texel = 32.0;
 uniform float slab_size = 3.0;
 uniform float rough = 0.90;
 uniform float spec = 0.14;
-uniform float bump = 0.18;
+uniform float bump = 0.14;
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -535,7 +542,7 @@ vec3 sw_tile_pat(vec2 px) {
 	float h = 0.66;
 
 	if (abs(d.x) < 0.45 * step_q || abs(d.y) < 0.45 * step_q) {
-		return vec3(0.24, 0.28, 0.0);
+		return vec3(0.42, 0.56, 0.0);
 	}
 
 	bool qx = q.x >= c_mid.x;
@@ -545,31 +552,31 @@ vec3 sw_tile_pat(vec2 px) {
 		vec2 dc = abs(q - c_cor);
 		float r_cor = length(dc);
 		if (r_cor < 0.165) {
-			v = 0.78 + tile_tone;
-			h = 0.94;
+			v = 0.76 + tile_tone;
+			h = 0.90;
 		} else if (r_cor < 0.165 + 0.92 * step_q) {
-			v = 0.20;
-			h = 0.25;
+			v = 0.40;
+			h = 0.54;
 		} else if (r_cor < 0.385) {
 			if (abs(dc.x - dc.y) < 0.55 * step_q) {
-				v = 0.28;
-				h = 0.34;
+				v = 0.44;
+				h = 0.58;
 			} else {
-				v = 0.70 + tile_tone;
-				h = 0.86;
+				v = 0.68 + tile_tone;
+				h = 0.84;
 			}
 		} else if (r_cor < 0.385 + 0.88 * step_q) {
-			v = 0.24;
-			h = 0.30;
+			v = 0.42;
+			h = 0.56;
 		}
 	} else {
 		vec2 ad = abs(d);
 		if (abs(ad.x - 0.24) < 0.46 * step_q || abs(ad.y - 0.24) < 0.46 * step_q) {
-			v = 0.26;
-			h = 0.32;
+			v = 0.44;
+			h = 0.58;
 		} else {
 			v = 0.68 + tile_tone;
-			h = 0.86;
+			h = 0.84;
 		}
 	}
 
@@ -1425,10 +1432,10 @@ func _build_red_courtyard(b: Builder, b_curb: Builder) -> void:
 	var tw := 0.46
 	var cw := clampf(courtyard_curb_width, 0.06, 0.40)
 	var yc_top := yr + 0.005
-	var lo_r := Color(0.88, 0.85, 0.84)
+	var lo_r := Color(0.94, 0.92, 0.90)
 	var hi_r := Color.WHITE
-	var lo_c := Color(0.56, 0.56, 0.55)
-	var hi_c := Color(0.76, 0.75, 0.73)
+	var lo_c := Color(0.60, 0.59, 0.57)
+	var hi_c := Color(0.80, 0.79, 0.76)
 
 	# 1. Đệm nền gach_do_san dưới chân bậc tam cấp tòa chữ U (0% hở cỏ)
 	_slab_rect(b, "gach_do_san", 17.00, 17.48, -15.20, 3.30, 0.0, yr, lo_r, hi_r)
@@ -1926,10 +1933,10 @@ func _build_sports_court(b: Builder, b_curb: Builder, wp: Dictionary) -> void:
 	var y_walk_curb := maxf(walk_curb_height, y_brick + 0.036)
 	var y_walk_bev_out := y_walk_curb - minf(0.020, y_walk_curb * 0.20)
 
-	var lo_court := Color(0.72, 0.75, 0.78)
-	var hi_court := Color(0.90, 0.92, 0.95)
-	var lo_curb := Color(0.56, 0.57, 0.58)
-	var hi_curb := Color(0.78, 0.79, 0.78)
+	var lo_court := Color(0.88, 0.87, 0.85)
+	var hi_court := Color(0.98, 0.97, 0.96)
+	var lo_curb := Color(0.58, 0.58, 0.57)
+	var hi_curb := Color(0.80, 0.80, 0.78)
 
 	var open_x0 := -62.0
 	var open_x1 := -54.0
@@ -1966,9 +1973,9 @@ func _build_sports_court(b: Builder, b_curb: Builder, wp: Dictionary) -> void:
 	# 2. Nền sân thể dục bê tông xám ngoài trời chia đúng 6×8 ô khe co giãn + mạch nhựa đường chân bó vỉa
 	_slab_rect(b, "be_tong_san_the_thao", x0 + cw, x_ramp_top, z0 + cw, z_ramp_top, 0.0, y_court, lo_court, hi_court)
 
-	var sw := 0.045
+	var sw := 0.040
 	var y_seam := y_court + 0.002
-	var col_seam := Color(0.52, 0.54, 0.58)
+	var col_seam := Color(0.46, 0.44, 0.41)
 	_paint_quad_xz(b, "nhua_duong", x0 + cw, x_ramp_top, z0 + cw, z0 + cw + sw, y_seam, col_seam)
 	_paint_quad_xz(b, "nhua_duong", x0 + cw, x0 + cw + sw, z0 + cw + sw, z_ramp_top - sw, y_seam, col_seam)
 	_paint_quad_xz(b, "nhua_duong", x0 + cw, open_x0, z_ramp_top - sw, z_ramp_top, y_seam, col_seam)
@@ -2082,6 +2089,13 @@ func _build_sports_court(b: Builder, b_curb: Builder, wp: Dictionary) -> void:
 	_paint_quad_xz(b, "vach_son_trang_san", -56.80 + lw_vb, -47.80 - lw_vb, -7.00 - hlw_vb, -7.00 + hlw_vb, y_vb_line)
 	_paint_quad_xz(b, "vach_son_trang_san", -56.80 + lw_vb, -47.80 - lw_vb, -10.00 - hlw_vb, -10.00 + hlw_vb, y_vb_line)
 	_paint_quad_xz(b, "vach_son_trang_san", -56.80 + lw_vb, -47.80 - lw_vb, -4.00 - hlw_vb, -4.00 + hlw_vb, y_vb_line)
+	# Vạch dọc chia đôi khu giao cầu/đa năng hai đầu sân (X = -52.30, IMG_5249 & s114)
+	_paint_quad_xz(b, "vach_son_trang_san", -52.30 - hlw_vb, -52.30 + hlw_vb, -16.00 + lw_vb, -10.00 - hlw_vb, y_vb_line)
+	_paint_quad_xz(b, "vach_son_trang_san", -52.30 - hlw_vb, -52.30 + hlw_vb, -4.00 + hlw_vb, 2.00 - lw_vb, y_vb_line)
+
+
+static func clear_caches() -> void:
+	pass
 
 
 func _ensure_instance_materials(mats: Dictionary) -> void:
@@ -2089,138 +2103,138 @@ func _ensure_instance_materials(mats: Dictionary) -> void:
 		var base_paver: Material = mats.get("gach_do_san", null)
 		if base_paver is ShaderMaterial:
 			_mat_gach_do_san = (base_paver as ShaderMaterial).duplicate() as ShaderMaterial
-			_mat_gach_do_san.set_shader_parameter("c0", Color.html("#7a4442"))
-			_mat_gach_do_san.set_shader_parameter("c1", Color.html("#ae6354"))
-			_mat_gach_do_san.set_shader_parameter("c2", Color.html("#d0826c"))
-			_mat_gach_do_san.set_shader_parameter("c3", Color.html("#e9ad95"))
-			_mat_gach_do_san.set_shader_parameter("m0", Color.html("#635b59"))
-			_mat_gach_do_san.set_shader_parameter("m1", Color.html("#7b726e"))
-			_mat_gach_do_san.set_shader_parameter("m2", Color.html("#938984"))
-			_mat_gach_do_san.set_shader_parameter("bump", 0.60)
-			_mat_gach_do_san.set_shader_parameter("wear", 0.12)
+			_mat_gach_do_san.set_shader_parameter("c0", Color.html("#7c3e29"))
+			_mat_gach_do_san.set_shader_parameter("c1", Color.html("#b05a3a"))
+			_mat_gach_do_san.set_shader_parameter("c2", Color.html("#c56643"))
+			_mat_gach_do_san.set_shader_parameter("c3", Color.html("#d16f4a"))
+			_mat_gach_do_san.set_shader_parameter("m0", Color.html("#683524"))
+			_mat_gach_do_san.set_shader_parameter("m1", Color.html("#783e2a"))
+			_mat_gach_do_san.set_shader_parameter("m2", Color.html("#884832"))
+			_mat_gach_do_san.set_shader_parameter("bump", 0.26)
+			_mat_gach_do_san.set_shader_parameter("wear", 0.07)
 		else:
-			_mat_gach_do_san = Palette._smat(14, ["#7a4442", "#ae6354", "#d0826c", "#e9ad95"], {"course": 13.0, "rough": 0.78, "spec": 0.22, "bump": 0.42})
+			_mat_gach_do_san = Palette._smat(14, ["#7c3e29", "#b05a3a", "#c56643", "#d16f4a"], {"course": 13.0, "rough": 0.85, "spec": 0.17, "bump": 0.26})
 
 	if _mat_gach_via_he_nam == null:
 		var sh_sw := Shader.new()
 		sh_sw.code = GACH_VIA_HE_NAM_SHADER_CODE
 		_mat_gach_via_he_nam = ShaderMaterial.new()
 		_mat_gach_via_he_nam.shader = sh_sw
-		_mat_gach_via_he_nam.set_shader_parameter("c0", Color.html("#6e4244"))
-		_mat_gach_via_he_nam.set_shader_parameter("c1", Color.html("#935b56"))
-		_mat_gach_via_he_nam.set_shader_parameter("c2", Color.html("#b5776d"))
-		_mat_gach_via_he_nam.set_shader_parameter("c3", Color.html("#d19b8e"))
-		_mat_gach_via_he_nam.set_shader_parameter("mortar_dark", Color.html("#665b57"))
-		_mat_gach_via_he_nam.set_shader_parameter("mortar_light", Color.html("#887c76"))
+		_mat_gach_via_he_nam.set_shader_parameter("c0", Color.html("#7e4434"))
+		_mat_gach_via_he_nam.set_shader_parameter("c1", Color.html("#a85b44"))
+		_mat_gach_via_he_nam.set_shader_parameter("c2", Color.html("#c26e53"))
+		_mat_gach_via_he_nam.set_shader_parameter("c3", Color.html("#d48266"))
+		_mat_gach_via_he_nam.set_shader_parameter("mortar_dark", Color.html("#6c4638"))
+		_mat_gach_via_he_nam.set_shader_parameter("mortar_light", Color.html("#8a5c4b"))
 		_mat_gach_via_he_nam.set_shader_parameter("texel", 32.0)
 		_mat_gach_via_he_nam.set_shader_parameter("tile_size", 1.39 / 3.0)
 		_mat_gach_via_he_nam.set_shader_parameter("grid_origin", Vector2(20.05, 35.96))
-		_mat_gach_via_he_nam.set_shader_parameter("rough", 0.80)
-		_mat_gach_via_he_nam.set_shader_parameter("spec", 0.18)
-		_mat_gach_via_he_nam.set_shader_parameter("bump", 0.44)
+		_mat_gach_via_he_nam.set_shader_parameter("rough", 0.83)
+		_mat_gach_via_he_nam.set_shader_parameter("spec", 0.17)
+		_mat_gach_via_he_nam.set_shader_parameter("bump", 0.26)
 
 	if _mat_gach_loi_di_tay == null:
 		var sh_hex := Shader.new()
 		sh_hex.code = GACH_LOI_DI_TAY_SHADER_CODE
 		_mat_gach_loi_di_tay = ShaderMaterial.new()
 		_mat_gach_loi_di_tay.shader = sh_hex
-		_mat_gach_loi_di_tay.set_shader_parameter("y0", Color.html("#5e4332"))
-		_mat_gach_loi_di_tay.set_shader_parameter("y1", Color.html("#7c5941"))
-		_mat_gach_loi_di_tay.set_shader_parameter("y2", Color.html("#997051"))
-		_mat_gach_loi_di_tay.set_shader_parameter("y3", Color.html("#b48966"))
-		_mat_gach_loi_di_tay.set_shader_parameter("r0", Color.html("#57332c"))
-		_mat_gach_loi_di_tay.set_shader_parameter("r1", Color.html("#75453a"))
-		_mat_gach_loi_di_tay.set_shader_parameter("r2", Color.html("#925849"))
-		_mat_gach_loi_di_tay.set_shader_parameter("r3", Color.html("#ad6f5c"))
-		_mat_gach_loi_di_tay.set_shader_parameter("j0", Color.html("#463026"))
-		_mat_gach_loi_di_tay.set_shader_parameter("j1", Color.html("#614435"))
-		_mat_gach_loi_di_tay.set_shader_parameter("j2", Color.html("#84624c"))
+		_mat_gach_loi_di_tay.set_shader_parameter("y0", Color.html("#634c3a"))
+		_mat_gach_loi_di_tay.set_shader_parameter("y1", Color.html("#7f6149"))
+		_mat_gach_loi_di_tay.set_shader_parameter("y2", Color.html("#98765b"))
+		_mat_gach_loi_di_tay.set_shader_parameter("y3", Color.html("#ad8c6e"))
+		_mat_gach_loi_di_tay.set_shader_parameter("r0", Color.html("#5b3932"))
+		_mat_gach_loi_di_tay.set_shader_parameter("r1", Color.html("#774a40"))
+		_mat_gach_loi_di_tay.set_shader_parameter("r2", Color.html("#915c4e"))
+		_mat_gach_loi_di_tay.set_shader_parameter("r3", Color.html("#a66d5e"))
+		_mat_gach_loi_di_tay.set_shader_parameter("j0", Color.html("#4a362b"))
+		_mat_gach_loi_di_tay.set_shader_parameter("j1", Color.html("#63493a"))
+		_mat_gach_loi_di_tay.set_shader_parameter("j2", Color.html("#82634f"))
 		_mat_gach_loi_di_tay.set_shader_parameter("texel", 32.0)
 		_mat_gach_loi_di_tay.set_shader_parameter("hex_pitch", 7.5)
 		_mat_gach_loi_di_tay.set_shader_parameter("joint_width", 0.46)
 		_mat_gach_loi_di_tay.set_shader_parameter("bevel_width", 0.95)
-		_mat_gach_loi_di_tay.set_shader_parameter("rough", 0.85)
-		_mat_gach_loi_di_tay.set_shader_parameter("spec", 0.16)
-		_mat_gach_loi_di_tay.set_shader_parameter("bump", 0.30)
+		_mat_gach_loi_di_tay.set_shader_parameter("rough", 0.86)
+		_mat_gach_loi_di_tay.set_shader_parameter("spec", 0.15)
+		_mat_gach_loi_di_tay.set_shader_parameter("bump", 0.24)
 
 	if _mat_tam_dan_muong == null:
 		var sh_slab := Shader.new()
 		sh_slab.code = TAM_DAN_MUONG_SHADER_CODE
 		_mat_tam_dan_muong = ShaderMaterial.new()
 		_mat_tam_dan_muong.shader = sh_slab
-		_mat_tam_dan_muong.set_shader_parameter("c0", Color.html("#6e6a62"))
-		_mat_tam_dan_muong.set_shader_parameter("c1", Color.html("#8e897f"))
-		_mat_tam_dan_muong.set_shader_parameter("c2", Color.html("#ada79b"))
-		_mat_tam_dan_muong.set_shader_parameter("c3", Color.html("#c8c2b4"))
+		_mat_tam_dan_muong.set_shader_parameter("c0", Color.html("#736e66"))
+		_mat_tam_dan_muong.set_shader_parameter("c1", Color.html("#908b81"))
+		_mat_tam_dan_muong.set_shader_parameter("c2", Color.html("#aca69b"))
+		_mat_tam_dan_muong.set_shader_parameter("c3", Color.html("#c4beb2"))
 		_mat_tam_dan_muong.set_shader_parameter("texel", 32.0)
-		_mat_tam_dan_muong.set_shader_parameter("rough", 0.87)
-		_mat_tam_dan_muong.set_shader_parameter("spec", 0.16)
-		_mat_tam_dan_muong.set_shader_parameter("bump", 0.24)
+		_mat_tam_dan_muong.set_shader_parameter("rough", 0.88)
+		_mat_tam_dan_muong.set_shader_parameter("spec", 0.15)
+		_mat_tam_dan_muong.set_shader_parameter("bump", 0.20)
 
 	if _mat_thanh_muong == null:
-		_mat_thanh_muong = Palette._cmat(["#6e6a63", "#88837a", "#a39d93", "#bdb7ac"], {"joint_step": 38.0, "agg_strength": 0.024, "rough": 0.86, "spec": 0.18, "bump": 0.16})
+		_mat_thanh_muong = Palette._cmat(["#736e66", "#8c877e", "#a59f95", "#bdb7ac"], {"joint_step": 38.0, "agg_strength": 0.022, "rough": 0.87, "spec": 0.16, "bump": 0.14})
 
 	if _mat_hoc_muong_toi == null:
-		_mat_hoc_muong_toi = Palette._smat(11, ["#030406", "#06080b", "#0a0d12", "#0f131a"], {"rough": 0.99, "spec": 0.01, "bump": 0.0})
+		_mat_hoc_muong_toi = Palette._smat(26, ["#121417", "#1a1c20", "#22252a", "#2c3036"], {"rough": 0.98, "spec": 0.02, "bump": 0.0})
 
 	if _mat_curb_west == null:
 		var base_curb_mat: Material = mats.get("bo_via_da", _mat_thanh_muong)
 		if base_curb_mat is ShaderMaterial:
 			_mat_curb_west = (base_curb_mat as ShaderMaterial).duplicate() as ShaderMaterial
-			_mat_curb_west.set_shader_parameter("c0", Color.html("#584e43"))
-			_mat_curb_west.set_shader_parameter("c1", Color.html("#75695b"))
-			_mat_curb_west.set_shader_parameter("c2", Color.html("#938574"))
-			_mat_curb_west.set_shader_parameter("c3", Color.html("#b0a28f"))
+			_mat_curb_west.set_shader_parameter("c0", Color.html("#5d554b"))
+			_mat_curb_west.set_shader_parameter("c1", Color.html("#796f62"))
+			_mat_curb_west.set_shader_parameter("c2", Color.html("#968a7a"))
+			_mat_curb_west.set_shader_parameter("c3", Color.html("#b0a493"))
 			_mat_curb_west.set_shader_parameter("joint_step", 22.0)
-			_mat_curb_west.set_shader_parameter("agg_strength", 0.032)
-			_mat_curb_west.set_shader_parameter("rough", 0.86)
-			_mat_curb_west.set_shader_parameter("spec", 0.18)
-			_mat_curb_west.set_shader_parameter("bump", 0.15)
+			_mat_curb_west.set_shader_parameter("agg_strength", 0.026)
+			_mat_curb_west.set_shader_parameter("rough", 0.87)
+			_mat_curb_west.set_shader_parameter("spec", 0.16)
+			_mat_curb_west.set_shader_parameter("bump", 0.14)
 		else:
-			_mat_curb_west = Palette._cmat(["#584e43", "#75695b", "#938574", "#b0a28f"], {"joint_step": 22.0, "agg_strength": 0.032, "rough": 0.86, "spec": 0.18, "bump": 0.15})
+			_mat_curb_west = Palette._cmat(["#5d554b", "#796f62", "#968a7a", "#b0a493"], {"joint_step": 22.0, "agg_strength": 0.026, "rough": 0.87, "spec": 0.16, "bump": 0.14})
 
 	if _mat_be_tong_san == null:
 		var sh_court := Shader.new()
 		sh_court.code = BE_TONG_SAN_THE_THAO_SHADER_CODE
 		_mat_be_tong_san = ShaderMaterial.new()
 		_mat_be_tong_san.shader = sh_court
-		_mat_be_tong_san.set_shader_parameter("c0", Color.html("#3c414a"))
-		_mat_be_tong_san.set_shader_parameter("c1", Color.html("#585d64"))
-		_mat_be_tong_san.set_shader_parameter("c2", Color.html("#72767a"))
-		_mat_be_tong_san.set_shader_parameter("c3", Color.html("#8d9090"))
+		_mat_be_tong_san.set_shader_parameter("c0", Color.html("#55524d"))
+		_mat_be_tong_san.set_shader_parameter("c1", Color.html("#878279"))
+		_mat_be_tong_san.set_shader_parameter("c2", Color.html("#9c968c"))
+		_mat_be_tong_san.set_shader_parameter("c3", Color.html("#b0aa9f"))
 		_mat_be_tong_san.set_shader_parameter("texel", 32.0)
 		_mat_be_tong_san.set_shader_parameter("court_origin", Vector2(-72.20, -19.40))
 		_mat_be_tong_san.set_shader_parameter("bay_size", Vector2(4.2667, 4.2375))
-		_mat_be_tong_san.set_shader_parameter("rough", 0.91)
+		_mat_be_tong_san.set_shader_parameter("rough", 0.90)
 		_mat_be_tong_san.set_shader_parameter("spec", 0.13)
-		_mat_be_tong_san.set_shader_parameter("bump", 0.22)
+		_mat_be_tong_san.set_shader_parameter("bump", 0.10)
 
 	if _mat_xi_mang_duong == null:
 		var sh_road := Shader.new()
 		sh_road.code = XI_MANG_DUONG_SHADER_CODE
 		_mat_xi_mang_duong = ShaderMaterial.new()
 		_mat_xi_mang_duong.shader = sh_road
-		_mat_xi_mang_duong.set_shader_parameter("c0", Color.html("#555860"))
-		_mat_xi_mang_duong.set_shader_parameter("c1", Color.html("#7d7f81"))
-		_mat_xi_mang_duong.set_shader_parameter("c2", Color.html("#9e9c95"))
-		_mat_xi_mang_duong.set_shader_parameter("c3", Color.html("#b8b4aa"))
+		_mat_xi_mang_duong.set_shader_parameter("c0", Color.html("#6d685f"))
+		_mat_xi_mang_duong.set_shader_parameter("c1", Color.html("#878278"))
+		_mat_xi_mang_duong.set_shader_parameter("c2", Color.html("#a29c91"))
+		_mat_xi_mang_duong.set_shader_parameter("c3", Color.html("#bab4a8"))
 		_mat_xi_mang_duong.set_shader_parameter("texel", 32.0)
 		_mat_xi_mang_duong.set_shader_parameter("slab_size", 3.0)
 		_mat_xi_mang_duong.set_shader_parameter("rough", 0.90)
 		_mat_xi_mang_duong.set_shader_parameter("spec", 0.14)
-		_mat_xi_mang_duong.set_shader_parameter("bump", 0.18)
+		_mat_xi_mang_duong.set_shader_parameter("bump", 0.14)
 
 	if _mat_vb_xanh == null:
-		_mat_vb_xanh = Palette._smat(11, ["#0e224d", "#15326e", "#1d4494", "#2958b5"], {"rough": 0.76, "spec": 0.22, "bump": 0.05})
+		_mat_vb_xanh = Palette._smat(26, ["#223d60", "#2d4e78", "#396091", "#4773a8"], {"rough": 0.84, "spec": 0.14, "bump": 0.02})
 
 	if _mat_vb_xanh_sang == null:
-		_mat_vb_xanh_sang = Palette._smat(11, ["#103066", "#17458c", "#215cb5", "#3175d6"], {"rough": 0.74, "spec": 0.24, "bump": 0.05})
+		_mat_vb_xanh_sang = Palette._smat(26, ["#315682", "#3f6a9c", "#4e7fb5", "#6093cb"], {"rough": 0.82, "spec": 0.16, "bump": 0.02})
 
 	if _mat_vach_trang == null:
-		_mat_vach_trang = Palette._smat(11, ["#d8dee6", "#e8edf3", "#f5f8fb", "#ffffff"], {"rough": 0.62, "spec": 0.26, "bump": 0.02})
+		_mat_vach_trang = Palette._smat(26, ["#dce1e8", "#ebeef3", "#f6f8fb", "#ffffff"], {"rough": 0.66, "spec": 0.22, "bump": 0.015})
 
 	if _mat_thep_fallback == null:
-		_mat_thep_fallback = Palette._smat(11, ["#3d434d", "#565e6b", "#737d8c", "#949fad"], {"rough": 0.45, "spec": 0.52, "bump": 0.05})
+		_mat_thep_fallback = Palette._smat(26, ["#3d434d", "#565e6b", "#737d8c", "#949fad"], {"rough": 0.45, "spec": 0.52, "bump": 0.02})
 
 	mats["gach_do_san"] = _mat_gach_do_san
 	mats["gach_via_he_nam"] = _mat_gach_via_he_nam

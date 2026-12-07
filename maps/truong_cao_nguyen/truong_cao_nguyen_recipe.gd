@@ -119,24 +119,24 @@ func paint(x: float, z: float) -> Vector3:
 
 func terrain_params() -> Dictionary:
 	return {
-		# 5-tone hue-shifted ramp: cỏ xanh cao nguyên êm mượt đồng bộ co_bon_cay (#264e32..#72ab52)
-		"g0": Color.html("#214334"),
-		"g1": Color.html("#2c5939"),
-		"g2": Color.html("#3e733c"),
-		"g3": Color.html("#578e43"),
-		"g4": Color.html("#77a650"),
-		# 4-tone hue-shifted ramp: đất đỏ bazan Tây Nguyên ấm sạch tự nhiên cho lề đường 0.8 u
-		"d0": Color.html("#462a26"),
-		"d1": Color.html("#6b4134"),
-		"d2": Color.html("#8e5b45"),
-		"d3": Color.html("#af795b"),
-		# 4-tone hue-shifted ramp: mặt đường nhựa xám đá sạch HD-2D tương phản rõ với vỉa hè gạch đỏ Nam
-		# Khớp tuyệt đối 8-bit sRGB gl_compatibility: a0 = s0 * (0.46, 0.48, 0.52) == s2 (#4a505c)
-		"s0": Color.html("#a1a7b1"),
-		"s1": Color.html("#424854"),
-		"s2": Color.html("#4a505c"),
-		"s3": Color.html("#545a67"),
-		"mud": Color.html("#47342a"),
+		# 5-tone hue-shifted ramp: cỏ xanh cao nguyên êm mượt, thu hẹp biên độ khử mảng loang đám mây trên thảm cỏ Tây (Góc 25, 26, 30)
+		"g0": Color.html("#284a33"),
+		"g1": Color.html("#345e38"),
+		"g2": Color.html("#42733e"),
+		"g3": Color.html("#538746"),
+		"g4": Color.html("#679a50"),
+		# 4-tone hue-shifted ramp: đất đỏ bazan Tây Nguyên ấm dịu tự nhiên cho lề đường 0.8 u
+		"d0": Color.html("#462c27"),
+		"d1": Color.html("#684135"),
+		"d2": Color.html("#875844"),
+		"d3": Color.html("#a57358"),
+		# 4-tone hue-shifted ramp: nhựa đường xám than ấm trung tính (0% ám xanh dương bầu trời)
+		# Khớp tuyệt đối 8-bit sRGB gl_compatibility: a0 = s0 * (0.46, 0.48, 0.52) == s2 (#52504d)
+		"s0": Color.html("#b2a794"),
+		"s1": Color.html("#474542"),
+		"s2": Color.html("#52504d"),
+		"s3": Color.html("#5e5b57"),
+		"mud": Color.html("#47352b"),
 	}
 
 

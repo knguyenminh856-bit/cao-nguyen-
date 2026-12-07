@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://models/dao_cu_san_truong/xe_dap_hoc_sinh_nha_xe/xe_dap_hoc_sinh_nha_xe.gd" id="1_xe_dap_hs"]
+
+[node name="XeDapHocSinhNhaXe" type="Node3D" groups=["hd2d_footprint"]]
+script = ExtResource("1_xe_dap_hs")

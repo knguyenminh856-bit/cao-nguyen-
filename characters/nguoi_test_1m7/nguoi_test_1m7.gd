@@ -72,16 +72,16 @@ func footprint_world() -> Rect2:
 
 func _char_materials() -> Dictionary:
 	var pal: Dictionary = Palette.materials()
-	var m := {}
-	m["da"] = Kit._smat(11, ["#b88368", "#d49f80", "#ecc0a2", "#fae0c8"], {"rough": 0.78, "spec": 0.14, "bump": 0.03})
-	m["toc"] = Kit._smat(11, ["#12141a", "#1e222b", "#2c313d", "#3d4454"], {"rough": 0.72, "spec": 0.18, "bump": 0.05})
-	m["ao"] = Kit._smat(11, ["#cbc6ba", "#dedad0", "#efece2", "#faf8f2"], {"rough": 0.84, "spec": 0.12, "bump": 0.04})
-	m["co_ao"] = Kit._smat(11, ["#b8b3a8", "#d0cbc0", "#e6e2d8", "#f4f2eb"], {"rough": 0.82, "spec": 0.14, "bump": 0.03})
-	m["quan"] = Kit._smat(11, ["#141c2c", "#1e2940", "#2a3854", "#3a4b6e"], {"rough": 0.82, "spec": 0.14, "bump": 0.05})
-	m["giay"] = Kit._smat(11, ["#16161a", "#222329", "#30323a", "#444752"], {"rough": 0.60, "spec": 0.26, "bump": 0.04})
-	m["de_giay"] = Kit._smat(11, ["#2b2a2d", "#3d3c40", "#525056", "#6b6970"], {"rough": 0.78, "spec": 0.16, "bump": 0.06})
-	m["balo"] = Kit._smat(11, ["#253642", "#344b5c", "#466278", "#5b7c94"], {"rough": 0.76, "spec": 0.16, "bump": 0.05})
-	m["mat"] = Kit._smat(11, ["#0c0e14", "#161a24", "#242a38", "#384052"], {"rough": 0.35, "spec": 0.45, "bump": 0.01})
+	var m: Dictionary = {}
+	m["da"] = Palette._smat(26, ["#b88368", "#d49f80", "#ecc0a2", "#fae0c8"], {"rough": 0.78, "spec": 0.14, "bump": 0.015})
+	m["toc"] = Palette._smat(26, ["#12141a", "#1e222b", "#2c313d", "#3d4454"], {"rough": 0.72, "spec": 0.18, "bump": 0.02})
+	m["ao"] = Palette._smat(26, ["#cbc6ba", "#dedad0", "#efece2", "#faf8f2"], {"rough": 0.84, "spec": 0.12, "bump": 0.015})
+	m["co_ao"] = Palette._smat(26, ["#b8b3a8", "#d0cbc0", "#e6e2d8", "#f4f2eb"], {"rough": 0.82, "spec": 0.14, "bump": 0.015})
+	m["quan"] = Palette._smat(26, ["#141c2c", "#1e2940", "#2a3854", "#3a4b6e"], {"rough": 0.82, "spec": 0.14, "bump": 0.02})
+	m["giay"] = Palette._smat(26, ["#16161a", "#222329", "#30323a", "#444752"], {"rough": 0.60, "spec": 0.26, "bump": 0.015})
+	m["de_giay"] = Palette._smat(26, ["#2b2a2d", "#3d3c40", "#525056", "#6b6970"], {"rough": 0.78, "spec": 0.16, "bump": 0.02})
+	m["balo"] = Palette._smat(26, ["#253642", "#344b5c", "#466278", "#5b7c94"], {"rough": 0.76, "spec": 0.16, "bump": 0.02})
+	m["mat"] = Palette._smat(26, ["#0c0e14", "#161a24", "#242a38", "#384052"], {"rough": 0.35, "spec": 0.45, "bump": 0.005})
 	if pal.has("cot_trang"):
 		m["vien_giay"] = pal["cot_trang"]
 	return m

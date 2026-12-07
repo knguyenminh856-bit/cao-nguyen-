@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://models/dao_cu_san_truong/may_loc_nuoc_hanh_lang/may_loc_nuoc_hanh_lang.gd" id="1_purifier"]
+
+[node name="MayLocNuocHanhLang" type="Node3D" groups=["hd2d_footprint"]]
+script = ExtResource("1_purifier")

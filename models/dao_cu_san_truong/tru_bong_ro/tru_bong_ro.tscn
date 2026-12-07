@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://models/dao_cu_san_truong/tru_bong_ro/tru_bong_ro.gd" id="1_tru_bong_ro"]
+
+[node name="TruBongRo" type="Node3D" groups=["hd2d_footprint"]]
+script = ExtResource("1_tru_bong_ro")

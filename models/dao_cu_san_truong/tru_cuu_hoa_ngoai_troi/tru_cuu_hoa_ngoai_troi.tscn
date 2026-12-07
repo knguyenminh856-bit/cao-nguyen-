@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://models/dao_cu_san_truong/tru_cuu_hoa_ngoai_troi/tru_cuu_hoa_ngoai_troi.gd" id="1_hydrant"]
+
+[node name="TruCuuHoaNgoaiTroi" type="Node3D" groups=["hd2d_footprint"]]
+script = ExtResource("1_hydrant")

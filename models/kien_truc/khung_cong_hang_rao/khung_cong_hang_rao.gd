@@ -57,13 +57,13 @@ const GUARD_BRICK_SHADER_CODE := """
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
-uniform vec4 c0 : source_color = vec4(0.30, 0.12, 0.09, 1.0);
-uniform vec4 c1 : source_color = vec4(0.62, 0.25, 0.15, 1.0);
-uniform vec4 c2 : source_color = vec4(0.76, 0.34, 0.20, 1.0);
-uniform vec4 c3 : source_color = vec4(0.87, 0.45, 0.28, 1.0);
-uniform float rough = 0.76;
+uniform vec4 c0 : source_color = vec4(0.79, 0.75, 0.70, 1.0);
+uniform vec4 c1 : source_color = vec4(0.65, 0.34, 0.22, 1.0);
+uniform vec4 c2 : source_color = vec4(0.77, 0.45, 0.30, 1.0);
+uniform vec4 c3 : source_color = vec4(0.87, 0.56, 0.39, 1.0);
+uniform float rough = 0.75;
 uniform float spec = 0.22;
-uniform float bump = 0.30;
+uniform float bump = 0.22;
 uniform float texel = 32.0;
 
 varying vec3 v_opos;
@@ -95,20 +95,20 @@ vec2 gb_brick_eval(vec2 t) {
 	float sx = t.x + mod(row, 2.0) * 3.5;
 	float col = floor(sx / bw);
 	float lx = sx - col * bw;
-	if (ly < 1.0 || lx < 1.0) {
-		return vec2(0.08, 0.0);
+	if (ly < 0.82 || lx < 0.82) {
+		return vec2(0.10, 0.35);
 	}
 	vec2 id = vec2(col, row);
-	float v = 0.38 + gb_hash12(id) * 0.38 + (ly < 2.0 ? 0.08 : 0.0);
+	float v = 0.46 + gb_hash12(id) * 0.26 + (ly > 2.05 ? 0.05 : 0.0);
 	return vec2(v, 1.0);
 }
 
 vec3 gb_ramp4(float v) {
 	if (v < 0.25) {
 		return c0.rgb;
-	} else if (v < 0.52) {
+	} else if (v < 0.55) {
 		return c1.rgb;
-	} else if (v < 0.70) {
+	} else if (v < 0.68) {
 		return c2.rgb;
 	}
 	return c3.rgb;
@@ -134,16 +134,21 @@ void vertex() {
 
 void fragment() {
 	vec2 uv = gb_face_uv(v_opos, normalize(v_onrm));
+	float fw = max(fwidth(uv.x), fwidth(uv.y)) * texel;
+	float detail_fade = 1.0 - smoothstep(0.65, 2.2, fw);
 	vec2 t = floor(uv * texel);
 	vec2 ev = gb_brick_eval(t);
+	bool is_mortar = ev.y < 0.5;
 	float h0 = ev.y;
-	float hx = gb_brick_eval(t + vec2(1.0, 0.0)).y;
-	float hy = gb_brick_eval(t + vec2(0.0, 1.0)).y;
+	float hx = is_mortar ? h0 : gb_brick_eval(t + vec2(1.0, 0.0)).y;
+	float hy = is_mortar ? h0 : gb_brick_eval(t + vec2(0.0, 1.0)).y;
 	vec3 n = normalize(NORMAL);
 	vec3 tu = normalize(v_tu);
 	vec3 tv = normalize(v_tv);
-	NORMAL = normalize(n + (tu * (h0 - hx) + tv * (h0 - hy)) * bump);
-	ALBEDO = gb_ramp4(ev.x) * COLOR.rgb;
+	NORMAL = normalize(n + (tu * (h0 - hx) + tv * (h0 - hy)) * (bump * detail_fade));
+	vec3 brick_col = gb_ramp4(ev.x);
+	vec3 far_col = mix(c2.rgb, c0.rgb, 0.16);
+	ALBEDO = mix(far_col, brick_col, detail_fade) * COLOR.rgb;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 }
@@ -188,7 +193,6 @@ const DIACRITIC_STROKES := {
 	"d": [[0.38, -0.22, 0.62, -0.07]],
 }
 
-static var _guard_brick_mat: ShaderMaterial = null
 
 @export var fence_curb_thick := 0.26:
 	set(v):
@@ -252,14 +256,15 @@ static var _guard_brick_mat: ShaderMaterial = null
 		_queue()
 
 
+static func clear_caches() -> void:
+	pass
+
+
 static func _make_guard_brick_mat() -> ShaderMaterial:
-	if _guard_brick_mat != null:
-		return _guard_brick_mat
 	var sh := Shader.new()
 	sh.code = GUARD_BRICK_SHADER_CODE
 	var m := ShaderMaterial.new()
 	m.shader = sh
-	_guard_brick_mat = m
 	return m
 
 
@@ -877,9 +882,10 @@ func _build_south_fence_propaganda_boards(b: Builder, p_south_guard_w: Vector2) 
 		var t1: Array = lines_l1[b_idx]
 		var t2: Array = lines_l2[b_idx]
 		var t3: Array = lines_l3[b_idx]
-		_build_3d_sign_line(b, t1, text_cx, 1.0, 1.505, 0.056, 0.092, 0.018, 0.060, 35.980, 35.991, AO_MID, AO_HI)
-		_build_3d_sign_line(b, t2, text_cx, 1.0, 1.255, 0.072, 0.132, 0.022, 0.078, 35.980, 35.992, yellow_lo, yellow_hi)
-		_build_3d_sign_line(b, t3, text_cx, 1.0, 1.020, 0.060, 0.106, 0.019, 0.064, 35.980, 35.991, yellow_lo, yellow_hi)
+		var fit_k := clampf(((bx1 - bx0) - 0.16) / 2.90, 0.76, 1.0)
+		_build_3d_sign_line(b, t1, text_cx, 1.0, 1.505, 0.054 * fit_k, 0.092, 0.017 * fit_k, 0.056 * fit_k, 35.980, 35.991, AO_MID, AO_HI)
+		_build_3d_sign_line(b, t2, text_cx, 1.0, 1.255, 0.068 * fit_k, 0.130, 0.020 * fit_k, 0.072 * fit_k, 35.980, 35.992, yellow_lo, yellow_hi)
+		_build_3d_sign_line(b, t3, text_cx, 1.0, 1.020, 0.056 * fit_k, 0.104, 0.018 * fit_k, 0.058 * fit_k, 35.980, 35.991, yellow_lo, yellow_hi)
 
 
 func _build_perimeter_fence(b: Builder) -> void:
@@ -1083,9 +1089,9 @@ func _build_gate_leaf(
 		var y_rail_sub := leaf_h - 0.26
 		var y_rail_top := leaf_h - 0.11
 
-		var g_lo := Color(0.54, 0.58, 0.66)
-		var g_mid := Color(0.68, 0.73, 0.81)
-		var g_hi := Color(0.84, 0.88, 0.95)
+		var g_lo := Color(0.42, 0.47, 0.55)
+		var g_mid := Color(0.56, 0.61, 0.69)
+		var g_hi := Color(0.70, 0.75, 0.82)
 
 		b.box("khung_thep_xam", Transform3D(basis, Vector3(mid_xz.x, y_bot, mid_xz.y)), Vector3(frame_t, frame_t, leaf_len), g_lo, g_hi, true)
 		b.box("khung_thep_xam", Transform3D(basis, Vector3(mid_xz.x, y_ring_lo, mid_xz.y)), Vector3(frame_t, frame_t, leaf_len), g_mid, g_hi, true)
@@ -1716,43 +1722,46 @@ func _build_guardhouse(b: Builder) -> void:
 	b.quad("cot_trang", Vector3(x_mid - dxi_a0, y_a0, z_af0), Vector3(x_mid, y_peak_in, z_af0), Vector3(x_mid, y_peak_in, z_af1), Vector3(x_mid - dxi_a0, y_a0, z_af1), n_in_l, soffit_deep, soffit_edge)
 	b.quad("cot_trang", Vector3(x_mid, y_peak_in, z_af0), Vector3(x_mid + dxi_a0, y_a0, z_af0), Vector3(x_mid + dxi_a0, y_a0, z_af1), Vector3(x_mid, y_peak_in, z_af1), n_in_r, soffit_deep, soffit_edge)
 
-	# (c) Sống mái chữ A ăn lùi về Bắc giao vào mái bằng (Z in [33.40..35.72]) + cọc sứ nhỏ lùi sâu Z = 35.85 (không giống chữ thập!)
-	var dxo_wh := maxf(0.10, (y_peak_out - wh) / k_slope)
-	var p_l_n := Vector3(x_mid - dxo_wh, wh, 33.40)
-	var p_e_n := Vector3(x_mid + dxo_wh, wh, 33.40)
-	var p_l_s := Vector3(x_mid - dxo_wh, wh, z_af0)
-	var p_e_s := Vector3(x_mid + dxo_wh, wh, z_af0)
-	var p_r_n := Vector3(x_mid, y_peak_out, 34.30)
-	var p_r_s := Vector3(x_mid, y_peak_out, z_af0)
-	var n_hip_n := Vector3(0.0, 0.90, -(y_peak_out - wh)).normalized()
-
-	b.quad("cot_trang", p_l_n, p_l_s, p_r_s, p_r_n, n_out_l, AO_MID, AO_HI)
-	b.quad("cot_trang", p_e_s, p_e_n, p_r_n, p_r_s, n_out_r, AO_MID, AO_HI)
-	b.tri("cot_trang", [p_e_n, p_l_n, p_r_n], [n_hip_n, n_hip_n, n_hip_n], Builder.NO_UV, [AO_MID, AO_MID, AO_HI])
-	_box_mm(b, "khung_thep_xam", Vector3(x_mid + 0.03, y_peak_out - 0.02, 35.84), Vector3(x_mid + 0.052, y_peak_out + 0.055, 35.862), AO_LO, AO_MID, false)
-
-	# 6. Mái bằng bê tông trắng đua rộng 0.80m Tây/Đông, diềm ngoài mỏng 9cm + gầm vát nghiêng liền lạc (miter 4 góc, kín đáy 100%)
+	# 6. Mái bằng bê tông trắng liền khối (rz0 -> z_af0 + 2 cánh diềm Nam rz1, 0% khe hở 35.15..35.72, bottom = true)
 	var rx0 := x0 - 0.80
 	var rx1 := x1 + 0.80
 	var rz0 := z0 - 0.42
 	var rz1 := 36.17
 	var y_eave0 := wh + 0.075
 	var roof_y1 := wh + 0.165
-	var roof_cut_dx := maxf(0.36, ((y_peak_out - roof_y1) / k_slope) - 0.02)
-	var wing_w_x1 := x_mid - roof_cut_dx
-	var wing_e_x0 := x_mid + roof_cut_dx
+	var y_roof_top := roof_y1 + 0.016
+	var dxo_roof := maxf(0.32, (y_peak_out - roof_y1) / k_slope)
+	var dxo_rtop := maxf(0.30, (y_peak_out - y_roof_top) / k_slope)
+	var wing_w_x1 := x_mid - dxo_roof
+	var wing_e_x0 := x_mid + dxo_roof
 	var eave_lo := Color(0.76, 0.79, 0.85)
 	var eave_hi := AO_HI
 
-	_box_mm(b, "cot_trang", Vector3(rx0, y_eave0, rz0), Vector3(rx1, roof_y1, 35.15), eave_lo, eave_hi, false)
-	_box_mm(b, "cot_trang", Vector3(rx0, y_eave0, 35.15), Vector3(wing_w_x1, roof_y1, rz1), eave_lo, eave_hi, false)
-	_box_mm(b, "cot_trang", Vector3(wing_e_x0, y_eave0, 35.15), Vector3(rx1, roof_y1, rz1), eave_lo, eave_hi, false)
+	_box_mm(b, "cot_trang", Vector3(rx0, y_eave0, rz0), Vector3(rx1, roof_y1, z_af0), eave_lo, eave_hi, true)
+	_box_mm(b, "cot_trang", Vector3(rx0, y_eave0, z_af0), Vector3(wing_w_x1, roof_y1, rz1), eave_lo, eave_hi, true)
+	_box_mm(b, "cot_trang", Vector3(wing_e_x0, y_eave0, z_af0), Vector3(rx1, roof_y1, rz1), eave_lo, eave_hi, true)
 
-	_box_mm(b, "tuong_trang_cong", Vector3(rx0 + 0.06, roof_y1, rz0 + 0.06), Vector3(rx1 - 0.06, roof_y1 + 0.016, 35.15), AO_MID, AO_HI, false)
-	_box_mm(b, "tuong_trang_cong", Vector3(rx0 + 0.06, roof_y1, 35.15), Vector3(wing_w_x1, roof_y1 + 0.016, rz1 - 0.06), AO_MID, AO_HI, false)
-	_box_mm(b, "tuong_trang_cong", Vector3(wing_e_x0, roof_y1, 35.15), Vector3(rx1 - 0.06, roof_y1 + 0.016, rz1 - 0.06), AO_MID, AO_HI, false)
+	_box_mm(b, "tuong_trang_cong", Vector3(rx0 + 0.06, roof_y1, rz0 + 0.06), Vector3(rx1 - 0.06, y_roof_top, z_af0), AO_MID, AO_HI, false)
+	_box_mm(b, "tuong_trang_cong", Vector3(rx0 + 0.06, roof_y1, z_af0), Vector3(wing_w_x1, y_roof_top, rz1 - 0.06), AO_MID, AO_HI, false)
+	_box_mm(b, "tuong_trang_cong", Vector3(wing_e_x0, roof_y1, z_af0), Vector3(rx1 - 0.06, y_roof_top, rz1 - 0.06), AO_MID, AO_HI, false)
 
-	# 5 mặt gầm mái vát nghiêng liền lạc từ chân tường (wh = 2.62) lên mép dưới diềm ngoài (y_eave0 = 2.695)
+	# (c) Lưng sống mái chữ A mặt Bắc vuốt mượt không vây cá từ đỉnh z_af0 (y_peak_out) đáp phẳng xuống mặt sàn mái bằng (y_roof_top, z = 33.92)
+	var z_saddle_n := 33.92
+	var p_north_tip := Vector3(x_mid, y_roof_top, z_saddle_n)
+	var p_l_s := Vector3(x_mid - dxo_rtop, y_roof_top, z_af0)
+	var p_e_s := Vector3(x_mid + dxo_rtop, y_roof_top, z_af0)
+	var p_r_s := Vector3(x_mid, y_peak_out, z_af0)
+	var n_sad_w := (p_l_s - p_north_tip).cross(p_r_s - p_north_tip).normalized()
+	var n_sad_e := (p_r_s - p_north_tip).cross(p_e_s - p_north_tip).normalized()
+
+	b.tri("cot_trang", [p_north_tip, p_l_s, p_r_s], [n_sad_w, n_sad_w, n_sad_w], Builder.NO_UV, [AO_MID, AO_MID, AO_HI])
+	b.tri("cot_trang", [p_north_tip, p_r_s, p_e_s], [n_sad_e, n_sad_e, n_sad_e], Builder.NO_UV, [AO_MID, AO_HI, AO_MID])
+	_beam(b, "cot_trang", p_north_tip + Vector3(0.0, 0.012, 0.0), p_r_s + Vector3(0.0, 0.008, 0.0), 0.088, 0.036, AO_MID, AO_HI, true)
+	_beam(b, "cot_trang", p_north_tip + Vector3(0.0, 0.006, 0.0), p_l_s + Vector3(0.0, 0.006, 0.0), 0.052, 0.020, eave_lo, AO_MID, true)
+	_beam(b, "cot_trang", p_north_tip + Vector3(0.0, 0.006, 0.0), p_e_s + Vector3(0.0, 0.006, 0.0), 0.052, 0.020, eave_lo, AO_MID, true)
+	_box_mm(b, "khung_thep_xam", Vector3(x_mid + 0.03, y_peak_out - 0.02, 35.84), Vector3(x_mid + 0.052, y_peak_out + 0.055, 35.862), AO_LO, AO_MID, false)
+
+	# 5 mặt gầm mái vát nghiêng liền lạc từ chân tường (wh = 2.62) lên mép dưới diềm ngoài (y_eave0 = 2.695), kín trần z0..z1 100%
 	var iw_nw := Vector3(x0, wh, z0)
 	var iw_ne := Vector3(x1, wh, z0)
 	var iw_se := Vector3(x1, wh, z1)
@@ -1773,7 +1782,7 @@ func _build_guardhouse(b: Builder) -> void:
 	b.quad("cot_trang", iw_ne, iw_nw, oe_nw, oe_ne, n_soff_n, s_in_col, s_out_col)
 	b.quad("cot_trang", iw_sw, Vector3(wing_w_x1, wh, z1), Vector3(wing_w_x1, y_eave0, rz1), oe_sw, n_soff_s, s_in_col, s_out_col)
 	b.quad("cot_trang", Vector3(wing_e_x0, wh, z1), iw_se, oe_se, Vector3(wing_e_x0, y_eave0, rz1), n_soff_s, s_in_col, s_out_col)
-	b.quad("cot_trang", Vector3(x0, wh, z0), Vector3(x1, wh, z0), Vector3(x1, wh, 35.15), Vector3(x0, wh, 35.15), Vector3.DOWN, s_in_col, s_in_col)
+	b.quad("cot_trang", Vector3(x0, wh, z0), Vector3(x1, wh, z0), Vector3(x1, wh, z1), Vector3(x0, wh, z1), Vector3.DOWN, s_in_col, s_in_col)
 
 	# 7. Ba tầng chi tiết lọt lòng tam giác chữ A mặt Nam tại z_rec = 35.715 ("gach_the_nha_bv" mịn mạch âm, không thanh trắng thừa)
 	var z_rec := 35.715
@@ -1936,10 +1945,10 @@ func _build_secondary_east_gate(b: Builder) -> void:
 	var beam_h := 0.58
 	var beam_mid := Vector3((beam_p0.x + beam_p1.x) * 0.5, beam_y0 + beam_h * 0.5, (beam_p0.y + beam_p1.y) * 0.5)
 	var beam_len := beam_p0.distance_to(beam_p1)
-	var sign_blue_lo := Color(0.30, 0.38, 0.68)
-	var sign_blue_hi := Color(0.48, 0.57, 0.84)
-	var box_trim_lo := Color(0.52, 0.62, 0.88)
-	var box_trim_hi := Color(0.76, 0.84, 0.98)
+	var sign_blue_lo := Color(0.18, 0.27, 0.54)
+	var sign_blue_hi := Color(0.32, 0.43, 0.72)
+	var box_trim_lo := Color(0.42, 0.53, 0.80)
+	var box_trim_hi := Color(0.68, 0.77, 0.94)
 
 	b.box("bang_cong_xanh", Transform3D(beam_basis, beam_mid), Vector3(0.42, beam_h, beam_len), sign_blue_lo, sign_blue_hi, true)
 	b.box("bang_cong_xanh", Transform3D(beam_basis, Vector3(beam_mid.x, beam_y0 + 0.020, beam_mid.z)), Vector3(0.46, 0.040, beam_len + 0.01), box_trim_lo, box_trim_hi, true)
@@ -2003,6 +2012,7 @@ func _build(root: Node3D) -> void:
 	if not mats.has("vien_trang_san"):
 		mats["vien_trang_san"] = fallback_wall
 	mats["gach_the_nha_bv"] = _make_guard_brick_mat()
+	mats["kinh_cua"] = Palette._smat(26, ["#1b2d42", "#283f59", "#375575", "#4c6f94"], {"rough": 0.14, "spec": 0.88, "bump": 0.005})
 
 	var b := Builder.new()
 	b.mats = mats

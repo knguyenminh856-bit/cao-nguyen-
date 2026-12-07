@@ -180,17 +180,17 @@ void fragment() {
 	float big = (vnoise(wpos.xz * 0.12) - 0.5) * 0.09;
 
 	vec3 soil_col = ramp4(v_tex + big,
-		vec3(0.45, 0.35, 0.25), vec3(0.56, 0.45, 0.32),
-		vec3(0.67, 0.55, 0.40), vec3(0.77, 0.65, 0.49));
+		vec3(0.46, 0.36, 0.26), vec3(0.57, 0.46, 0.33),
+		vec3(0.68, 0.56, 0.41), vec3(0.78, 0.66, 0.50));
 	vec3 grass_col = ramp4(v_tex + big,
-		vec3(0.24, 0.40, 0.20), vec3(0.32, 0.50, 0.24),
-		vec3(0.42, 0.60, 0.29), vec3(0.53, 0.70, 0.36));
+		vec3(0.26, 0.39, 0.20), vec3(0.35, 0.49, 0.24),
+		vec3(0.44, 0.59, 0.30), vec3(0.54, 0.68, 0.36));
 
 	vec3 col = grass_col;
-	if (mask < 0.16) {
+	if (mask < 0.21) {
 		col = soil_col;
-	} else if (mask < 0.23) {
-		float prob = (mask - 0.16) / 0.07;
+	} else if (mask < 0.30) {
+		float prob = (mask - 0.21) / 0.09;
 		col = hash12(t + vec2(13.0, 7.0)) < prob ? grass_col : soil_col;
 	}
 
@@ -215,9 +215,8 @@ void fragment() {
 }
 """
 
-static var _shed_metal_shader: Shader = null
-static var _shed_ao_shader: Shader = null
-static var _shed_planter_shader: Shader = null
+static func clear_caches() -> void:
+	pass
 
 @export var width_north: float = 4.50:
 	set(v):
@@ -312,27 +311,26 @@ func _build_shed_materials() -> Dictionary:
 	var base_mats: Dictionary = Palette.materials()
 	var mats: Dictionary = base_mats.duplicate()
 
-	mats["bo_via_son_vang"] = Palette._smat(14, ["#763b25", "#a35730", "#ce7b3f", "#eaa45b"], {"course": 0.0, "rough": 0.78, "spec": 0.24, "bump": 0.10})
-	mats["bo_via_bon_dong"] = Palette._smat(14, ["#5e5a56", "#78736c", "#948e84", "#b0a99c"], {"course": 26.0, "rough": 0.84, "spec": 0.18, "bump": 0.14})
-	mats["nen_be_tong_nha_xe"] = Palette._smat(0, ["#827e76", "#918d84", "#a19d93", "#b2aea3"], {"rough": 0.89, "spec": 0.16, "bump": 0.06})
-	mats["khe_co_gian_san"] = Palette._smat(11, ["#4b4945", "#5a5752", "#68655f", "#77746d"], {"rough": 0.92, "spec": 0.08, "bump": 0.04})
+	mats["bo_via_son_vang"] = Palette._smat(26, ["#7e5628", "#a67536", "#ca964a", "#e1b76c"], {"rough": 0.80, "spec": 0.20, "bump": 0.03})
+	mats["bo_via_bon_dong"] = Palette._cmat(["#5e5a54", "#76716a", "#8f8980", "#a8a297"], {"joint_step": 0.0, "agg_strength": 0.022, "rough": 0.88, "spec": 0.15, "bump": 0.14})
+	mats["nen_be_tong_nha_xe"] = Palette._cmat(["#78736b", "#8e887f", "#a39d93", "#b8b2a7"], {"joint_step": 0.0, "agg_strength": 0.018, "rough": 0.89, "spec": 0.14, "bump": 0.08})
+	mats["khe_co_gian_san"] = Palette._smat(26, ["#4b4945", "#5a5752", "#68655f", "#77746d"], {"rough": 0.92, "spec": 0.08, "bump": 0.02})
 
-	# Thép ống cột & giàn kèo dùng `pattern = 11` sơn kim loại mịn ấm sáng (0% vết loang đen `pattern = 0`)
-	mats["cot_thep_son_kem"] = Palette._smat(11, ["#746d63", "#968e82", "#b9b1a3", "#dcd4c5"], {"rough": 0.45, "spec": 0.53, "bump": 0.05})
-	mats["thep_xam_am"] = Palette._smat(11, ["#665f57", "#867e74", "#a8a095", "#cbc2b6"], {"rough": 0.46, "spec": 0.52, "bump": 0.05})
-	mats["thep_gi_am"] = Palette._smat(11, ["#684935", "#896348", "#aa8060", "#c79e7c"], {"rough": 0.58, "spec": 0.36, "bump": 0.07})
-	mats["thep_xa_go"] = Palette._smat(11, ["#626870", "#7d848d", "#99a1ab", "#b7bfc9"], {"rough": 0.40, "spec": 0.60, "bump": 0.05})
+	# Thép ống cột & giàn kèo dùng `pattern = 26` sơn kim loại mịn ấm sáng (0% vết loang đen)
+	mats["cot_thep_son_kem"] = Palette._smat(26, ["#746d63", "#968e82", "#b9b1a3", "#dcd4c5"], {"rough": 0.45, "spec": 0.53, "bump": 0.02})
+	mats["thep_xam_am"] = Palette._smat(26, ["#665f57", "#867e74", "#a8a095", "#cbc2b6"], {"rough": 0.46, "spec": 0.52, "bump": 0.02})
+	mats["thep_gi_am"] = Palette._smat(26, ["#684935", "#896348", "#aa8060", "#c79e7c"], {"rough": 0.58, "spec": 0.36, "bump": 0.03})
+	mats["thep_xa_go"] = Palette._smat(26, ["#626870", "#7d848d", "#99a1ab", "#b7bfc9"], {"rough": 0.40, "spec": 0.60, "bump": 0.02})
 
 	mats["dat_la_bon_dong"] = Palette._smat(10, ["#735940", "#8f7352", "#ab8c66", "#c4a67d"], {"rough": 0.92, "spec": 0.08, "bump": 0.14})
 	mats["co_dat_chuyen_tiep"] = Palette._smat(10, ["#3d4a2c", "#546636", "#6e8244", "#889c56"], {"rough": 0.92, "spec": 0.12, "bump": 0.16})
-	mats["co_bon_dong"] = Palette._smat(10, ["#3d6633", "#52803d", "#6b994a", "#87b35c"], {"rough": 0.90, "spec": 0.12, "bump": 0.15})
+	mats["co_bon_dong"] = Palette._smat(27, ["#3d6633", "#52803d", "#6b994a", "#87b35c"], {"rough": 0.90, "spec": 0.10, "bump": 0.06})
 
-	if _shed_metal_shader == null:
-		_shed_metal_shader = Shader.new()
-	_shed_metal_shader.code = SHED_METAL_CODE
+	var metal_sh := Shader.new()
+	metal_sh.code = SHED_METAL_CODE
 
 	var sm_ceil := ShaderMaterial.new()
-	sm_ceil.shader = _shed_metal_shader
+	sm_ceil.shader = metal_sh
 	sm_ceil.set_shader_parameter("c0", Color("#6c6a65"))
 	sm_ceil.set_shader_parameter("c1", Color("#8d8a83"))
 	sm_ceil.set_shader_parameter("c2", Color("#b1ada4"))
@@ -344,7 +342,7 @@ func _build_shed_materials() -> Dictionary:
 	mats["gam_ton_sang"] = sm_ceil
 
 	var sm_roof := ShaderMaterial.new()
-	sm_roof.shader = _shed_metal_shader
+	sm_roof.shader = metal_sh
 	sm_roof.set_shader_parameter("c0", Color("#782e28"))
 	sm_roof.set_shader_parameter("c1", Color("#a44032"))
 	sm_roof.set_shader_parameter("c2", Color("#ca5842"))
@@ -354,20 +352,18 @@ func _build_shed_materials() -> Dictionary:
 	sm_roof.set_shader_parameter("bump", 0.28)
 	mats["mai_nha_xe_hong"] = sm_roof
 
-	if _shed_ao_shader == null:
-		_shed_ao_shader = Shader.new()
-	_shed_ao_shader.code = SHED_AO_CODE
+	var ao_sh := Shader.new()
+	ao_sh.code = SHED_AO_CODE
 
 	var sm_ao := ShaderMaterial.new()
-	sm_ao.shader = _shed_ao_shader
+	sm_ao.shader = ao_sh
 	mats["ao_vien_bon"] = sm_ao
 
-	if _shed_planter_shader == null:
-		_shed_planter_shader = Shader.new()
-	_shed_planter_shader.code = SHED_PLANTER_CODE
+	var planter_sh := Shader.new()
+	planter_sh.code = SHED_PLANTER_CODE
 
 	var sm_planter := ShaderMaterial.new()
-	sm_planter.shader = _shed_planter_shader
+	sm_planter.shader = planter_sh
 	mats["nen_bon_dat_co_dong"] = sm_planter
 
 	return mats

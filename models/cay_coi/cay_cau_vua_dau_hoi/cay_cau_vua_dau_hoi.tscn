@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://models/cay_coi/cay_cau_vua_dau_hoi/cay_cau_vua_dau_hoi.gd" id="1_tree"]
+
+[node name="CayCauVuaDauHoi" type="Node3D" groups=["hd2d_footprint"]]
+script = ExtResource("1_tree")

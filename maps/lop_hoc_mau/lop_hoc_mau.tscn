@@ -1,0 +1,237 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://hd2d/rig.gd" id="1_rig"]
+[ext_resource type="Script" path="res://maps/lop_hoc_mau/lop_hoc_mau_shell.gd" id="2_shell"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/buc_giang_lat_gach/buc_giang_lat_gach.tscn" id="3_buc_giang"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/bang_xanh_viet_phan/bang_xanh_viet_phan.tscn" id="4_bang_xanh"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/man_chieu_treo_tuong/man_chieu_treo_tuong.tscn" id="5_man_chieu"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/bang_noi_quy_co_thi_dua/bang_noi_quy_co_thi_dua.tscn" id="6_bang_noi_quy"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/ban_giao_vien_khan_do/ban_giao_vien_khan_do.tscn" id="7_ban_gv"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/ghe_go_giao_vien/ghe_go_giao_vien.tscn" id="8_ghe_gv"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/tu_nhom_kinh_goc_lop/tu_nhom_kinh_goc_lop.tscn" id="9_tu_nhom"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/ke_binh_nuoc_uong_inox/ke_binh_nuoc_uong_inox.tscn" id="10_binh_nuoc"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/thung_rac_dap_chan/thung_rac_dap_chan.tscn" id="11_thung_rac"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/bo_ban_ghe_hoc_sinh/bo_ban_ghe_hoc_sinh.tscn" id="12_ban_hs"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/chong_ghe_nhua_xanh/chong_ghe_nhua_xanh.tscn" id="13_ghe_nhua"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/cua_so_rem_xam/cua_so_rem_xam.tscn" id="14_cua_so"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/cua_chinh_lop_hoc/cua_chinh_lop_hoc.tscn" id="15_cua_chinh"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/quat_tran_3_canh/quat_tran_3_canh.tscn" id="16_quat_tran"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/bo_den_tuyp_led/bo_den_tuyp_led.tscn" id="17_den_led"]
+[ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/quat_treo_tuong_senko/quat_treo_tuong_senko.tscn" id="18_quat_senko"]
+
+[node name="LopHocMau" type="Node3D"]
+script = ExtResource("1_rig")
+focus = Vector3(0.0, 1.28, -0.1)
+distance = 23.8
+fov = 21.0
+sun_golden = Vector2(-90.0, 76.0)
+
+[node name="Shell" type="Node3D" parent="." groups=["hd2d_footprint", "hd2d_preset"]]
+script = ExtResource("2_shell")
+
+[node name="KhuBucGiang" type="Node3D" parent="."]
+position = Vector3(0.0, 0.1, 0.0)
+
+[node name="BucGiangLatGach" parent="KhuBucGiang" instance=ExtResource("3_buc_giang")]
+position = Vector3(-0.86, 0.0, -3.54)
+podium_width = 5.04
+podium_depth = 1.32
+podium_height = 0.17
+chamfer_size = 0.32
+
+[node name="BangXanhVietPhan" parent="KhuBucGiang" instance=ExtResource("4_bang_xanh")]
+position = Vector3(-0.34, 1.09, -4.182)
+
+[node name="ManChieuTreoTuong" parent="KhuBucGiang" instance=ExtResource("5_man_chieu")]
+position = Vector3(1.5, 1.24, -4.195)
+
+[node name="BangNoiQuyCoThiDua" parent="KhuBucGiang" instance=ExtResource("6_bang_noi_quy")]
+position = Vector3(2.48, 1.05, -4.195)
+
+[node name="BanGiaoVienKhanDo" parent="KhuBucGiang" instance=ExtResource("7_ban_gv")]
+position = Vector3(-2.62, 0.17, -3.26)
+
+[node name="GheGoGiaoVien" parent="KhuBucGiang" instance=ExtResource("8_ghe_gv")]
+position = Vector3(-2.34, 0.17, -3.86)
+rotation = Vector3(0.0, -0.28, 0.0)
+
+[node name="TuNhomKinhGocLop" parent="KhuBucGiang" instance=ExtResource("9_tu_nhom")]
+position = Vector3(-3.14, 1.32, -4.025)
+
+[node name="BanGheHocSinh" type="Node3D" parent="."]
+position = Vector3(0.0, 0.1, 0.0)
+
+[node name="BanHS_D1_B1" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(-2.76, 0.0, -1.12)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D1_B2" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(-2.76, 0.0, -0.05)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D1_B3" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(-2.76, 0.0, 1.02)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D1_B4" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(-2.76, 0.0, 2.09)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D1_B5" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(-2.76, 0.0, 3.16)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D2_B1" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(-1.0, 0.0, -1.12)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D2_B2" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(-1.0, 0.0, -0.05)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D2_B3" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(-1.0, 0.0, 1.02)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D2_B4" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(-1.0, 0.0, 2.09)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D2_B5" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(-1.0, 0.0, 3.16)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D3_B1" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(0.8, 0.0, -1.12)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D3_B2" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(0.8, 0.0, -0.05)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D3_B3" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(0.8, 0.0, 1.02)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D3_B4" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(0.8, 0.0, 2.09)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D3_B5" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(0.8, 0.0, 3.16)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D4_B1" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(2.52, 0.0, -1.12)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D4_B2" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(2.52, 0.0, -0.05)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D4_B3" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(2.52, 0.0, 1.02)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D4_B4" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(2.52, 0.0, 2.09)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="BanHS_D4_B5" parent="BanGheHocSinh" instance=ExtResource("12_ban_hs")]
+position = Vector3(2.52, 0.0, 3.16)
+rotation = Vector3(0.0, 3.1415927, 0.0)
+
+[node name="CuaVaRem" type="Node3D" parent="."]
+position = Vector3(0.0, 0.1, 0.0)
+
+[node name="CuaSoTrai1" parent="CuaVaRem" instance=ExtResource("14_cua_so")]
+position = Vector3(-3.6, 0.8, -3.05)
+rotation = Vector3(0.0, 1.5707963, 0.0)
+
+[node name="CuaSoTrai2" parent="CuaVaRem" instance=ExtResource("14_cua_so")]
+position = Vector3(-3.6, 0.8, -1.08)
+rotation = Vector3(0.0, 1.5707963, 0.0)
+
+[node name="CuaSoTrai3" parent="CuaVaRem" instance=ExtResource("14_cua_so")]
+position = Vector3(-3.6, 0.8, 1.08)
+rotation = Vector3(0.0, 1.5707963, 0.0)
+
+[node name="CuaSoTrai4" parent="CuaVaRem" instance=ExtResource("14_cua_so")]
+position = Vector3(-3.6, 0.8, 3.15)
+rotation = Vector3(0.0, 1.5707963, 0.0)
+
+[node name="CuaSoHanhLang1" parent="CuaVaRem" instance=ExtResource("14_cua_so")]
+position = Vector3(3.6, 0.8, -1.06)
+rotation = Vector3(0.0, -1.5707963, 0.0)
+
+[node name="CuaSoHanhLang2" parent="CuaVaRem" instance=ExtResource("14_cua_so")]
+position = Vector3(3.6, 0.8, 1.16)
+rotation = Vector3(0.0, -1.5707963, 0.0)
+
+[node name="CuaChinhTruoc" parent="CuaVaRem" instance=ExtResource("15_cua_chinh")]
+position = Vector3(3.6, 0.0, -3.18)
+rotation = Vector3(0.0, 1.5707963, 0.0)
+open_deg_left = 10.0
+open_deg_right = 0.0
+
+[node name="CuaChinhSau" parent="CuaVaRem" instance=ExtResource("15_cua_chinh")]
+position = Vector3(3.6, 0.0, 2.96)
+rotation = Vector3(0.0, 1.5707963, 0.0)
+open_deg_left = 0.0
+open_deg_right = 0.0
+
+[node name="TranVaQuat" type="Node3D" parent="."]
+position = Vector3(0.0, 0.1, 0.0)
+
+[node name="QuatTranTruoc" parent="TranVaQuat" instance=ExtResource("16_quat_tran")]
+position = Vector3(-0.1, 2.62, -1.72)
+downrod_length = 0.46
+
+[node name="QuatTranSau" parent="TranVaQuat" instance=ExtResource("16_quat_tran")]
+position = Vector3(-0.1, 2.62, 1.56)
+downrod_length = 0.46
+
+[node name="DenTuypLed_T1" parent="TranVaQuat" instance=ExtResource("17_den_led")]
+position = Vector3(-1.88, 3.324, -1.72)
+is_lit = true
+ceiling_hung = true
+
+[node name="DenTuypLed_P1" parent="TranVaQuat" instance=ExtResource("17_den_led")]
+position = Vector3(1.76, 3.324, -1.72)
+is_lit = true
+ceiling_hung = true
+
+[node name="DenTuypLed_T2" parent="TranVaQuat" instance=ExtResource("17_den_led")]
+position = Vector3(-1.88, 3.324, 1.56)
+is_lit = true
+ceiling_hung = true
+
+[node name="DenTuypLed_P2" parent="TranVaQuat" instance=ExtResource("17_den_led")]
+position = Vector3(1.76, 3.324, 1.56)
+is_lit = true
+ceiling_hung = true
+
+[node name="QuatSenkoTraiGiua" parent="TranVaQuat" instance=ExtResource("18_quat_senko")]
+position = Vector3(-3.487, 1.92, 0.0)
+rotation = Vector3(0.0, 1.5707963, 0.0)
+
+[node name="QuatSenkoTraiSau" parent="TranVaQuat" instance=ExtResource("18_quat_senko")]
+position = Vector3(-3.493, 1.86, 2.115)
+rotation = Vector3(0.0, 1.5707963, 0.0)
+
+[node name="QuatSenkoPhaiGiua" parent="TranVaQuat" instance=ExtResource("18_quat_senko")]
+position = Vector3(3.487, 1.92, 0.0)
+rotation = Vector3(0.0, -1.5707963, 0.0)
+
+[node name="GocLopVaVeSinh" type="Node3D" parent="."]
+position = Vector3(0.0, 0.1, 0.0)
+
+[node name="KeBinhNuocUongInox" parent="GocLopVaVeSinh" instance=ExtResource("10_binh_nuoc")]
+position = Vector3(-3.26, 0.0, -2.24)
+rotation = Vector3(0.0, 1.35, 0.0)
+
+[node name="ThungRacDapChan" parent="GocLopVaVeSinh" instance=ExtResource("11_thung_rac")]
+position = Vector3(2.48, 0.0, -3.98)
+
+[node name="ChongGheNhuaXanh" parent="GocLopVaVeSinh" instance=ExtResource("13_ghe_nhua")]
+position = Vector3(3.34, 0.0, 3.86)
