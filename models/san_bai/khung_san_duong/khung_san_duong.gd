@@ -365,15 +365,15 @@ shader_type spatial;
 render_mode cull_back;
 #include "res://hd2d/shaders/common.gdshaderinc"
 
-uniform vec3 c0 : source_color = vec3(0.333, 0.345, 0.376);
-uniform vec3 c1 : source_color = vec3(0.490, 0.498, 0.506);
-uniform vec3 c2 : source_color = vec3(0.620, 0.612, 0.584);
-uniform vec3 c3 : source_color = vec3(0.722, 0.706, 0.667);
+uniform vec3 c0 : source_color = vec3(0.290, 0.286, 0.271);
+uniform vec3 c1 : source_color = vec3(0.408, 0.404, 0.380);
+uniform vec3 c2 : source_color = vec3(0.537, 0.529, 0.498);
+uniform vec3 c3 : source_color = vec3(0.671, 0.659, 0.620);
 uniform float texel = 32.0;
-uniform float slab_size = 3.0;
-uniform float rough = 0.90;
-uniform float spec = 0.14;
-uniform float bump = 0.18;
+uniform float slab_size = 2.8;
+uniform float rough = 0.94;
+uniform float spec = 0.06;
+uniform float bump = 0.34;
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -429,6 +429,20 @@ vec2 road_pat(vec2 px, float detail_fade, bool is_flat) {
 		v += 0.08 * detail_fade;
 		h += 0.08;
 	}
+
+	float jd = min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y));
+	float jw = step_s * 4.0;
+	if (jd < jw) {
+		float jmask = 1.0 - smoothstep(step_s, jw, jd);
+		float n1 = fbm(px * 0.045);
+		float n2 = vnoise(px * vec2(0.26, 0.07));
+		float lime = smoothstep(0.50, 0.76, n1 * 0.62 + n2 * 0.38);
+		float moss = smoothstep(0.54, 0.80, 1.0 - (n1 * 0.58 + n2 * 0.42));
+		float k = jmask * mix(0.30, 1.0, detail_fade);
+		v = mix(v, 0.93, lime * k * 0.55);
+		v = mix(v, 0.08, moss * k * 0.50);
+		h -= k * 0.12 * (1.0 - lime);
+	}
 	return vec2(clamp(v, 0.0, 1.0), clamp(h, 0.0, 1.0));
 }
 
@@ -452,6 +466,164 @@ void fragment() {
 	float wet = wetness * (0.5 + 0.5 * clamp(wnrm.y, 0.0, 1.0));
 	ALBEDO = col * (1.0 - wet * 0.35);
 	ROUGHNESS = mix(rough, 0.15, wet);
+	SPECULAR = spec;
+
+	vec3 T;
+	vec3 B;
+	cotangent(NORMAL, VERTEX, uv, T, B);
+	float bump_eff = bump * detail_fade;
+	NORMAL = normalize(NORMAL - (T * (px1.y - p.y) + B * (py1.y - p.y)) * bump_eff * 0.6);
+}
+"""
+
+const DAT_LA_KHO_SHADER_CODE := """
+shader_type spatial;
+render_mode cull_back;
+#include "res://hd2d/shaders/common.gdshaderinc"
+
+uniform vec3 c0 : source_color = vec3(0.369, 0.278, 0.212);
+uniform vec3 c1 : source_color = vec3(0.451, 0.341, 0.263);
+uniform vec3 c2 : source_color = vec3(0.529, 0.408, 0.314);
+uniform vec3 c3 : source_color = vec3(0.612, 0.478, 0.376);
+uniform float texel = 32.0;
+uniform float rough = 0.92;
+uniform float spec = 0.08;
+uniform float bump = 0.30;
+
+varying vec3 wpos;
+varying vec3 wnrm;
+varying vec3 opos;
+varying vec3 onrm;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	opos = VERTEX * vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	onrm = NORMAL;
+}
+
+vec2 face_uv(vec3 p, vec3 ref_n) {
+	vec3 c = cross(dFdx(p), dFdy(p));
+	vec3 n = dot(c, c) > 1e-20 ? normalize(c) : normalize(ref_n);
+	if (dot(n, ref_n) < 0.0) n = -n;
+	vec3 up = abs(n.y) > 0.9 ? vec3(0.0, 0.0, -sign(n.y)) : vec3(0.0, 1.0, 0.0);
+	up = normalize(up - n * dot(up, n));
+	vec3 right = cross(up, n);
+	return vec2(dot(p, right), -dot(p, up));
+}
+
+void cotangent(vec3 N, vec3 p, vec2 uv, out vec3 T, out vec3 B) {
+	vec3 dp1 = dFdx(p);
+	vec3 dp2 = dFdy(p);
+	vec2 duv1 = dFdx(uv);
+	vec2 duv2 = dFdy(uv);
+	vec3 dp2perp = cross(dp2, N);
+	vec3 dp1perp = cross(N, dp1);
+	T = dp2perp * duv1.x + dp1perp * duv2.x;
+	B = dp2perp * duv1.y + dp1perp * duv2.y;
+	float invmax = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
+	T *= invmax;
+	B *= invmax;
+}
+
+// Một lớp lưới lá khô: ô lưới lớn có kích thước ngẫu nhiên, mỗi ô chứa 1-2 lá
+// xoay/gãy tuỳ ý -> mật độ dày không đều kiểu thảm lá rụng dưới tán cây.
+// Trả về (leaf_mask, leaf_tone).
+vec2 leaf_layer(vec2 pm, float cell, vec2 seed, float density, float fade) {
+	vec2 g = pm / cell + seed;
+	vec2 lc = floor(g);
+	vec2 lq = g - lc;
+
+	float pick = hash12(lc + seed * 7.31);
+	float cover = step(pick, density);
+
+	float acc = 0.0;
+	float tone = 0.5;
+	for (int k = 0; k < 2; k++) {
+		float fk = float(k);
+		vec2 ks = lc + vec2(fk * 37.0, fk * 61.0);
+		// kích thước ô lá thay đổi -> phá vỡ nhịp lưới vuông
+		float sc = 0.70 + hash12(ks + vec2(11.7, 4.3)) * 0.70;
+		vec2 lo = vec2(hash12(ks + vec2(3.1, 9.7)), hash12(ks + vec2(23.3, 5.9))) * 0.55 + 0.22;
+		vec2 ld = (lq - lo) / sc;
+		// tỉ lệ lá dài, hơi cong
+		ld.y *= 1.0 + hash12(ks + vec2(2.7, 8.1)) * 1.1;
+		float ang = hash12(ks + vec2(31.9, 13.4)) * 6.2831853;
+		float ca = cos(ang);
+		float sa = sin(ang);
+		vec2 rd = vec2(ca * ld.x - sa * ld.y, sa * ld.x + ca * ld.y);
+		float rad = 0.085 + hash12(ks + vec2(7.9, 19.2)) * 0.085;
+		float lobe = 1.0 - smoothstep(rad * 0.50, rad, length(rd));
+		float inner = step(0.15, fk);
+		float lk = lobe * mix(1.0, hash12(ks + vec2(41.2, 27.6)), inner);
+		float tk = hash12(ks + vec2(53.3, 29.7));
+		if (lk > acc) {
+			acc = lk;
+			tone = tk;
+		}
+	}
+
+	float leaf = acc * cover * fade;
+	return vec2(leaf, tone);
+}
+
+// Trả về vec4(v, h, leaf, leaf_tone) — leaf là mask lá khô, leaf_tone là tông
+// riêng của lá (tách khỏi mask để lá tông thấp vẫn giữ nguyên mask).
+vec4 soil_pat(vec2 px, float detail_fade, bool is_flat) {
+	vec2 pm = (px + vec2(0.5)) / texel;
+	float grain = vnoise(px * 0.55) * 0.45 + vnoise(px * 0.13) * 0.35 + hash12(px) * 0.20;
+	float clod = fbm(px * 0.06);
+	float v = 0.42 + (clod - 0.5) * 0.30 + (grain - 0.5) * 0.22 * detail_fade;
+	float h = 0.50 + (grain - 0.5) * 0.55 + (clod - 0.5) * 0.25;
+	if (is_flat) {
+		v += (vnoise(px * 0.02) - 0.5) * 0.06;
+	}
+
+	// Lớp 1: lá lớn, mật độ dày vừa
+	vec2 l1 = leaf_layer(pm, 1.55, vec2(17.0, 41.0), 0.72, detail_fade);
+	// Lớp 2: lá nhỏ hơn, mật độ cao hơn, lệch pha -> thảm tự nhiên
+	vec2 l2 = leaf_layer(pm, 0.92, vec2(5.0, 29.0), 0.80, detail_fade);
+
+	float leaf = max(l1.x, l2.x * 0.85);
+	float leaf_tone = mix(l1.y, l2.y, clamp(l2.x / max(leaf, 1e-4), 0.0, 1.0));
+
+	// lá khô sáng hơn nền đất, hơi khô xác -> nâng v nhẹ
+	v = mix(v, mix(0.62, 0.90, leaf_tone), leaf * 0.78);
+	h += leaf * 0.26;
+
+	return vec4(clamp(v, 0.0, 1.0), clamp(h, 0.0, 1.0), clamp(leaf, 0.0, 1.0), clamp(leaf_tone, 0.0, 1.0));
+}
+
+void fragment() {
+	if (CAMERA_POSITION_WORLD.y < water_level && wpos.y < water_level) {
+		discard;
+	}
+	bool is_flat = abs(wnrm.y) > 0.5;
+	vec2 uv = is_flat ? wpos.xz : face_uv(opos, onrm);
+	float fw = max(fwidth(uv.x), fwidth(uv.y));
+	float detail_fade = 1.0 - smoothstep(0.05, 0.18, fw);
+
+	vec2 px = floor(uv * texel);
+	vec4 p = soil_pat(px, detail_fade, is_flat);
+	vec4 px1 = soil_pat(px + vec2(1.0, 0.0), detail_fade, is_flat);
+	vec4 py1 = soil_pat(px + vec2(0.0, 1.0), detail_fade, is_flat);
+
+	float big = vnoise(wpos.xz * 0.09 + wpos.y * 0.05);
+	vec3 col = ramp4(p.x + (big - 0.5) * 0.10, c0, c1, c2, c3);
+
+	// Pha thẳng màu lá khô vàng nâu / cam đất #8f6748..#cfa37a
+	float leaf = p.z;
+	float leaf_tone = p.w;
+	vec3 leaf_col = mix(vec3(0.561, 0.404, 0.282), vec3(0.812, 0.639, 0.478), leaf_tone);
+	// đốm lá hơi lệch tông theo noise lớn -> không đều, tự nhiên
+	float tint = vnoise(wpos.xz * 0.31 + vec2(7.0));
+	leaf_col = mix(leaf_col, vec3(0.812, 0.639, 0.478), tint * 0.35);
+	col = mix(col, leaf_col, clamp(leaf * 0.85, 0.0, 1.0));
+
+	col *= COLOR.rgb;
+	float wet = wetness * (0.5 + 0.5 * clamp(wnrm.y, 0.0, 1.0));
+	ALBEDO = col * (1.0 - wet * 0.45);
+	ROUGHNESS = mix(rough, 0.22, wet);
 	SPECULAR = spec;
 
 	vec3 T;
@@ -665,6 +837,7 @@ var _mat_hoc_muong_toi: ShaderMaterial = null
 var _mat_curb_west: ShaderMaterial = null
 var _mat_be_tong_san: ShaderMaterial = null
 var _mat_xi_mang_duong: ShaderMaterial = null
+var _mat_dat_la_kho: ShaderMaterial = null
 var _mat_vb_xanh: ShaderMaterial = null
 var _mat_vb_xanh_sang: ShaderMaterial = null
 var _mat_san_bong_ro_cam: ShaderMaterial = null
@@ -1191,17 +1364,26 @@ func _build_concrete_network(b: Builder, b_curb: Builder = null) -> void:
 	var cb: Builder = b_curb if b_curb != null else b
 	var yc := concrete_height
 	var rkey := "xi_mang_duong_noi_bo"
-	var lo := Color(0.68, 0.68, 0.67)
-	var hi := Color(0.84, 0.84, 0.82)
+	var lo := Color(0.84, 0.83, 0.81)
+	var hi := Color(0.96, 0.95, 0.93)
+	var y_la := 0.022
+	var lo_la := Color(0.88, 0.84, 0.80)
+	var hi_la := Color(1.0, 0.97, 0.93)
 
-	# 1. Dải ngang nối nhà xe Bắc [-29.15 .. -26.20] (tách né apron [-6.58..-6.40]×[-26.40..3.30] của Tòa trái)
-	_slab_rect(b, rkey, -8.2, 7.5, -29.15, -26.40, 0.0, yc, lo, hi)
-	_slab_rect(b, rkey, -8.2, -6.58, -26.40, -26.20, 0.0, yc, lo, hi)
-	_slab_rect(b, rkey, -6.40, 7.5, -26.40, -26.20, 0.0, yc, lo, hi)
+	# 1. Dải ngang nối nhà xe Bắc [-29.15 .. -26.20] — cắt trọn vườn Tây-Bắc:
+	#    X in [-8.20 .. 3.50] × Z in [-29.15 .. -23.40] nhường chỗ cho đất lá khô.
+	_slab_rect(b, rkey, 3.50, 7.50, -29.15, -26.40, 0.0, yc, lo, hi)
+	_slab_rect(b, rkey, 3.50, 7.50, -26.40, -26.20, 0.0, yc, lo, hi)
+	_slab_rect(b, rkey, 3.50, 7.50, -26.20, -23.40, 0.0, yc, lo, hi)
+
+	# 1b. Đất lá khô vườn Tây-Bắc — hạ thấp hơn mặt bê tông, chừa apron [-6.58..-6.40]
+	_slab_rect(b, "dat_la_kho_vuon", -8.20, 3.50, -29.15, -26.20, 0.0, y_la, lo_la, hi_la)
+	_slab_rect(b, "dat_la_kho_vuon", -8.20, -6.58, -26.20, -26.03, 0.0, y_la, lo_la, hi_la)
+	_slab_rect(b, "dat_la_kho_vuon", -6.40, 3.50, -26.20, -23.40, 0.0, y_la, lo_la, hi_la)
 
 	# 2. Dải dọc giữa Tòa trái [-15.8..-6.4] và Tòa chữ U [7.5..59.4] (phủ liền dưới bồn G1), chân hồi Nam Tòa trái & hẻm Đông đồng bộ Nhà xe Đông
 	_slab_rect(b, rkey, -15.8, -6.58, 2.90, 3.30, 0.0, yc, lo, hi)
-	_slab_rect(b, rkey, -6.4, 7.5, -26.2, 3.3, 0.0, yc, lo, hi)
+	_slab_rect(b, rkey, -6.4, 7.5, -23.4, 3.3, 0.0, yc, lo, hi)
 	_slab_rect(b, rkey, 59.4, 62.2, -26.2, -19.49, 0.0, yc, lo, hi)
 	_slab_rect(b, rkey, 59.4, 64.65, -19.49, 3.3, 0.0, yc, lo, hi)
 	_slab_rect(b, rkey, 64.65, 70.05, 1.8, 3.3, 0.0, yc, lo, hi)
@@ -1211,6 +1393,20 @@ func _build_concrete_network(b: Builder, b_curb: Builder = null) -> void:
 		Vector2(69.3, 6.5),
 	]
 	_slab_poly(b, rkey, east_shed_chamfer, 0.0, yc, lo, hi)
+
+	# 2b. Dải lá khô sát chân hàng rào Đông (Nhà xe Đông): X = 70.05 .. x_fence(Z) - 0.08
+	var fence_slope := 20.0 / 38.7
+	var z_leaf0 := -20.78
+	var z_leaf1 := 2.50
+	var x_leaf0 := 62.9 + (z_leaf0 + 36.1) * fence_slope - 0.08
+	var x_leaf1 := 62.9 + (z_leaf1 + 36.1) * fence_slope - 0.08
+	var east_leaf: Array[Vector2] = [
+		Vector2(70.05, z_leaf0),
+		Vector2(x_leaf0, z_leaf0),
+		Vector2(x_leaf1, z_leaf1),
+		Vector2(70.05, z_leaf1),
+	]
+	_slab_poly(b, "dat_la_kho_vuon", east_leaf, 0.0, 0.012, lo_la, hi_la)
 
 	# 3. Hai cánh sân bê tông Nam đầu hồi chữ U [3.3 .. 13.9], chừa trống chính xác Sân gạch đỏ [18.0 .. 48.6] (phủ liền dưới G2 & G3)
 	_slab_rect(b, rkey, -6.85, 18.0, 3.3, 13.9, 0.0, yc, lo, hi)
@@ -1243,15 +1439,15 @@ func _build_concrete_network(b: Builder, b_curb: Builder = null) -> void:
 	var y_lobby := maxf(courtyard_height + 0.006, 0.046)
 	_slab_rect(b, rkey, 30.3, 36.6, -15.2, -10.7, 0.0, y_lobby, lo, hi)
 
-	# 10. Hệ 8 cụm nắp cống song sắt thu nước mưa áp sát rãnh chân bó vỉa (0.03 u) quanh bồn G5/G6 & G2/G3
+	# 10. Hệ 8 cụm nắp cống song sắt thu nước mưa áp sát rãnh chân bó vỉa (0.03 u) quanh bồn G5/G6, G2/G3 & cửa Nam Nhà xe
 	_build_storm_drain(b, 23.70, 15.10, false, yc)
-	_build_storm_drain(b, 25.25, 21.50, true, yc)
-	_build_storm_drain(b, 35.10, 21.50, true, yc)
 	_build_storm_drain(b, 42.50, 15.10, false, yc)
 	_build_storm_drain(b, 2.30, 7.05, false, yc)
 	_build_storm_drain(b, 14.85, 10.30, true, yc)
 	_build_storm_drain(b, 51.15, 10.30, true, yc)
 	_build_storm_drain(b, 63.30, 7.05, false, yc)
+	_build_storm_drain(b, 64.55, 4.95, false, yc)
+	_build_storm_drain(b, 69.75, 4.95, false, yc)
 
 	# 11. Dải vỉa hè lát gạch đỏ 3 hàng nguyên viên ngoài hàng rào Nam kèm bó vỉa bê tông đúc sẵn sáng màu
 	var y_sw_brick := 0.032
@@ -1445,7 +1641,34 @@ func _build_drain_trench_corner(b_curb: Builder, x0: float, z0: float, tw: float
 	_precast_part_box(b_curb, cx0, cx1, sz0, sz1, y_bed, yr, c_min, c_max)
 
 
-## Sân gạch đỏ lòng chữ U (0 vạch trắng) & hệ rãnh mương thoát nước đậy tấm đan bê tông quanh chân bậc tam cấp.
+## Vẽ dải sơn cong mềm (ribbon) theo đường parabol z(u) = z0 + (z_mid - z0) * (1 - (2u - 1)^2) trên mặt phẳng XZ.
+func _paint_courtyard_curve_xz(b: Builder, key: String, x0: float, z0: float, x1: float, z_mid: float, width: float, segs: int, y_top: float, col: Color = Color.WHITE) -> void:
+	var n_segs := maxi(2, segs)
+	var hw := width * 0.5
+	var dx_span := x1 - x0
+	var x_prev := x0
+	var z_prev := z0
+	var dzdx_prev := 4.0 * (z_mid - z0) / dx_span
+	for k in range(1, n_segs + 1):
+		var u := float(k) / float(n_segs)
+		var x_cur := lerpf(x0, x1, u)
+		var z_cur := z0 + (z_mid - z0) * (1.0 - pow(2.0 * u - 1.0, 2.0))
+		var dzdx_next := -4.0 * (z_mid - z0) * (2.0 * u - 1.0) / dx_span
+		var t_prev := Vector2(1.0, dzdx_prev).normalized()
+		var t_cur := Vector2(1.0, dzdx_next).normalized()
+		var n_prev := Vector2(-t_prev.y, t_prev.x)
+		var n_cur := Vector2(-t_cur.y, t_cur.x)
+		var p0 := Vector2(x_prev, z_prev) + n_prev * hw
+		var p1 := Vector2(x_prev, z_prev) - n_prev * hw
+		var p2 := Vector2(x_cur, z_cur) - n_cur * hw
+		var p3 := Vector2(x_cur, z_cur) + n_cur * hw
+		b.quad(key, _v3(p0, y_top), _v3(p1, y_top), _v3(p2, y_top), _v3(p3, y_top), Vector3.UP, col, col)
+		x_prev = x_cur
+		z_prev = z_cur
+		dzdx_prev = dzdx_next
+
+
+## Sân gạch đỏ lòng chữ U & hệ rãnh mương thoát nước đậy tấm đan bê tông quanh chân bậc tam cấp + vạch sơn trắng trước sảnh U.
 func _build_red_courtyard(b: Builder, b_curb: Builder) -> void:
 	var yr := courtyard_height
 	var tw := 0.46
@@ -1477,7 +1700,7 @@ func _build_red_courtyard(b: Builder, b_curb: Builder) -> void:
 	_build_drain_trench_run_z(b_curb, 17.48, -14.26, 3.30, tw, yr, true, false, true)
 	_build_drain_trench_run_z(b_curb, 49.06, -14.26, 3.30, tw, yr, true, false, true)
 
-	# 3. Các mảng sân gạch đỏ gach_do_san phẳng sạch (0 vạch trắng) khớp phẳng khít 100% mép trong mương
+	# 3. Các mảng sân gạch đỏ gach_do_san phẳng sạch khớp phẳng khít 100% mép trong mương
 	_slab_rect(b, "gach_do_san", 17.94, 29.84, -14.26, -10.24, 0.0, yr, lo_r, hi_r)
 	_slab_rect(b, "gach_do_san", 37.06, 49.06, -14.26, -10.24, 0.0, yr, lo_r, hi_r)
 	_slab_rect(b, "gach_do_san", 17.94, 49.06, -10.24, 3.30 - cw, 0.0, yr, lo_r, hi_r)
@@ -1489,6 +1712,38 @@ func _build_red_courtyard(b: Builder, b_curb: Builder) -> void:
 	_slab_rect(b_curb, "bo_via_da", 18.00, 18.00 + cw, 3.30, 13.90, 0.0, yc_top, lo_c, hi_c)
 	_slab_rect(b_curb, "bo_via_da", 48.60 - cw, 48.60, 3.30, 13.90, 0.0, yc_top, lo_c, hi_c)
 	_slab_rect(b_curb, "bo_via_da", 18.00 + cw, 48.60 - cw, 13.90 - cw, 13.90, 0.0, yc_top, lo_c, hi_c)
+
+	# 5. Vạch sơn trắng sân gạch đỏ trước sảnh U (y = 0.0418 m, 0% Z-fighting)
+	var key_paint := "vach_son_trang_san"
+	var lw := 0.06
+	var hlw := 0.03
+	var y_paint := yr + 0.0018
+	var col_p := Color.WHITE
+
+	# 5a. Hai vòng tròn R = 2.25 m (đường kính 4.50 m, 28 cạnh)
+	_paint_arc_xz(b, key_paint, Vector2(30.15, -3.80), 2.25, lw, 0.0, TAU, 28, y_paint, col_p)
+	_paint_arc_xz(b, key_paint, Vector2(36.75, -3.80), 2.25, lw, 0.0, TAU, 28, y_paint, col_p)
+
+	# 5b. Hai cung lượn nối mềm giữa 2 vòng tròn tại Z ≈ -5.95 & Z ≈ -1.65 (nối sát mép ngoài vành tròn, 0% chồng lấn)
+	_paint_courtyard_curve_xz(b, key_paint, 31.30, -5.80, 35.60, -5.95, lw, 12, y_paint, col_p)
+	_paint_courtyard_curve_xz(b, key_paint, 31.30, -1.80, 35.60, -1.65, lw, 12, y_paint, col_p)
+
+	# 5c. Bốn vạch dọc hướng Nam (cắt quanh điểm giao vành tròn Z = -2.270 & cung Nam Z = -1.7383)
+	var z_cut_c0 := -2.305
+	var z_cut_c1 := -2.235
+	for xv: float in [28.50, 38.40]:
+		_paint_quad_xz(b, key_paint, xv - hlw, xv + hlw, -3.80, z_cut_c0, y_paint, col_p)
+		_paint_quad_xz(b, key_paint, xv - hlw, xv + hlw, z_cut_c1, 2.80, y_paint, col_p)
+
+	var z_cut_s0 := -1.774
+	var z_cut_s1 := -1.703
+	for xv: float in [31.80, 35.10]:
+		_paint_quad_xz(b, key_paint, xv - hlw, xv + hlw, -3.80, z_cut_c0, y_paint, col_p)
+		_paint_quad_xz(b, key_paint, xv - hlw, xv + hlw, z_cut_c1, z_cut_s0, y_paint, col_p)
+		_paint_quad_xz(b, key_paint, xv - hlw, xv + hlw, z_cut_s1, 2.80, y_paint, col_p)
+
+	# 5d. Vạch ngang khóa đầu
+	_paint_quad_xz(b, key_paint, 28.47, 38.43, 2.80, 2.86, y_paint, col_p)
 
 
 func _cap_walkway_curb_end(b_curb: Builder, ckey: String, v_ext: Vector2, v_bev_out: Vector2, v_bev_in: Vector2, v_int: Vector2, y_brick: float, y_bev_in: float, y_bev_out: float, y_curb: float, n_cap: Vector3, lo_c: Color, mid_c: Color, hi_c: Color) -> void:
@@ -2278,15 +2533,29 @@ func _ensure_instance_materials(mats: Dictionary) -> void:
 		sh_road.code = XI_MANG_DUONG_SHADER_CODE
 		_mat_xi_mang_duong = ShaderMaterial.new()
 		_mat_xi_mang_duong.shader = sh_road
-		_mat_xi_mang_duong.set_shader_parameter("c0", Color.html("#555860"))
-		_mat_xi_mang_duong.set_shader_parameter("c1", Color.html("#7d7f81"))
-		_mat_xi_mang_duong.set_shader_parameter("c2", Color.html("#9e9c95"))
-		_mat_xi_mang_duong.set_shader_parameter("c3", Color.html("#b8b4aa"))
+		_mat_xi_mang_duong.set_shader_parameter("c0", Color.html("#4a4945"))
+		_mat_xi_mang_duong.set_shader_parameter("c1", Color.html("#686761"))
+		_mat_xi_mang_duong.set_shader_parameter("c2", Color.html("#89877f"))
+		_mat_xi_mang_duong.set_shader_parameter("c3", Color.html("#aba89e"))
 		_mat_xi_mang_duong.set_shader_parameter("texel", 32.0)
-		_mat_xi_mang_duong.set_shader_parameter("slab_size", 3.0)
-		_mat_xi_mang_duong.set_shader_parameter("rough", 0.90)
-		_mat_xi_mang_duong.set_shader_parameter("spec", 0.14)
-		_mat_xi_mang_duong.set_shader_parameter("bump", 0.18)
+		_mat_xi_mang_duong.set_shader_parameter("slab_size", 2.8)
+		_mat_xi_mang_duong.set_shader_parameter("rough", 0.94)
+		_mat_xi_mang_duong.set_shader_parameter("spec", 0.06)
+		_mat_xi_mang_duong.set_shader_parameter("bump", 0.34)
+
+	if _mat_dat_la_kho == null:
+		var sh_soil := Shader.new()
+		sh_soil.code = DAT_LA_KHO_SHADER_CODE
+		_mat_dat_la_kho = ShaderMaterial.new()
+		_mat_dat_la_kho.shader = sh_soil
+		_mat_dat_la_kho.set_shader_parameter("c0", Color.html("#5e4736"))
+		_mat_dat_la_kho.set_shader_parameter("c1", Color.html("#735743"))
+		_mat_dat_la_kho.set_shader_parameter("c2", Color.html("#876850"))
+		_mat_dat_la_kho.set_shader_parameter("c3", Color.html("#9c7a60"))
+		_mat_dat_la_kho.set_shader_parameter("texel", 32.0)
+		_mat_dat_la_kho.set_shader_parameter("rough", 0.92)
+		_mat_dat_la_kho.set_shader_parameter("spec", 0.08)
+		_mat_dat_la_kho.set_shader_parameter("bump", 0.30)
 
 	if _mat_vb_xanh == null:
 		_mat_vb_xanh = Palette._smat(11, ["#15386e", "#1c4b91", "#245fb5", "#3276d9"], {"rough": 0.74, "spec": 0.22, "bump": 0.03})
@@ -2312,6 +2581,7 @@ func _ensure_instance_materials(mats: Dictionary) -> void:
 	mats["bo_via_loi_di_tay"] = _mat_curb_west
 	mats["be_tong_san_the_thao"] = _mat_be_tong_san
 	mats["xi_mang_duong_noi_bo"] = _mat_xi_mang_duong
+	mats["dat_la_kho_vuon"] = _mat_dat_la_kho
 	mats["san_bong_chuyen_xanh"] = _mat_vb_xanh
 	mats["san_bong_chuyen_xanh_sang"] = _mat_vb_xanh_sang
 	mats["san_bong_ro_cam"] = _mat_san_bong_ro_cam

@@ -92,30 +92,30 @@
     "num": 4,
     "zone": "toa_u",
     "zone_label": "Tòa U & Thang giữa",
-    "title": "Sảnh thang Tầng 2 nhìn chiếu nghỉ 2.5 & Cửa kính 5x4",
-    "where_to_stand": "Đứng tại sảnh cầu thang giữa tầng 2 Tòa U (y = 3.85, z = -17.4)",
-    "what_to_shoot": "Nhìn hướng Bắc (-Z) lên chiếu nghỉ 2.5 và mảng cửa sổ kính 5x4 thông tầng",
+    "title": "Chiếu nghỉ 2.5 nhìn hướng Nam qua cầu nối T3 & kính 6x3",
+    "where_to_stand": "Đứng trên chiếu nghỉ 2.5 cầu thang giữa Tòa U (y = 5.55, z = -23.82)",
+    "what_to_shoot": "Nhìn hướng Nam (+Z) qua đầu thang T2, cửa kính 6x3 cầu nối T3, bông gió sảnh T2 và 2 cột cờ",
     "img": "/shots/photo_requests/g04.jpg",
     "cam": {
       "x": 33.45,
-      "y": 5.44,
-      "z": -17.4,
+      "y": 7.14,
+      "z": -23.82,
       "look_x": 33.45,
-      "look_y": 6.065,
-      "look_z": -25.2
+      "look_y": 6.95,
+      "look_z": -14.5
     },
     "tp": {
       "x": 33.45,
-      "y": 3.85,
-      "z": -17.4,
-      "yaw": 0.0,
-      "pitch": 0.08
+      "y": 5.55,
+      "z": -23.82,
+      "yaw": 3.1416,
+      "pitch": -0.0204
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 3.85,
+    "floor_y": 5.55,
     "captured_dot1": true,
-    "captured_note": "Đã chụp Đợt 1 (#05: sảnh tầng 2 nhìn chiếu nghỉ 2.5 & kính 5x4)"
+    "captured_note": "Đã chụp Đợt 1 (#05: chiếu nghỉ 2.5 nhìn hướng Nam +Z qua kính 6x3)"
   },
   {
     "id": "g05",
@@ -173,7 +173,7 @@
     "eye_height_m": 1.59,
     "floor_y": 7.25,
     "captured_dot1": true,
-    "captured_note": "Đã chụp Đợt 1 (#06: thông tầng 3 nhìn cửa kính 5x4 & lan can)"
+    "captured_note": "Đã chụp Đợt 1 (#06: thông tầng 3 nhìn cửa kính 6x4 & lan can)"
   },
   {
     "id": "g07",

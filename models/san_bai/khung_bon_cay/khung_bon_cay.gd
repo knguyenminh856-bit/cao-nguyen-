@@ -44,12 +44,12 @@ const GRASS_AO_RING1 := 0.135
 const GRASS_AO_RING2 := 0.185
 const ARC_AO_RING1 := 0.360
 const ARC_AO_RING2 := 0.290
-const PLANTER_SOIL_BAND := 0.65
+const PLANTER_SOIL_BAND := 0.95
 const PLANTER_AO_BAND := 0.320
-const SOIL_COL_EDGE := Color(0.22, 0.15, 0.10)
-const SOIL_COL_MID := Color(0.36, 0.27, 0.18)
-const PLANTER_SOIL_COL := Color(0.22, 0.15, 0.10)
-const PLANTER_GRASS_EDGE := Color(0.42, 0.34, 0.23)
+const SOIL_COL_EDGE := Color(0.32, 0.24, 0.17)
+const SOIL_COL_MID := Color(0.48, 0.37, 0.26)
+const PLANTER_SOIL_COL := Color(0.32, 0.24, 0.17)
+const PLANTER_GRASS_EDGE := Color(0.52, 0.42, 0.30)
 const PLANTER_GRASS_COL := Color(0.64, 0.67, 0.56)
 const GRASS_COL := Color(0.65, 0.72, 0.57)
 
@@ -75,9 +75,9 @@ const CENTER_RIM_JOINT_TOP := Color(0.46, 0.45, 0.47)
 const CENTER_RIM_JOINT_SIDE := Color(0.36, 0.35, 0.38)
 const CENTER_AO_RING1 := 0.220
 const CENTER_AO_RING2 := 0.340
-const CENTER_SOIL_EDGE := Color(0.52, 0.50, 0.48)
-const CENTER_SOIL_MID := Color(0.78, 0.76, 0.74)
-const CENTER_GRASS_CROWN_COL := Color(0.92, 0.90, 0.88)
+const CENTER_SOIL_EDGE := Color(0.68, 0.65, 0.60)
+const CENTER_SOIL_MID := Color(0.92, 0.90, 0.86)
+const CENTER_GRASS_CROWN_COL := Color(0.98, 1.0, 0.96)
 
 @export var curb_width := 0.16:
 	set(v):
@@ -1602,8 +1602,9 @@ func _build_center_round_planter(b_curb: Builder, b_grass: Builder) -> void:
 	var y_soil_mid: float = maxf(0.02, y_deck - 0.006)
 	var y_crown: float = minf(y_top - 0.035, y_deck + 0.016)
 	var y_dome_mid: float = lerpf(y_deck, y_crown, 0.72)
-	var col_earth_outer: Color = CENTER_SOIL_MID.lerp(CENTER_GRASS_CROWN_COL, 0.45)
-	var col_dome_mid: Color = col_earth_outer.lerp(CENTER_GRASS_CROWN_COL, 0.60)
+	var col_moss_outer := Color(0.64, 0.62, 0.56)
+	var col_earth_outer := Color(0.86, 0.88, 0.82)
+	var col_dome_mid := Color(0.94, 0.96, 0.90)
 
 	var r_grass_edge: float = minf(r_bv_in, r_in + 0.004)
 	var r_ao1: float = maxf(0.20, r_in - CENTER_AO_RING1)
@@ -1611,17 +1612,17 @@ func _build_center_round_planter(b_curb: Builder, b_grass: Builder) -> void:
 	var r_dome_mid: float = r_core * 0.50
 
 	var r_collar_in: float = maxf(0.20, r_plinth - 0.008)
-	var r_collar_out: float = r_out + 0.45
+	var r_collar_out: float = roundabout_cutout_radius + 0.03
 	var r_collar_bev: float = maxf(r_collar_in + 0.04, r_collar_out - 0.028)
-	var r_collar_mid: float = lerpf(r_plinth, r_collar_bev, 0.45)
-	var y_collar_top: float = 0.062
-	var y_collar_lip: float = 0.052
-	var y_collar_bot: float = 0.048
-	var col_collar_ao := Color(0.74, 0.72, 0.69)
-	var col_collar_top := Color(0.95, 0.93, 0.89)
-	var col_collar_edge := Color(0.90, 0.88, 0.84)
-	var col_collar_lip := Color(0.58, 0.55, 0.52)
-	var col_collar_toe := Color(0.38, 0.36, 0.34)
+	var r_collar_mid: float = minf(r_collar_out - 0.30, 2.674)
+	var y_collar_top: float = 0.038
+	var y_collar_lip: float = 0.032
+	var y_collar_bot: float = 0.024
+	var col_collar_ao := Color(0.78, 0.76, 0.73)
+	var col_collar_top := Color(0.93, 0.91, 0.88)
+	var col_collar_edge := Color(0.88, 0.86, 0.83)
+	var col_collar_lip := Color(0.66, 0.64, 0.61)
+	var col_collar_toe := Color(0.48, 0.46, 0.44)
 
 	var pts_plinth: Array[Vector2] = []
 	var pts_brick: Array[Vector2] = []
@@ -1631,8 +1632,6 @@ func _build_center_round_planter(b_curb: Builder, b_grass: Builder) -> void:
 	var pts_dome_mid: Array[Vector2] = []
 	var pts_collar_in: Array[Vector2] = []
 	var pts_collar_mid: Array[Vector2] = []
-	var pts_collar_bev: Array[Vector2] = []
-	var pts_collar_out: Array[Vector2] = []
 
 	for i in sides:
 		var a: float = TAU * float(i) / float(sides)
@@ -1645,8 +1644,6 @@ func _build_center_round_planter(b_curb: Builder, b_grass: Builder) -> void:
 		pts_dome_mid.append(c_loc + dir * r_dome_mid)
 		pts_collar_in.append(c_loc + dir * r_collar_in)
 		pts_collar_mid.append(c_loc + dir * r_collar_mid)
-		pts_collar_bev.append(c_loc + dir * r_collar_bev)
-		pts_collar_out.append(c_loc + dir * r_collar_out)
 
 	var p_crown: Vector3 = _v3(c_loc, y_crown)
 
@@ -1678,21 +1675,12 @@ func _build_center_round_planter(b_curb: Builder, b_grass: Builder) -> void:
 		var n_plinth_bv: Vector3 = (no3 * 0.56 + Vector3.UP * 0.83).normalized()
 		b_curb.quad("xi_mang_xam", _v3(pl0, y_plinth_v), _v3(pl1, y_plinth_v), _v3(br1, y_plinth_top), _v3(br0, y_plinth_top), n_plinth_bv, PLINTH_COL_HI, PLINTH_COL_TOP)
 
-		# 1b. Vành sỏi rửa / bê tông sáng quanh bồn tròn (rộng 0.45 m -> R_max 2.85 m, cách mép G5/G6 10 cm, đỉnh Y=0.062 >= +7 mm trên gạch sân 0.055)
+		# 1b. Vành sỏi rửa trong 360° (r_collar_in -> r_collar_mid = 2.674 m)
 		var ci0: Vector2 = pts_collar_in[i]
 		var ci1: Vector2 = pts_collar_in[j]
 		var cm0: Vector2 = pts_collar_mid[i]
 		var cm1: Vector2 = pts_collar_mid[j]
-		var cb0: Vector2 = pts_collar_bev[i]
-		var cb1: Vector2 = pts_collar_bev[j]
-		var co0: Vector2 = pts_collar_out[i]
-		var co1: Vector2 = pts_collar_out[j]
-		var n_collar_bv: Vector3 = (no3 * 0.35 + Vector3.UP * 0.94).normalized()
 		b_curb.quad("soi_rua_bon_tron", _v3(cm0, y_collar_top), _v3(cm1, y_collar_top), _v3(ci1, y_collar_top), _v3(ci0, y_collar_top), Vector3.UP, col_collar_top, col_collar_ao)
-		b_curb.quad("soi_rua_bon_tron", _v3(cb0, y_collar_top), _v3(cb1, y_collar_top), _v3(cm1, y_collar_top), _v3(cm0, y_collar_top), Vector3.UP, col_collar_edge, col_collar_top)
-		b_curb.quad("soi_rua_bon_tron", _v3(co0, y_collar_lip), _v3(co1, y_collar_lip), _v3(cb1, y_collar_top), _v3(cb0, y_collar_top), n_collar_bv, col_collar_lip, col_collar_edge)
-		b_curb.quad("soi_rua_bon_tron", _v3(co0, y_collar_bot), _v3(co1, y_collar_bot), _v3(co1, y_collar_lip), _v3(co0, y_collar_lip), no3, col_collar_toe, col_collar_lip)
-		b_curb.quad("soi_rua_bon_tron", _v3(ci0, y_collar_bot), _v3(ci1, y_collar_bot), _v3(co1, y_collar_bot), _v3(co0, y_collar_bot), Vector3.DOWN, col_collar_toe, col_collar_toe)
 
 		# 2. Tầng 2 — Thân trụ gạch/đá phong hóa 48 đoạn mịn 4 dải chuyển sắc dọc Y
 		b_curb.quad("gach_op_cam", _v3(br0, y_plinth_top), _v3(br1, y_plinth_top), _v3(br1, y_brick_base), _v3(br0, y_brick_base), no3, CENTER_BRICK_BASE_AO, CENTER_BRICK_LO)
@@ -1700,14 +1688,14 @@ func _build_center_round_planter(b_curb: Builder, b_grass: Builder) -> void:
 		b_curb.quad("gach_op_cam", _v3(br0, y_brick_ao1), _v3(br1, y_brick_ao1), _v3(br1, y_brick_ao2), _v3(br0, y_brick_ao2), no3, CENTER_BRICK_HI, CENTER_BRICK_UNDER_MID)
 		b_curb.quad("gach_op_cam", _v3(br0, y_brick_ao2), _v3(br1, y_brick_ao2), _v3(br1, y_cap_bot), _v3(br0, y_cap_bot), no3, CENTER_BRICK_UNDER_MID, CENTER_BRICK_UNDER_AO)
 
-		# 3. Lòng đất mùn/rêu 48 đoạn mịn có pháp tuyến vòm 3D thực + 2 tầng lõi vòm đồng tâm
+		# 3. Viền đất ẩm nâu (r = 2.00..2.22 m) + lõi rêu/cỏ tối (r < 2.00 m) có pháp tuyến vòm 3D thực
 		var n_ao1: Vector3 = (no3 * 0.13 + Vector3.UP).normalized()
 		var n_ao2: Vector3 = (no3 * 0.05 + Vector3.UP).normalized()
 		var n_dome1: Vector3 = (no3 * 0.03 + Vector3.UP).normalized()
 		var n_dome0: Vector3 = (no3 * 0.015 + Vector3.UP).normalized()
 
-		b_grass.quad("co_bon_cay", _v3(ge0, y_soil_edge), _v3(ge1, y_soil_edge), _v3(ao1, y_soil_mid), _v3(ao0, y_soil_mid), n_ao1, CENTER_SOIL_EDGE, CENTER_SOIL_MID)
-		b_grass.quad("co_bon_cay", _v3(ao0, y_soil_mid), _v3(ao1, y_soil_mid), _v3(gc1, y_deck), _v3(gc0, y_deck), n_ao2, CENTER_SOIL_MID, col_earth_outer)
+		b_grass.quad("dat_vien_bon_tron", _v3(ge0, y_soil_edge), _v3(ge1, y_soil_edge), _v3(ao1, y_soil_mid), _v3(ao0, y_soil_mid), n_ao1, CENTER_SOIL_EDGE, CENTER_SOIL_MID)
+		b_grass.quad("co_bon_cay", _v3(ao0, y_soil_mid), _v3(ao1, y_soil_mid), _v3(gc1, y_deck), _v3(gc0, y_deck), n_ao2, col_moss_outer, col_earth_outer)
 		b_grass.quad("co_bon_cay", _v3(gc0, y_deck), _v3(gc1, y_deck), _v3(dm1, y_dome_mid), _v3(dm0, y_dome_mid), n_dome1, col_earth_outer, col_dome_mid)
 		b_grass.tri(
 			"co_bon_cay",
@@ -1715,6 +1703,10 @@ func _build_center_round_planter(b_curb: Builder, b_grass: Builder) -> void:
 			[Vector3.UP, n_dome0, n_dome0], Builder.NO_UV,
 			[CENTER_GRASS_CROWN_COL, col_dome_mid, col_dome_mid]
 		)
+
+	_build_round_planter_collar_outer(b_curb, c_loc, r_collar_mid, r_collar_bev, r_collar_out, y_collar_top, y_collar_lip, y_collar_bot, col_collar_top, col_collar_edge, col_collar_lip, col_collar_toe)
+	_build_round_planter_entrances(b_curb, c_loc, r_collar_mid, y_collar_top, y_collar_lip, y_collar_bot, col_collar_top, col_collar_edge, col_collar_lip, col_collar_toe)
+	_build_round_planter_faucet(b_curb)
 
 	# 4. Vành mũ đá "bo_via_da" chia 24 đốt đá cong hướng tâm bằng dải mạch vữa rộng 2.6 cm (0% hở khe, 0% shadow acne)
 	var n_stones: int = maxi(8, sides / 2)
@@ -1814,6 +1806,126 @@ func _build_center_round_planter(b_curb: Builder, b_grass: Builder) -> void:
 	_emit_flat_poly(b_curb, "xi_mang_xam", pts_plinth, 0.0, Vector3.DOWN, CURB_COL_BOT)
 
 
+## Vành sỏi rửa ngoài (r 2.674 -> 2.98 m) cho 2 cung Đông (dx >= +0.74) & Tây (dx <= -0.74),
+## khớp edge-to-edge dọc 2 đường |dx| = 0.74 với 2 lối vào Bắc/Nam (0% hở, 0% chồng).
+func _build_round_planter_collar_outer(b_curb: Builder, c_loc: Vector2, r_mid: float, r_bev: float, r_out: float, y_top: float, y_lip: float, y_bot: float, c_top: Color, c_edge: Color, c_lip: Color, c_toe: Color) -> void:
+	var dx_cut: float = 0.74
+	var seg: int = 16
+	var a_mid_cut: float = atan2(sqrt(maxf(0.0, r_mid * r_mid - dx_cut * dx_cut)), dx_cut)
+	var a_bev_cut: float = atan2(sqrt(maxf(0.0, r_bev * r_bev - dx_cut * dx_cut)), dx_cut)
+	var a_out_cut: float = atan2(sqrt(maxf(0.0, r_out * r_out - dx_cut * dx_cut)), dx_cut)
+
+	# s == 0: cung Đông [-a_cut .. +a_cut]; s == 1: cung Tây [PI - a_cut .. PI + a_cut]
+	for s: int in 2:
+		var a_mid0: float = -a_mid_cut if s == 0 else (PI - a_mid_cut)
+		var a_mid1: float = a_mid_cut if s == 0 else (PI + a_mid_cut)
+		var a_bev0: float = -a_bev_cut if s == 0 else (PI - a_bev_cut)
+		var a_bev1: float = a_bev_cut if s == 0 else (PI + a_bev_cut)
+		var a_out0: float = -a_out_cut if s == 0 else (PI - a_out_cut)
+		var a_out1: float = a_out_cut if s == 0 else (PI + a_out_cut)
+		for k in seg:
+			var t0: float = float(k) / float(seg)
+			var t1: float = float(k + 1) / float(seg)
+			var am0: float = lerpf(a_mid0, a_mid1, t0)
+			var am1: float = lerpf(a_mid0, a_mid1, t1)
+			var ab0: float = lerpf(a_bev0, a_bev1, t0)
+			var ab1: float = lerpf(a_bev0, a_bev1, t1)
+			var ao0: float = lerpf(a_out0, a_out1, t0)
+			var ao1: float = lerpf(a_out0, a_out1, t1)
+			var m0: Vector2 = c_loc + Vector2(cos(am0), sin(am0)) * r_mid
+			var m1: Vector2 = c_loc + Vector2(cos(am1), sin(am1)) * r_mid
+			var b0: Vector2 = c_loc + Vector2(cos(ab0), sin(ab0)) * r_bev
+			var b1: Vector2 = c_loc + Vector2(cos(ab1), sin(ab1)) * r_bev
+			var o0: Vector2 = c_loc + Vector2(cos(ao0), sin(ao0)) * r_out
+			var o1: Vector2 = c_loc + Vector2(cos(ao1), sin(ao1)) * r_out
+			var dir_rad: Vector2 = ((o0 + o1) * 0.5 - c_loc).normalized()
+			var no3 := Vector3(dir_rad.x, 0.0, dir_rad.y)
+			var n_bv_seg: Vector3 = (no3 * 0.35 + Vector3.UP * 0.94).normalized()
+			b_curb.quad("soi_rua_bon_tron", _v3(b0, y_top), _v3(b1, y_top), _v3(m1, y_top), _v3(m0, y_top), Vector3.UP, c_edge, c_top)
+			b_curb.quad("soi_rua_bon_tron", _v3(o0, y_lip), _v3(o1, y_lip), _v3(b1, y_top), _v3(b0, y_top), n_bv_seg, c_lip, c_edge)
+			b_curb.quad("soi_rua_bon_tron", _v3(o0, y_bot), _v3(o1, y_bot), _v3(o1, y_lip), _v3(o0, y_lip), no3, c_toe, c_lip)
+			b_curb.quad("soi_rua_bon_tron", _v3(m0, y_bot), _v3(m1, y_bot), _v3(o1, y_bot), _v3(o0, y_bot), Vector3.DOWN, c_toe, c_toe)
+
+
+## 2 lối vào sỏi rửa phẳng Bắc/Nam (soi_rua_bon_tron, World X in [32.71..34.19], Nam Z in [20.05..21.21], Bắc Z in [13.89..15.05]) — 0% Z-fighting.
+func _build_round_planter_entrances(b_curb: Builder, c_loc: Vector2, r_mid: float, y_top: float, y_lip: float, y_bot: float, c_top: Color, c_edge: Color, c_lip: Color, c_toe: Color) -> void:
+	var dx_cut: float = 0.74
+	var n_strips: int = 16
+	var y_groove: float = y_top - 0.005
+	var z_joint: float = 20.30 - ROUNDABOUT_W.y # 2.75 m từ tâm đảo tròn (Nam +2.75 -> 20.30, Bắc -2.75 -> 14.80)
+	var z_edge: float = 21.20 - ROUNDABOUT_W.y  # 3.65 m (Nam +3.65 -> 21.20, Bắc -3.65 -> 13.90)
+	var z_toe: float = 21.21 - ROUNDABOUT_W.y   # 3.66 m (mép vát 6 mm -> 10 mm tới 21.21 / 13.89)
+
+	for side: int in 2:
+		var zs: float = 1.0 if side == 0 else -1.0
+		var n_lip: Vector3 = Vector3(0.0, 0.94, zs * 0.34).normalized()
+		var n_out: Vector3 = Vector3(0.0, 0.0, zs)
+
+		for k in n_strips:
+			var dx0: float = lerpf(-dx_cut, dx_cut, float(k) / float(n_strips))
+			var dx1: float = lerpf(-dx_cut, dx_cut, float(k + 1) / float(n_strips))
+			var za0: float = sqrt(maxf(0.0, r_mid * r_mid - dx0 * dx0))
+			var za1: float = sqrt(maxf(0.0, r_mid * r_mid - dx1 * dx1))
+			var a0: Vector2 = c_loc + Vector2(dx0, zs * za0)
+			var a1: Vector2 = c_loc + Vector2(dx1, zs * za1)
+			var j0: Vector2 = c_loc + Vector2(dx0, zs * z_joint)
+			var j1: Vector2 = c_loc + Vector2(dx1, zs * z_joint)
+			var gm0: Vector2 = c_loc + Vector2(dx0, zs * (z_joint + 0.003))
+			var gm1: Vector2 = c_loc + Vector2(dx1, zs * (z_joint + 0.003))
+			var gm2: Vector2 = c_loc + Vector2(dx0, zs * (z_joint + 0.009))
+			var gm3: Vector2 = c_loc + Vector2(dx1, zs * (z_joint + 0.009))
+			var g0: Vector2 = c_loc + Vector2(dx0, zs * (z_joint + 0.012))
+			var g1: Vector2 = c_loc + Vector2(dx1, zs * (z_joint + 0.012))
+			var e0: Vector2 = c_loc + Vector2(dx0, zs * z_edge)
+			var e1: Vector2 = c_loc + Vector2(dx1, zs * z_edge)
+			var t0: Vector2 = c_loc + Vector2(dx0, zs * z_toe)
+			var t1: Vector2 = c_loc + Vector2(dx1, zs * z_toe)
+
+			b_curb.quad("soi_rua_bon_tron", _v3(a0, y_top), _v3(a1, y_top), _v3(j1, y_top), _v3(j0, y_top), Vector3.UP, c_top, c_edge)
+			b_curb.quad("soi_rua_bon_tron", _v3(j0, y_top), _v3(j1, y_top), _v3(gm1, y_groove), _v3(gm0, y_groove), Vector3.UP, c_edge, c_lip)
+			b_curb.quad("soi_rua_bon_tron", _v3(gm0, y_groove), _v3(gm1, y_groove), _v3(gm3, y_groove), _v3(gm2, y_groove), Vector3.UP, c_lip, c_lip)
+			b_curb.quad("soi_rua_bon_tron", _v3(gm2, y_groove), _v3(gm3, y_groove), _v3(g1, y_top), _v3(g0, y_top), Vector3.UP, c_lip, c_edge)
+			b_curb.quad("soi_rua_bon_tron", _v3(g0, y_top), _v3(g1, y_top), _v3(e1, y_top), _v3(e0, y_top), Vector3.UP, c_edge, c_top)
+			b_curb.quad("soi_rua_bon_tron", _v3(e0, y_top), _v3(e1, y_top), _v3(t1, y_lip), _v3(t0, y_lip), n_lip, c_top, c_lip)
+			b_curb.quad("soi_rua_bon_tron", _v3(t0, y_lip), _v3(t1, y_lip), _v3(t1, y_bot), _v3(t0, y_bot), n_out, c_lip, c_toe)
+			b_curb.quad("soi_rua_bon_tron", _v3(a0, y_bot), _v3(a1, y_bot), _v3(t1, y_bot), _v3(t0, y_bot), Vector3.DOWN, c_toe, c_toe)
+
+
+## Vòi nước tưới cây sắt kẽm cao 0.36 m tay khóa xanh dương — World (32.15, 0.25, 18.60) -> Local (0.0, 12.60).
+func _build_round_planter_faucet(b_curb: Builder) -> void:
+	var p: Vector2 = _w2l(32.15, 18.60)
+	var y_ground: float = 0.25
+	var y_embed: float = 0.22
+	var y_pipe_top: float = y_ground + 0.36
+	var dir_sp: Vector2 = (ROUNDABOUT_W - Vector2(32.15, 18.60)).normalized()
+	var dir3 := Vector3(dir_sp.x, 0.0, dir_sp.y)
+
+	# 1. Đế bê tông xám neo chân ống (y = 0.22..0.265)
+	b_curb.prism("xi_mang_xam", Transform3D(Basis.IDENTITY, _v3(p, y_embed)), 10, 0.032, 0.026, 0.045, PLINTH_COL_HI, PLINTH_COL_TOP, true)
+
+	# 2. Ống đứng sắt kẽm (y = 0.22..0.61 -> nhô đúng 0.36 m trên mặt đất 0.25)
+	b_curb.prism("ong_kem_voi_nuoc", Transform3D(Basis.IDENTITY, _v3(p, y_embed)), 10, 0.016, 0.016, y_pipe_top - y_embed, Color(0.42, 0.46, 0.50), Color(0.70, 0.75, 0.80), true)
+
+	# 3. Thân van / cổ khóa (y = 0.55..0.59, r = 0.022)
+	b_curb.prism("ong_kem_voi_nuoc", Transform3D(Basis.IDENTITY, _v3(p, 0.55)), 10, 0.022, 0.022, 0.040, Color(0.48, 0.52, 0.56), Color(0.76, 0.80, 0.84), true)
+
+	# 4. Vòi ngang hướng vào tâm bồn (trục Y của prism xoay dọc theo dir3)
+	var y_spout: float = 0.56
+	var bx := Vector3.UP
+	var by := dir3
+	var bz := bx.cross(by).normalized()
+	var basis_sp := Basis(bx, by, bz)
+	b_curb.prism("ong_kem_voi_nuoc", Transform3D(basis_sp, _v3(p, y_spout)), 10, 0.013, 0.013, 0.090, Color(0.46, 0.50, 0.54), Color(0.74, 0.78, 0.82), true)
+
+	# 5. Đầu vòi ngắn chúc xuống (0.032 m)
+	var p_tip: Vector2 = p + dir_sp * 0.085
+	b_curb.prism("ong_kem_voi_nuoc", Transform3D(Basis.IDENTITY, _v3(p_tip, y_spout - 0.032)), 10, 0.012, 0.012, 0.032, Color(0.42, 0.46, 0.50), Color(0.70, 0.75, 0.80), true)
+
+	# 6. Tay khóa xanh dương trên đỉnh van (y = 0.605, bottom = true)
+	var basis_lev := Basis(Vector3.UP, -atan2(dir_sp.y, dir_sp.x))
+	b_curb.box("tay_khoa_xanh_duong", Transform3D(basis_lev, _v3(p, 0.605)), Vector3(0.078, 0.012, 0.018), Color(0.12, 0.30, 0.62), Color(0.23, 0.53, 0.94), true)
+
+
 static func clear_caches() -> void:
 	pass
 
@@ -1821,16 +1933,16 @@ static func clear_caches() -> void:
 func _build(root: Node3D) -> void:
 	var b_curb := Builder.new()
 
-	# Mũ đá & thành bồn tròn trung tâm: xám nâu phong hóa đồng bộ thực địa #12/#13, pattern = 11 tắt sọc lưới X/Z
+	# Mũ đá & thành bồn tròn trung tâm: xám hồng mốc & vữa/gạch hồng nâu đất cũ, pattern = 11 tắt sọc lưới X/Z
 	var cap_mat: Material = Palette._smat(
 		11,
-		["#544e4a", "#6c6560", "#857d76", "#9c948b"],
+		["#524b48", "#6d6460", "#8b817c", "#aba19b"],
 		{"rough": 0.84, "spec": 0.16, "bump": 0.18}
 	)
 	b_curb.mats["bo_via_da"] = cap_mat
 	b_curb.mats["gach_op_cam"] = Palette._smat(
 		11,
-		["#544e4a", "#6c6560", "#857d76", "#9c948b"],
+		["#3d2b25", "#594037", "#76564b", "#916d60"],
 		{"rough": 0.88, "spec": 0.14, "bump": 0.22}
 	)
 	b_curb.mats["xi_mang_xam"] = Palette._smat(
@@ -1839,27 +1951,42 @@ func _build(root: Node3D) -> void:
 		{"rough": 0.90, "spec": 0.14, "bump": 0.24}
 	)
 	b_curb.mats["soi_rua_bon_tron"] = Palette._cmat(
-		["#6a6760", "#827e75", "#9a958b", "#b2ada2"],
-		{"joint_step": 0.0, "agg_strength": 0.11, "rough": 0.93, "spec": 0.12, "bump": 0.30}
+		["#5a534c", "#7b736a", "#a39b90", "#dad4c8"],
+		{"joint_step": 0.0, "agg_strength": 0.32, "rough": 0.90, "spec": 0.12, "bump": 0.30}
 	)
 
-	# Bó vỉa bê tông đúc sẵn G1..G9: pattern = 11 không có lưới course=24 2D, 4-tone xám tối phong hóa dịu (#34363a..#646669)
+	# Bó vỉa bê tông đúc sẵn G1..G9: xám xi măng mốc địa y
 	var curb_mat: Material = Palette._smat(
 		11,
-		["#34363a", "#44464a", "#545659", "#646669"],
-		{"rough": 0.87, "spec": 0.17, "bump": 0.16}
+		["#3a3c3b", "#4f5250", "#686b68", "#838681"],
+		{"rough": 0.91, "spec": 0.14, "bump": 0.18}
 	)
 	b_curb.mats["bo_via_bon_cay"] = curb_mat
+	b_curb.mats["ong_kem_voi_nuoc"] = Palette._smat(
+		11,
+		["#5d646b", "#788088", "#949ca4", "#b2bac2"],
+		{"rough": 0.42, "spec": 0.62, "bump": 0.06}
+	)
+	b_curb.mats["tay_khoa_xanh_duong"] = Palette._smat(
+		11,
+		["#103978", "#1852a8", "#236cd4", "#3b88f0"],
+		{"rough": 0.48, "spec": 0.45, "bump": 0.04}
+	)
 
 	var b_grass := Builder.new()
-	b_grass.mats["co_bon_cay"] = Palette._smat(
+	b_grass.mats["dat_vien_bon_tron"] = Palette._smat(
 		0,
 		["#261e16", "#382c20", "#4b3b2a", "#5c4935"],
 		{"rough": 0.95, "spec": 0.08, "bump": 0.34}
 	)
+	b_grass.mats["co_bon_cay"] = Palette._smat(
+		0,
+		["#1f331c", "#294122", "#324e28", "#3c5c2e"],
+		{"rough": 0.94, "spec": 0.10, "bump": 0.30}
+	)
 	var island_grass_mat: Material = Palette._smat(
 		0,
-		["#224229", "#335c32", "#47763b", "#5c8f46"],
+		["#263d23", "#38542e", "#4b6b3a", "#5e8047"],
 		{"rough": 0.93, "spec": 0.12, "bump": 0.25}
 	)
 	b_grass.mats["co_dao_co"] = island_grass_mat

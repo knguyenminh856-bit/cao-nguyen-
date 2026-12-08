@@ -31,6 +31,11 @@ const FloraPalette := preload("res://textures/cao_nguyen/flora_palette.gd")
 		pot_radius = clampf(v, 0.24, 0.42)
 		_queue()
 
+@export var show_pot: bool = true:
+	set(v):
+		show_pot = v
+		_queue()
+
 @export var seed_val: int = 5285:
 	set(v):
 		seed_val = v
@@ -151,7 +156,9 @@ func _build(root: Node3D) -> void:
 	(b.mats["shrub_trimmed"] as ShaderMaterial).set_shader_parameter("tint", Color(0.82, 0.85, 0.80))
 
 	# 1. Chậu xi măng đôn cổ điển xám rêu (y = 0.0 .. pot_height)
-	var soil_top: float = _build_aged_pedestal_pot(b, rng)
+	# Khi show_pot == false: bỏ chậu + đất, hạ toàn bộ cây xuống mặt đất y = 0.0
+	var soil_top: float = _build_aged_pedestal_pot(b, rng) if show_pot else 0.0
+	var base_y: float = pot_height if show_pot else 0.0
 
 	# Tỉ lệ quy đổi chiều cao phần thân/tán & bán kính tán theo @export
 	var plant_h: float = maxf(0.70, tree_height - pot_height)
@@ -164,6 +171,9 @@ func _build(root: Node3D) -> void:
 
 	# 2. Bộ rễ nổi (nebari) bám gồ ghề vào mặt đất chậu
 	var root_y0: float = soil_top - 0.012
+	if not show_pot:
+		# Đảm bảo đáy ống rễ (bán kính tr * 0.16 quanh r_pts[2]) >= 0.0
+		root_y0 = maxf(root_y0, 0.014 + tr * 0.16)
 	for i: int in range(5):
 		var ang: float = TAU * float(i) / 5.0 + rng.randf_range(-0.22, 0.22)
 		var r_dir := Vector3(cos(ang), 0.0, sin(ang))
@@ -177,15 +187,19 @@ func _build(root: Node3D) -> void:
 		FloraPalette.add_branch_chain(b, "bark_thuja_redbrown", r_pts, r_rads, 6, lo_bark, hi_bark, false, true)
 
 	# 3. Thân gỗ hoa giấy uốn cong chữ S nghệ thuật (IMG_5285: y = 0.40 .. 1.15m)
-	var p_base := Vector3(0.0, soil_top - 0.025, 0.0)
-	var p_t1 := Vector3(-0.015 * rs, pot_height + 0.08 * hs, 0.010 * rs)
-	var p_t2 := Vector3(-0.032 * rs, pot_height + 0.18 * hs, 0.018 * rs)
-	var p_t3 := Vector3(0.026 * rs, pot_height + 0.30 * hs, -0.012 * rs)
-	var p_t4 := Vector3(0.035 * rs, pot_height + 0.39 * hs, -0.022 * rs)
-	var p_t5 := Vector3(-0.075 * rs, pot_height + 0.48 * hs, 0.015 * rs)
-	var p_t6 := Vector3(-0.115 * rs, pot_height + 0.58 * hs, 0.028 * rs)
-	var p_t7 := Vector3(-0.045 * rs, pot_height + 0.67 * hs, 0.010 * rs)
-	var p_top := Vector3(0.005 * rs, pot_height + 0.74 * hs, -0.005 * rs)
+	var p_base_y: float = soil_top - 0.025
+	if not show_pot:
+		# Đáy nắp thân (bán kính tr * 1.12) không được chạm dưới 0.0
+		p_base_y = maxf(0.022, tr * 0.45)
+	var p_base := Vector3(0.0, p_base_y, 0.0)
+	var p_t1 := Vector3(-0.015 * rs, base_y + 0.08 * hs, 0.010 * rs)
+	var p_t2 := Vector3(-0.032 * rs, base_y + 0.18 * hs, 0.018 * rs)
+	var p_t3 := Vector3(0.026 * rs, base_y + 0.30 * hs, -0.012 * rs)
+	var p_t4 := Vector3(0.035 * rs, base_y + 0.39 * hs, -0.022 * rs)
+	var p_t5 := Vector3(-0.075 * rs, base_y + 0.48 * hs, 0.015 * rs)
+	var p_t6 := Vector3(-0.115 * rs, base_y + 0.58 * hs, 0.028 * rs)
+	var p_t7 := Vector3(-0.045 * rs, base_y + 0.67 * hs, 0.010 * rs)
+	var p_top := Vector3(0.005 * rs, base_y + 0.74 * hs, -0.005 * rs)
 
 	var trunk_pts: Array = [p_base, p_t1, p_t2, p_t3, p_t4, p_t5, p_t6, p_t7, p_top]
 	var trunk_rads: Array = [
@@ -203,92 +217,92 @@ func _build(root: Node3D) -> void:
 
 	# 4. Bốn tay cành chính + chi cành phụ nâng 4 đĩa tán tầng bonsai (hở thân chữ S rõ nét)
 	# Tay 1: Cành thấp bên trái-trước (-X, +Z) uốn là đà theo đúng IMG_5285
-	var b1_mid := Vector3(-0.22 * rs, pot_height + 0.21 * hs, 0.08 * rs)
-	var b1_tip := Vector3(-0.42 * rs, pot_height + 0.14 * hs, 0.14 * rs)
+	var b1_mid := Vector3(-0.22 * rs, base_y + 0.21 * hs, 0.08 * rs)
+	var b1_tip := Vector3(-0.42 * rs, base_y + 0.14 * hs, 0.14 * rs)
 	FloraPalette.add_branch_chain(
 		b, "bark_thuja_redbrown",
-		[p_t2, Vector3(-0.12 * rs, pot_height + 0.22 * hs, 0.05 * rs), b1_mid, b1_tip],
+		[p_t2, Vector3(-0.12 * rs, base_y + 0.22 * hs, 0.05 * rs), b1_mid, b1_tip],
 		[tr * 0.44, tr * 0.34, tr * 0.25, tr * 0.14],
 		7, lo_bark, hi_bark, false, true
 	)
 	FloraPalette.add_branch_chain(
 		b, "bark_thuja_redbrown",
-		[b1_mid, Vector3(-0.34 * rs, pot_height + 0.23 * hs, 0.21 * rs)],
+		[b1_mid, Vector3(-0.34 * rs, base_y + 0.23 * hs, 0.21 * rs)],
 		[tr * 0.20, tr * 0.10],
 		6, lo_bark, hi_bark, false, true
 	)
 	FloraPalette.add_branch_chain(
 		b, "bark_thuja_redbrown",
-		[b1_mid, Vector3(-0.45 * rs, pot_height + 0.17 * hs, 0.02 * rs)],
+		[b1_mid, Vector3(-0.45 * rs, base_y + 0.17 * hs, 0.02 * rs)],
 		[tr * 0.19, tr * 0.10],
 		6, lo_bark, hi_bark, false, true
 	)
 
 	# Tay 2: Cành vươn ngang xa bên phải (+X) lượn sóng mềm (đối trọng đặc trưng của IMG_5285)
-	var b2_mid := Vector3(0.24 * rs, pot_height + 0.31 * hs, -0.02 * rs)
-	var b2_tip := Vector3(0.47 * rs, pot_height + 0.33 * hs, 0.03 * rs)
+	var b2_mid := Vector3(0.24 * rs, base_y + 0.31 * hs, -0.02 * rs)
+	var b2_tip := Vector3(0.47 * rs, base_y + 0.33 * hs, 0.03 * rs)
 	FloraPalette.add_branch_chain(
 		b, "bark_thuja_redbrown",
-		[p_t3, Vector3(0.13 * rs, pot_height + 0.33 * hs, -0.02 * rs), b2_mid, b2_tip],
+		[p_t3, Vector3(0.13 * rs, base_y + 0.33 * hs, -0.02 * rs), b2_mid, b2_tip],
 		[tr * 0.46, tr * 0.36, tr * 0.26, tr * 0.14],
 		7, lo_bark, hi_bark, false, true
 	)
 	FloraPalette.add_branch_chain(
 		b, "bark_thuja_redbrown",
-		[b2_mid, Vector3(0.38 * rs, pot_height + 0.37 * hs, -0.14 * rs)],
+		[b2_mid, Vector3(0.38 * rs, base_y + 0.37 * hs, -0.14 * rs)],
 		[tr * 0.21, tr * 0.10],
 		6, lo_bark, hi_bark, false, true
 	)
 	FloraPalette.add_branch_chain(
 		b, "bark_thuja_redbrown",
-		[b2_mid, Vector3(0.41 * rs, pot_height + 0.28 * hs, 0.14 * rs)],
+		[b2_mid, Vector3(0.41 * rs, base_y + 0.28 * hs, 0.14 * rs)],
 		[tr * 0.19, tr * 0.10],
 		6, lo_bark, hi_bark, false, true
 	)
 
 	# Tay 3: Cành tầng giữa bên trái (-X) uốn vươn rộng từ khúc cua S trên
-	var b3_mid := Vector3(-0.26 * rs, pot_height + 0.47 * hs, -0.05 * rs)
-	var b3_tip := Vector3(-0.46 * rs, pot_height + 0.46 * hs, -0.10 * rs)
+	var b3_mid := Vector3(-0.26 * rs, base_y + 0.47 * hs, -0.05 * rs)
+	var b3_tip := Vector3(-0.46 * rs, base_y + 0.46 * hs, -0.10 * rs)
 	FloraPalette.add_branch_chain(
 		b, "bark_thuja_redbrown",
-		[p_t5, Vector3(-0.16 * rs, pot_height + 0.46 * hs, -0.01 * rs), b3_mid, b3_tip],
+		[p_t5, Vector3(-0.16 * rs, base_y + 0.46 * hs, -0.01 * rs), b3_mid, b3_tip],
 		[tr * 0.40, tr * 0.31, tr * 0.23, tr * 0.13],
 		7, lo_bark, hi_bark, false, true
 	)
 	FloraPalette.add_branch_chain(
 		b, "bark_thuja_redbrown",
-		[b3_mid, Vector3(-0.37 * rs, pot_height + 0.50 * hs, 0.09 * rs)],
+		[b3_mid, Vector3(-0.37 * rs, base_y + 0.50 * hs, 0.09 * rs)],
 		[tr * 0.19, tr * 0.10],
 		6, lo_bark, hi_bark, false, true
 	)
 	FloraPalette.add_branch_chain(
 		b, "bark_thuja_redbrown",
-		[b3_mid, Vector3(-0.36 * rs, pot_height + 0.49 * hs, -0.22 * rs)],
+		[b3_mid, Vector3(-0.36 * rs, base_y + 0.49 * hs, -0.22 * rs)],
 		[tr * 0.18, tr * 0.10],
 		6, lo_bark, hi_bark, false, true
 	)
 
 	# Tay 4: Cành hậu tầng trên phía sau-phải (+X, -Z) tạo khối 3D tròn đều 360°
-	var b4_mid := Vector3(0.14 * rs, pot_height + 0.56 * hs, -0.18 * rs)
-	var b4_tip := Vector3(0.28 * rs, pot_height + 0.60 * hs, -0.32 * rs)
+	var b4_mid := Vector3(0.14 * rs, base_y + 0.56 * hs, -0.18 * rs)
+	var b4_tip := Vector3(0.28 * rs, base_y + 0.60 * hs, -0.32 * rs)
 	FloraPalette.add_branch_chain(
 		b, "bark_thuja_redbrown",
-		[p_t4, Vector3(0.08 * rs, pot_height + 0.49 * hs, -0.09 * rs), b4_mid, b4_tip],
+		[p_t4, Vector3(0.08 * rs, base_y + 0.49 * hs, -0.09 * rs), b4_mid, b4_tip],
 		[tr * 0.36, tr * 0.28, tr * 0.20, tr * 0.12],
 		7, lo_bark, hi_bark, false, true
 	)
 	FloraPalette.add_branch_chain(
 		b, "bark_thuja_redbrown",
-		[b4_mid, Vector3(0.06 * rs, pot_height + 0.62 * hs, -0.34 * rs)],
+		[b4_mid, Vector3(0.06 * rs, base_y + 0.62 * hs, -0.34 * rs)],
 		[tr * 0.18, tr * 0.09],
 		6, lo_bark, hi_bark, false, true
 	)
 
 	# 3 nhánh ngọn tỏa từ chóp thân chính đỡ vòm hoa giấy lớn trên đỉnh
 	var crown_twigs: Array = [
-		[p_t6, Vector3(-0.20 * rs, pot_height + 0.72 * hs, 0.08 * rs)],
-		[p_t7, Vector3(0.18 * rs, pot_height + 0.76 * hs, 0.10 * rs)],
-		[p_t7, Vector3(-0.04 * rs, pot_height + 0.78 * hs, -0.16 * rs)],
+		[p_t6, Vector3(-0.20 * rs, base_y + 0.72 * hs, 0.08 * rs)],
+		[p_t7, Vector3(0.18 * rs, base_y + 0.76 * hs, 0.10 * rs)],
+		[p_t7, Vector3(-0.04 * rs, base_y + 0.78 * hs, -0.16 * rs)],
 	]
 	for idx_c: int in range(crown_twigs.size()):
 		var pair: Array = crown_twigs[idx_c]
@@ -308,7 +322,7 @@ func _build(root: Node3D) -> void:
 	# Đĩa tán Tay 1 (trái-trước thấp)
 	_build_bonsai_pad(
 		b,
-		Vector3(-0.40 * rs, pot_height + 0.18 * hs, 0.12 * rs),
+		Vector3(-0.40 * rs, base_y + 0.18 * hs, 0.12 * rs),
 		Vector3(0.16 * rs, 0.09 * hs, 0.15 * rs),
 		5, 8, pad_card * 0.94, rng
 	)
@@ -316,7 +330,7 @@ func _build(root: Node3D) -> void:
 	# Đĩa tán Tay 2 (phải vươn ngang)
 	_build_bonsai_pad(
 		b,
-		Vector3(0.41 * rs, pot_height + 0.34 * hs, 0.00 * rs),
+		Vector3(0.41 * rs, base_y + 0.34 * hs, 0.00 * rs),
 		Vector3(0.17 * rs, 0.095 * hs, 0.16 * rs),
 		6, 9, pad_card, rng
 	)
@@ -324,7 +338,7 @@ func _build(root: Node3D) -> void:
 	# Đĩa tán Tay 3 (trái tầng giữa)
 	_build_bonsai_pad(
 		b,
-		Vector3(-0.40 * rs, pot_height + 0.49 * hs, -0.07 * rs),
+		Vector3(-0.40 * rs, base_y + 0.49 * hs, -0.07 * rs),
 		Vector3(0.17 * rs, 0.095 * hs, 0.16 * rs),
 		6, 10, pad_card, rng
 	)
@@ -332,7 +346,7 @@ func _build(root: Node3D) -> void:
 	# Đĩa tán Tay 4 (sau-phải tạo độ sâu 360°)
 	_build_bonsai_pad(
 		b,
-		Vector3(0.20 * rs, pot_height + 0.62 * hs, -0.28 * rs),
+		Vector3(0.20 * rs, base_y + 0.62 * hs, -0.28 * rs),
 		Vector3(0.16 * rs, 0.095 * hs, 0.15 * rs),
 		5, 9, pad_card * 0.96, rng
 	)
@@ -343,21 +357,21 @@ func _build(root: Node3D) -> void:
 	# Thùy đỉnh chính lệch trái nhẹ chuẩn bố cục bonsai trong IMG_5285
 	_build_bonsai_pad(
 		b,
-		Vector3(-0.08 * rs, pot_height + 0.81 * hs, 0.04 * rs),
+		Vector3(-0.08 * rs, base_y + 0.81 * hs, 0.04 * rs),
 		Vector3(0.24 * rs, 0.12 * hs, 0.21 * rs),
 		8, 15, apex_card, rng
 	)
 	# Thùy phụ đỉnh phải-trước nối liền khối vòm hoa
 	_build_bonsai_pad(
 		b,
-		Vector3(0.15 * rs, pot_height + 0.77 * hs, 0.09 * rs),
+		Vector3(0.15 * rs, base_y + 0.77 * hs, 0.09 * rs),
 		Vector3(0.17 * rs, 0.10 * hs, 0.16 * rs),
 		5, 10, apex_card * 0.94, rng
 	)
 	# Thùy phụ đỉnh sau khoá tròn tán khi nhìn mặt lưng -Z
 	_build_bonsai_pad(
 		b,
-		Vector3(-0.04 * rs, pot_height + 0.75 * hs, -0.14 * rs),
+		Vector3(-0.04 * rs, base_y + 0.75 * hs, -0.14 * rs),
 		Vector3(0.18 * rs, 0.10 * hs, 0.16 * rs),
 		5, 10, apex_card * 0.94, rng
 	)

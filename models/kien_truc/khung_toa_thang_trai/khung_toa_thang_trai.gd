@@ -45,9 +45,9 @@ const Palette := preload("res://textures/cao_nguyen/blockout_palette.gd")
 	set(v):
 		roof_overhang = clampf(v, 0.25, 1.2)
 		_queue()
-@export var porch_awning_ext := 1.38:
+@export var porch_awning_ext := 1.62:
 	set(v):
-		porch_awning_ext = clampf(v, 0.65, 2.0)
+		porch_awning_ext = clampf(v, 0.65, 2.2)
 		_queue()
 
 
@@ -73,11 +73,12 @@ func _build(root: Node3D) -> void:
 	var mats: Dictionary = Palette.materials().duplicate()
 
 	# Góc 14 (Loop 3) — Neutral granite split-stone plinth with dark recessed mortar, warm apricot-terracotta brick & clean roller plaster
-	mats["da_che_chan_tuong"] = Palette._amat(3, ["#424346", "#5a5b5e", "#747578", "#909092"], {"aux0": "#323336", "course": 5.5, "block_w": 12.5, "rough": 0.84, "spec": 0.20, "bump": 0.30})
+	mats["da_che_chan_tuong"] = Palette._amat(3, ["#4d4f52", "#606265", "#737578", "#86888a"], {"aux0": "#2e3033", "course": 5.5, "block_w": 11.5, "rough": 0.86, "spec": 0.18, "bump": 0.32})
 	mats["gach_op_cam"] = Palette._smat(22, ["#a66040", "#bf7854", "#d4916c", "#cfc6b8"], {"course": 3.4, "rough": 0.74, "spec": 0.24, "bump": 0.24, "moss": 0.0})
-	mats["tuong_kem_sang"] = Palette._smat(11, ["#cbc6b6", "#dcd8c8", "#ece9dc", "#f7f5ec"], {"rough": 0.84, "spec": 0.20, "bump": 0.015})
-	mats["tuong_kem_dam"] = Palette._smat(11, ["#b5b0a4", "#c7c2b6", "#d9d4c8", "#eae6da"], {"rough": 0.85, "spec": 0.16, "bump": 0.03})
-	mats["bac_granito_do"] = Palette._amat(1, ["#6e3434", "#8e4742", "#ad5d54", "#c8776b"], {"aux0": "#eaded2", "aux1": "#b8ada4", "aux2": "#452022", "chip_density": 0.72, "rough": 0.38, "spec": 0.52, "bump": 0.025})
+	mats["tuong_kem"] = Palette._smat(11, ["#cfc9b4", "#dad4c0", "#e3decb", "#ece7d5"], {"rough": 0.85, "spec": 0.18, "bump": 0.018})
+	mats["tuong_kem_sang"] = Palette._smat(11, ["#d4ceba", "#dfd9c6", "#e8e3d2", "#f2eee0"], {"rough": 0.84, "spec": 0.18, "bump": 0.015})
+	mats["tuong_kem_dam"] = Palette._smat(11, ["#b5b0a0", "#c7c2b2", "#d8d3c4", "#e8e3d5"], {"rough": 0.85, "spec": 0.16, "bump": 0.03})
+	mats["bac_granito_do"] = Palette._amat(1, ["#6b433d", "#84554d", "#9c685f", "#b27d73"], {"aux0": "#d6cabf", "aux1": "#a89b92", "aux2": "#452623", "chip_density": 0.32, "rough": 0.42, "spec": 0.46, "bump": 0.02})
 	mats["diem_mai_nau"] = Palette._smat(11, ["#5e3430", "#7c463f", "#9a5a50", "#b57266"], {"rough": 0.72, "spec": 0.24, "bump": 0.02})
 	mats["bien_nen_trang"] = Palette._smat(11, ["#dce2ec", "#eaeef5", "#f5f7fb", "#ffffff"], {"rough": 0.42, "spec": 0.52, "bump": 0.01})
 
@@ -89,21 +90,38 @@ func _build(root: Node3D) -> void:
 	mats["op_chan_da_xam"] = Palette._amat(3, ["#282b32", "#383c45", "#4b505c", "#606674"], {"aux0": "#1e2026", "course": 4.8, "block_w": 10.0, "rough": 0.48, "spec": 0.38, "bump": 0.34})
 	mats["kinh_cua"] = Palette._smat(9, ["#1b222a", "#27313d", "#364454", "#4c5d70"], {"rough": 0.22, "spec": 0.72, "bump": 0.04, "emissive": 0.0})
 	mats["kinh_cua_tay"] = Palette._smat(11, ["#162436", "#20344c", "#2c4664", "#3c5c80"], {"rough": 0.16, "spec": 0.86, "bump": 0.008})
-	mats["cua_xanh_xam"] = Palette._smat(11, ["#4f5862", "#606a75", "#737e8a", "#88939e"], {"rough": 0.48, "spec": 0.40, "bump": 0.04})
+	mats["cua_xanh_xam"] = Palette._smat(11, ["#4b555f", "#5b6671", "#6a7580", "#7a8590"], {"rough": 0.46, "spec": 0.42, "bump": 0.03})
 	mats["ong_pvc_xam"] = Palette._smat(26, ["#5a6063", "#72787b", "#8b9295", "#a4abae"], {"rough": 0.40, "spec": 0.54, "bump": 0.015})
 	mats["hoc_toi_sanh"] = Palette._smat(11, ["#262930", "#32363f", "#3f444f", "#4e5461"], {"rough": 0.94, "spec": 0.04, "bump": 0.005})
 	mats["sat_xep_ma_kem"] = Palette._smat(20, ["#6d737c", "#8e959f", "#b3bac4", "#e4e9f0"], {"rough": 0.28, "spec": 0.82, "bump": 0.03})
 	mats["sat_xep_dong_nau"] = Palette._smat(11, ["#322f24", "#423e30", "#544f3e", "#66604c"], {"rough": 0.46, "spec": 0.48, "bump": 0.04})
 
-	# Góc 14, 16 & 17 (Loop 3) — Dedicated smooth granito, glazed 40cm/50cm ceramic, sloped non-grouted skirting & polished inox 304
+	# Góc 14, 16 & 17 (Loop 3) — Dedicated smooth granito, glazed 50cm ceramic, sloped non-grouted skirting & polished inox 304
 	mats["gach_lat_hanh_lang"] = mats["gach_hanh_lang_kem"]
-	mats["gach_hanh_lang_t1_xam"] = Palette._amat(2, ["#b8bcc0", "#c4c8cb", "#d0d3d5", "#dcdedf"], {"aux0": "#a2a5a8", "course": 16.0, "rough": 0.40, "spec": 0.44, "bump": 0.015})
+	mats["gach_hanh_lang_t1_xam"] = Palette._amat(2, ["#b8b7b0", "#c8c7c0", "#d6d5ce", "#e4e3dc"], {"aux0": "#b4b3ac", "course": 10.6, "rough": 0.36, "spec": 0.45, "bump": 0.012})
 	mats["gach_vien_do_t1"] = Palette._amat(2, ["#7a3e36", "#83443c", "#8d4b42", "#965248"], {"aux0": "#663630", "course": 16.0, "rough": 0.42, "spec": 0.42, "bump": 0.015})
 	mats["da_mai_xam_kem"] = Palette._amat(1, ["#b8b4aa", "#c3bfb5", "#cecac0", "#d8d4ca"], {"aux0": "#e2ded4", "aux1": "#9e9a90", "aux2": "#7c786e", "chip_density": 0.45, "rough": 0.48, "spec": 0.36, "bump": 0.02})
 	mats["gach_len_cheo_thang"] = Palette._smat(11, ["#7a6352", "#947a66", "#ad927c", "#c6ad97"], {"rough": 0.44, "spec": 0.44, "bump": 0.02})
 	mats["da_bac_do_hong"] = Palette._amat(1, ["#7c4640", "#9c5c52", "#b87468", "#d49082"], {"aux0": "#efe4d8", "aux1": "#bfa99e", "aux2": "#4a2220", "chip_density": 0.72, "rough": 0.38, "spec": 0.50, "bump": 0.025})
-	mats["bantran_bong_den"] = Palette._smat(11, ["#d6cca4", "#ebe2be", "#f8f3dc", "#fffef4"], {"rough": 0.24, "spec": 0.64, "bump": 0.01, "emissive": 0.92, "emit_color": Color(1.0, 0.94, 0.80)})
+	mats["bantran_bong_den"] = Palette._smat(11, ["#c8c5bc", "#d8d5cc", "#e6e3da", "#f2efe6"], {"rough": 0.28, "spec": 0.52, "bump": 0.01, "emissive": 0.0, "emit_color": Color(1.0, 0.94, 0.80)})
 	mats["nhua_pvc_trang"] = Palette._smat(11, ["#b4bcc8", "#cdd5df", "#e6ebf1", "#fcfdff"], {"rough": 0.28, "spec": 0.68, "bump": 0.015})
+
+	# Góc 17 (Loop 4) — Weathered heritage strata: aged cam-brick, granite granito, aged teak & glowing skylight apertures
+	mats["da_mai_vang"] = Palette._amat(1, ["#967a46", "#ab8f58", "#c0a46a", "#d4b87c"], {"aux0": "#e6d8b8", "aux1": "#856b3c", "aux2": "#5c4824", "chip_density": 0.36, "rough": 0.44, "spec": 0.42, "bump": 0.02})
+	mats["gam_sanh_ram"] = Palette._smat(11, ["#9da0a2", "#aaadaf", "#b6b9ba", "#c2c4c4"], {"rough": 0.86, "spec": 0.12, "bump": 0.01})
+	mats["vien_gam_do_nau"] = Palette._smat(11, ["#4a2a26", "#55302c", "#603732", "#6b3d37"], {"rough": 0.76, "spec": 0.20, "bump": 0.02})
+	mats["diem_mai_reu"] = Palette._smat(22, ["#2d2e2d", "#583b36", "#8c5c52", "#b57f73"], {"course": 2.4, "rough": 0.88, "spec": 0.12, "bump": 0.14, "moss": 0.48})
+	mats["nep_vua_xam_moc"] = Palette._smat(11, ["#585a57", "#6e706c", "#848681", "#9a9c96"], {"rough": 0.86, "spec": 0.12, "bump": 0.03})
+	mats["be_voi_trang_xam_cu"] = Palette._smat(22, ["#5e605e", "#858883", "#abaeaa", "#cfd2cc"], {"course": 1.8, "rough": 0.90, "spec": 0.10, "bump": 0.12, "moss": 0.35})
+	mats["reu_chan_be_den"] = Palette._smat(11, ["#1e211e", "#262926", "#333733", "#434742"], {"rough": 0.94, "spec": 0.06, "bump": 0.08})
+	mats["gach_cu_vang_xam"] = Palette._amat(3, ["#6e604c", "#86765f", "#9e8d73", "#b5a388"], {"aux0": "#6e6d68", "course": 3.4, "block_w": 7.4, "rough": 0.88, "spec": 0.12, "bump": 0.28})
+	mats["gach_cu_reu_den"] = Palette._amat(3, ["#2f332f", "#40433e", "#51524b", "#626058"], {"aux0": "#3d403b", "course": 3.4, "block_w": 7.4, "rough": 0.90, "spec": 0.10, "bump": 0.30})
+	mats["vua_xi_mang_cu"] = Palette._cmat(["#7c7e7b", "#929490", "#a8aaa5", "#bec0ba"], {"joint_step": 0.0, "agg_strength": 0.04, "rough": 0.86, "spec": 0.12, "bump": 0.10})
+	mats["mu_vua_be_xam"] = Palette._cmat(["#8c8e8a", "#9b9d98", "#aaaca6", "#b8bab4"], {"joint_step": 0.0, "agg_strength": 0.04, "rough": 0.84, "spec": 0.14, "bump": 0.10})
+	mats["go_ban_hoc_vecni"] = Palette._smat(11, ["#6b441a", "#825523", "#98672c", "#ad7935"], {"rough": 0.46, "spec": 0.44, "bump": 0.04})
+	mats["mai_bang_tin_nau_do"] = Palette._smat(11, ["#422019", "#5a2e25", "#703b30", "#86493c"], {"rough": 0.56, "spec": 0.32, "bump": 0.03})
+	mats["cua_phong_sam"] = Palette._smat(11, ["#2b2725", "#383330", "#47403c", "#574f4a"], {"rough": 0.54, "spec": 0.32, "bump": 0.03})
+	mats["o_thoang_xuyen_sang"] = Palette._smat(11, ["#d8e0e8", "#e6edf4", "#f2f6fa", "#fcfdff"], {"rough": 0.30, "spec": 0.20, "bump": 0.005, "emissive": 0.52, "emit_color": Color(0.93, 0.96, 1.0)})
 
 	# Safe fallbacks for shared palette keys
 	if not mats.has("co_bon_cay"):
@@ -114,6 +132,12 @@ func _build(root: Node3D) -> void:
 		mats["bang_cong_xanh"] = Palette._smat(11, ["#133b78", "#1b4f9c", "#2566c2", "#387ee0"], {"rough": 0.36, "spec": 0.54})
 	if not mats.has("hang_rao_sat"):
 		mats["hang_rao_sat"] = mats["hoc_toi_sanh"]
+	if not mats.has("xi_mang_xam"):
+		mats["xi_mang_xam"] = mats["vua_xi_mang_cu"]
+	if not mats.has("gach_len_tuong"):
+		mats["gach_len_tuong"] = mats["gach_len_cheo_thang"]
+	if not mats.has("cot_trang"):
+		mats["cot_trang"] = mats["bien_nen_trang"]
 
 	b.mats = mats
 
@@ -136,9 +160,15 @@ func _build(root: Node3D) -> void:
 
 	var z_cols: Array[float] = _compute_column_z(z_col_n, z_col_s, bays)
 	var n_bays := z_cols.size() - 1
+	var mid_open_bay := 3
 	var z_stair_n: float = z_cols[1]
 	var z_stair_s: float = z_cols[n_bays - 1]
-	var mid_open_bay := int(n_bays / 2)
+
+	# Stairwell mouth clear-span limits (0 fake steps, 0 pink lobby mats!)
+	var z_nsw_lo: float = z_cols[1] + 0.20 # -10.20
+	var z_nsw_hi: float = z_cols[2] - 0.20 # -6.75
+	var z_ssw_lo: float = z_cols[n_bays - 1] + 0.20 # +10.65
+	var z_ssw_hi: float = z_cols[n_bays] - 0.20 # +14.10
 
 	# West Floor-1 central folding-gate alcove coordinates (Góc 15)
 	var z_wgate_center: float = (z_cols[mid_open_bay] + z_cols[mid_open_bay + 1]) * 0.5
@@ -149,7 +179,7 @@ func _build(root: Node3D) -> void:
 	var y_wgate_sill := 0.245
 
 	var y0 := plinth_height # 0.45
-	var y_top := y0 + float(floors) * floor_height # 10.65
+	var y_top := y0 + float(floors) * floor_height
 
 	var c_ao_base := Color(0.74, 0.74, 0.73)
 	var c_ao_mid := Color(0.88, 0.88, 0.91)
@@ -158,23 +188,25 @@ func _build(root: Node3D) -> void:
 	var c_roof_hi := Color(1.0, 0.98, 0.96)
 
 	var body_l := z_wall_s - z_wall_n
-	var mid_z_len := z_stair_s - z_stair_n
+	var mid_z_len := z_ssw_lo - z_nsw_hi
 	var f1_tile_t := 0.04
 	var y_plinth_top := y0 - f1_tile_t # 0.41
-	var stair_well_depth := 3.05
+	var stair_well_depth := 3.85
+	var x_sw_back := x_part - stair_well_depth # -1.65
 	var gable_wall_t := 0.34
+	var brick_x1 := x_part - 0.68 # +1.52
+	var total_wall_h := float(floors) * floor_height # 10.20
 
 	# -------------------------------------------------------------------------
 	# 1. PLINTH FOUNDATION, FLOOR-1 PAVING, PLANTERS & ENTRANCE STEPS
 	# -------------------------------------------------------------------------
-	var east_plinth_l := body_l - 0.14
-	b.boxp("tuong_kem_dam", Vector3((x_alcove_back + x_col_e - 0.04) * 0.5, y_plinth_top * 0.5, 0.0),
-		Vector3((x_col_e - 0.04) - x_alcove_back, y_plinth_top, east_plinth_l), c_ao_base, c_hi)
 	var west_n_len := z_wgate_a - z_wall_n
+	var west_s_len := z_wall_s - z_wgate_b
+	b.boxp("tuong_kem_dam", Vector3((x_alcove_back + x_col_e - 0.04) * 0.5, y_plinth_top * 0.5, 0.0),
+		Vector3((x_col_e - 0.04) - x_alcove_back, y_plinth_top, body_l - 0.14), c_ao_base, c_hi)
 	if west_n_len > 0.1:
 		b.boxp("tuong_kem_dam", Vector3((x_wall_w + x_alcove_back) * 0.5, y_plinth_top * 0.5, (z_wall_n + z_wgate_a) * 0.5),
 			Vector3(x_alcove_back - x_wall_w, y_plinth_top, west_n_len), c_ao_base, c_hi)
-	var west_s_len := z_wall_s - z_wgate_b
 	if west_s_len > 0.1:
 		b.boxp("tuong_kem_dam", Vector3((x_wall_w + x_alcove_back) * 0.5, y_plinth_top * 0.5, (z_wgate_b + z_wall_s) * 0.5),
 			Vector3(x_alcove_back - x_wall_w, y_plinth_top, west_s_len), c_ao_base, c_hi)
@@ -198,78 +230,101 @@ func _build(root: Node3D) -> void:
 		b.boxp("da_che_chan_tuong", Vector3((gable_plinth_x0 + x_gable_pil_e) * 0.5, y0 * 0.5, z_trim),
 			Vector3(x_gable_pil_e - gable_plinth_x0, y0, 0.045), Color(0.90, 0.90, 0.92), Color.WHITE)
 
-	# East colonnade plinth facing along non-step bays (tightened right up to central column inner edges, Góc 16 Action 3)
-	var za_col_mid: float = z_cols[mid_open_bay] + col_size * 0.5
-	var zb_col_mid: float = z_cols[mid_open_bay + 1] - col_size * 0.5
-	for seg_e: Array in [[z_stair_n + 0.26, za_col_mid], [zb_col_mid, z_stair_s - 0.26]]:
+	# East colonnade plinth under benches: 100% "da_che_chan_tuong" full height (0 gach_op_cam!), split cleanly around pedestals
+	for seg_e: Array in [
+		[z_wall_n + 0.04, z_cols[1] - 0.21],
+		[z_cols[2] + 0.21, z_cols[n_bays - 1] - 1.15]
+	]:
 		var ze_a: float = seg_e[0]
 		var ze_b: float = seg_e[1]
-		if ze_b > ze_a + 0.1:
+		if ze_b > ze_a + 0.08:
 			var ze_c := (ze_a + ze_b) * 0.5
 			var ze_l := ze_b - ze_a
-			b.boxp("da_che_chan_tuong", Vector3(x_col_e - 0.042, 0.04, ze_c),
-				Vector3(0.11, 0.08, ze_l), Color(0.88, 0.88, 0.90), Color.WHITE)
-			b.boxp("gach_op_cam", Vector3(x_col_e - 0.045, (0.08 + y_plinth_top) * 0.5, ze_c),
-				Vector3(0.12, y_plinth_top - 0.08, ze_l), Color(0.90, 0.88, 0.88), Color.WHITE)
+			b.boxp("da_che_chan_tuong", Vector3(x_col_e - 0.045, (0.028 + y_plinth_top) * 0.5, ze_c),
+				Vector3(0.12, y_plinth_top - 0.028, ze_l), Color(0.88, 0.88, 0.90), Color.WHITE)
+			b.box("da_che_chan_tuong", Transform3D(Basis(), Vector3(x_col_e - 0.045, 0.014, ze_c)),
+				Vector3(0.12, 0.028, ze_l), Color(0.84, 0.84, 0.86), Color.WHITE, true)
 
-	# Floor-1 paved top surface (y = 0.41 .. 0.45, zero overlap anywhere!):
-	# (a) Classroom interior floor slab trimmed to mid_z_len + West end rooms, leaving stairwell shafts for 2-tone terrazzo! (Góc 17 Action 1)
-	b.boxp("gach_hanh_lang_kem", Vector3((x_alcove_back + x_part) * 0.5, y0 - f1_tile_t * 0.5, 0.0),
-		Vector3(x_part - x_alcove_back, f1_tile_t, mid_z_len), Color(0.92, 0.91, 0.90), Color.WHITE)
-	var x_sw_back := x_part - stair_well_depth
-	for sgn: float in [-1.0, 1.0]:
-		var z_ew0 := minf(sgn * z_stair_s, sgn * (z_wall_s - 0.02))
-		var z_ew1 := maxf(sgn * z_stair_s, sgn * (z_wall_s - 0.02))
-		if x_sw_back > x_alcove_back + 0.05 and z_ew1 > z_ew0 + 0.05:
-			b.boxp("gach_hanh_lang_kem", Vector3((x_alcove_back + x_sw_back) * 0.5, y0 - f1_tile_t * 0.5, (z_ew0 + z_ew1) * 0.5),
-				Vector3(x_sw_back - x_alcove_back, f1_tile_t, z_ew1 - z_ew0), Color(0.92, 0.91, 0.90), Color.WHITE)
-		# Under-gable-wall strip for stairwell X range
-		var z_ug0 := minf(sgn * (z_wall_s - gable_wall_t), sgn * (z_wall_s - 0.01))
-		var z_ug1 := maxf(sgn * (z_wall_s - gable_wall_t), sgn * (z_wall_s - 0.01))
-		if z_ug1 > z_ug0 + 0.02:
-			b.boxp("gach_hanh_lang_kem", Vector3((x_sw_back + x_part) * 0.5, y0 - f1_tile_t * 0.5, (z_ug0 + z_ug1) * 0.5),
-				Vector3(x_part - x_sw_back, f1_tile_t, z_ug1 - z_ug0), Color(0.92, 0.91, 0.90), Color.WHITE)
+	# Slim aged-mortar bench ledge ("vua_xi_mang_cu") on the two long non-step bay runs (bi = 0 and bi = 2..5)
+	for seg_l: Array in [[z_wall_n + 0.04, z_cols[1] - 0.21], [z_cols[2] + 0.21, z_cols[n_bays - 1] - 1.15]]:
+		var zl_a: float = seg_l[0]
+		var zl_b: float = seg_l[1]
+		if zl_b > zl_a + 0.10:
+			b.box("vua_xi_mang_cu", Transform3D(Basis(), Vector3(x_col_e - 0.045, (0.395 + 0.435) * 0.5, (zl_a + zl_b) * 0.5)),
+				Vector3(0.14, 0.040, zl_b - zl_a), Color(0.92, 0.92, 0.92), Color.WHITE, true)
 
-	# Floor-1 2-tone terrazzo mats inside North & South stairwell ground floors (behind stairwell gate, Góc 17 Action 1!)
-	_add_two_tone_lobby_mat(b, x_sw_back + 0.01, x_part, z_wall_n + gable_wall_t, z_stair_n, y0 - f1_tile_t, y0, 0.15)
-	_add_two_tone_lobby_mat(b, x_sw_back + 0.01, x_part, z_stair_s, z_wall_s - gable_wall_t, y0 - f1_tile_t, y0, 0.15)
-
+	# Floor-1 classroom interior warm cream granito tiles ("gach_hanh_lang_kem", y = 0.41 .. 0.45)
+	var tile_y := y0 - f1_tile_t * 0.5
+	var c_tile_lo := Color(0.92, 0.91, 0.90)
+	# (a) bi = 0 full North classroom
+	b.boxp("gach_hanh_lang_kem", Vector3((x_wall_w + 0.02 + x_part) * 0.5, tile_y, (z_wall_n + 0.02 + z_nsw_lo) * 0.5),
+		Vector3(x_part - (x_wall_w + 0.02), f1_tile_t, z_nsw_lo - (z_wall_n + 0.02)), c_tile_lo, Color.WHITE)
+	# (b) 4 central classrooms, centred exactly on (z_nsw_hi + z_ssw_lo) * 0.5
+	b.boxp("gach_hanh_lang_kem", Vector3((x_alcove_back + x_part) * 0.5, tile_y, (z_nsw_hi + z_ssw_lo) * 0.5),
+		Vector3(x_part - x_alcove_back, f1_tile_t, z_ssw_lo - z_nsw_hi), c_tile_lo, Color.WHITE)
+	# (c) West strips behind the bi = 1 and bi = 6 stairwells (x_alcove_back .. x_sw_back)
+	if x_sw_back > x_alcove_back + 0.05:
+		b.boxp("gach_hanh_lang_kem", Vector3((x_alcove_back + x_sw_back) * 0.5, tile_y, (z_nsw_lo + z_nsw_hi) * 0.5),
+			Vector3(x_sw_back - x_alcove_back, f1_tile_t, z_nsw_hi - z_nsw_lo), c_tile_lo, Color.WHITE)
+		b.boxp("gach_hanh_lang_kem", Vector3((x_alcove_back + x_sw_back) * 0.5, tile_y, (z_ssw_lo + z_wall_s - 0.02) * 0.5),
+			Vector3(x_sw_back - x_alcove_back, f1_tile_t, (z_wall_s - 0.02) - z_ssw_lo), c_tile_lo, Color.WHITE)
+	# (d) South under-gable strip (z_ssw_hi .. z_wall_s - 0.01)
+	b.boxp("gach_hanh_lang_kem", Vector3((x_sw_back + x_part) * 0.5, tile_y, (z_ssw_hi + z_wall_s - 0.01) * 0.5),
+		Vector3(x_part - x_sw_back, f1_tile_t, (z_wall_s - 0.01) - z_ssw_hi), c_tile_lo, Color.WHITE)
+	# (e) West alcove flanks
 	if west_n_len > 0.1:
-		b.boxp("gach_hanh_lang_kem", Vector3((x_wall_w + 0.02 + x_alcove_back) * 0.5, y0 - f1_tile_t * 0.5, (z_wall_n + 0.02 + z_wgate_a) * 0.5),
-			Vector3(x_alcove_back - (x_wall_w + 0.02), f1_tile_t, west_n_len - 0.02), Color(0.92, 0.91, 0.90), Color.WHITE)
+		b.boxp("gach_hanh_lang_kem", Vector3((x_wall_w + 0.02 + x_alcove_back) * 0.5, tile_y, (z_wall_n + 0.02 + z_wgate_a) * 0.5),
+			Vector3(x_alcove_back - (x_wall_w + 0.02), f1_tile_t, west_n_len - 0.02), c_tile_lo, Color.WHITE)
 	if west_s_len > 0.1:
-		b.boxp("gach_hanh_lang_kem", Vector3((x_wall_w + 0.02 + x_alcove_back) * 0.5, y0 - f1_tile_t * 0.5, (z_wgate_b + z_wall_s - 0.02) * 0.5),
-			Vector3(x_alcove_back - (x_wall_w + 0.02), f1_tile_t, west_s_len - 0.02), Color(0.92, 0.91, 0.90), Color.WHITE)
+		b.boxp("gach_hanh_lang_kem", Vector3((x_wall_w + 0.02 + x_alcove_back) * 0.5, tile_y, (z_wgate_b + z_wall_s - 0.02) * 0.5),
+			Vector3(x_alcove_back - (x_wall_w + 0.02), f1_tile_t, west_s_len - 0.02), c_tile_lo, Color.WHITE)
 
-	# (b) East corridor Floor-1 cool light-grey 50cm square tiles + 0.22m terracotta-red outer border strip (middle 5 classroom bays, X-disjoint, bottom = true overhanging bullnose)
-	var x_f1_border_0 := x_col_cx - 0.22 # +4.12
-	var x_f1_border_1 := x_col_cx # +4.34
-	var x_f1_slab_e := x_col_e + 0.02 # +4.54
-	b.box("gach_hanh_lang_t1_xam", Transform3D(Basis(), Vector3((x_part + x_f1_border_0) * 0.5, y0 - f1_tile_t * 0.5, 0.0)),
-		Vector3(x_f1_border_0 - x_part, f1_tile_t, mid_z_len), Color(0.94, 0.94, 0.94), Color.WHITE, true)
-	b.box("gach_vien_do_t1", Transform3D(Basis(), Vector3((x_f1_border_0 + x_f1_border_1) * 0.5, y0 - f1_tile_t * 0.5, 0.0)),
-		Vector3(x_f1_border_1 - x_f1_border_0, f1_tile_t, mid_z_len), Color(0.92, 0.92, 0.92), Color.WHITE, true)
-	b.box("gach_hanh_lang_t1_xam", Transform3D(Basis(), Vector3((x_f1_border_1 + x_f1_slab_e) * 0.5, y0 - f1_tile_t * 0.5, 0.0)),
-		Vector3(x_f1_slab_e - x_f1_border_1, f1_tile_t, mid_z_len), Color(0.93, 0.93, 0.93), Color.WHITE, true)
+	# East F1 corridor & porches (y = 0.41 .. 0.45, 0% overlap), warm grey-cream 48cm tiles with slim 0.075m terracotta-red border strip
+	var z_f1_a: float = z_wall_n + 0.02
+	var z_f1_b: float = z_wall_s - 0.02
+	var x_strip_a: float = x_part
+	var x_strip_b: float = x_col_cx - col_size * 0.5 - 0.075
+	var x_strip_c: float = x_col_cx - col_size * 0.5
+	var x_strip_d: float = x_col_e - 0.26
+	var x_strip_e: float = x_col_e + 0.02
+	var c_f1_lo := Color(0.93, 0.93, 0.93)
+	# (1) Continuous inner corridor field
+	b.box("gach_hanh_lang_t1_xam", Transform3D(Basis(), Vector3((x_strip_a + x_strip_b) * 0.5, tile_y, (z_f1_a + z_f1_b) * 0.5)),
+		Vector3(x_strip_b - x_strip_a, f1_tile_t, z_f1_b - z_f1_a), c_f1_lo, Color.WHITE, true)
+	# (2) Slim 0.075m outer border: terracotta red on bi = 0 and bi = 2..5, plain grey across the bi = 1 / bi = 6 stairwell mouths
+	for seg_r: Array in [[z_f1_a, z_cols[1] - col_size * 0.5], [z_cols[2] + col_size * 0.5, z_cols[n_bays - 1] - col_size * 0.5]]:
+		var zr_a: float = seg_r[0]
+		var zr_b: float = seg_r[1]
+		if zr_b > zr_a + 0.05:
+			b.box("gach_vien_do_t1", Transform3D(Basis(), Vector3((x_strip_b + x_strip_c) * 0.5, tile_y, (zr_a + zr_b) * 0.5)),
+				Vector3(x_strip_c - x_strip_b, f1_tile_t, zr_b - zr_a), Color(0.92, 0.92, 0.92), Color.WHITE, true)
+	for seg_m: Array in [[z_cols[1] - col_size * 0.5, z_cols[2] + col_size * 0.5], [z_cols[n_bays - 1] - col_size * 0.5, z_f1_b]]:
+		var zm_a: float = seg_m[0]
+		var zm_b: float = seg_m[1]
+		if zm_b > zm_a + 0.05:
+			b.box("gach_hanh_lang_t1_xam", Transform3D(Basis(), Vector3((x_strip_b + x_strip_c) * 0.5, tile_y, (zm_a + zm_b) * 0.5)),
+				Vector3(x_strip_c - x_strip_b, f1_tile_t, zm_b - zm_a), c_f1_lo, Color.WHITE, true)
+	# (3) Continuous outer porch field up to the bullnose edge trim
+	b.box("gach_hanh_lang_t1_xam", Transform3D(Basis(), Vector3((x_strip_c + x_strip_d) * 0.5, tile_y, (z_f1_a + z_f1_b) * 0.5)),
+		Vector3(x_strip_d - x_strip_c, f1_tile_t, z_f1_b - z_f1_a), c_f1_lo, Color.WHITE, true)
+	# (4) Bullnose edge band with 2 genuine step notches cut out
+	for seg_n: Array in [
+		[z_f1_a, z_cols[1] + 0.21],
+		[z_cols[2] - 0.21, z_cols[n_bays - 1] + 0.21],
+		[z_cols[n_bays] - 0.19, z_f1_b]
+	]:
+		var zn_a: float = seg_n[0]
+		var zn_b: float = seg_n[1]
+		if zn_b > zn_a + 0.05:
+			b.box("gach_hanh_lang_t1_xam", Transform3D(Basis(), Vector3((x_strip_d + x_strip_e) * 0.5, tile_y, (zn_a + zn_b) * 0.5)),
+				Vector3(x_strip_e - x_strip_d, f1_tile_t, zn_b - zn_a), c_f1_lo, Color.WHITE, true)
 
-	# (c) North & South stairwell outer porch Floor-1 two-tone terrazzo mats (zero overlap!)
-	_add_two_tone_lobby_mat(b, x_part, x_col_e + 0.02, z_wall_n + 0.01, z_stair_n, y0 - f1_tile_t, y0, 0.16)
-	_add_two_tone_lobby_mat(b, x_part, x_col_e + 0.02, z_stair_s, z_wall_s - 0.01, y0 - f1_tile_t, y0, 0.16)
-
-	# Continuous East concrete apron reaching flush to East drain strip (eliminates 0.32m dirt gap, Góc 16 Action 3!)
+	# Continuous East concrete apron reaching flush to the East drain strip
 	b.boxp("xi_mang_xam", Vector3(((x_col_e - 0.02) + (x_col_e + 0.50)) * 0.5, 0.013, 0.0),
 		Vector3(0.52, 0.026, total_length), c_ao_mid, c_hi)
 	_build_east_drain_strip(b, x_col_e + 0.50, -hl + 0.05, hl - 0.05)
 
-	# Central East entrance 3-step two-tone terrazzo run widened cleanly to column faces + slim golden side cheek curbs
-	var za_step_mid := za_col_mid + 0.02
-	var zb_step_mid := zb_col_mid - 0.02
-	_add_two_tone_step_run_x(b, x_col_e, 0.48, za_step_mid, zb_step_mid, 0.026, y0, "da_bac_do_hong")
-	for z_cheek: float in [za_col_mid + 0.01, zb_col_mid - 0.01]:
-		b.box("da_mai_vang", Transform3D(Basis(), Vector3(x_col_e + 0.245, 0.186, z_cheek)),
-			Vector3(0.49, 0.32, 0.02), Color(0.86, 0.83, 0.78), Color.WHITE, true)
-
-	# Gable-foot hollow brick planters, corner column planters, z_stair rainwater catch boxes & 2-way porch steps (Góc 14 & Góc 17)
+	# Gable-foot hollow brick planters, column pedestals & 2-way porch steps (Góc 14 & Góc 17)
 	_build_gable_planters_and_porch_steps(
 		b,
 		x_wall_w,
@@ -278,8 +333,7 @@ func _build(root: Node3D) -> void:
 		x_col_e,
 		col_size,
 		z_wall_s,
-		z_col_s,
-		z_stair_s,
+		z_cols,
 		y0
 	)
 
@@ -290,138 +344,143 @@ func _build(root: Node3D) -> void:
 	# -------------------------------------------------------------------------
 	# 2. CLASSROOM BLOCK CORE (WITH WEST GATE ALCOVE), STAIRWELL SHAFTS & SLABS
 	# -------------------------------------------------------------------------
-	var room_w := x_part - x_wall_w # 6.80 u
+	var room_w := x_part - x_wall_w
 	var room_cx := (x_wall_w + x_part) * 0.5
-	var total_wall_h := float(floors) * floor_height # 10.20 u
 	var c_wall_lo := Color(0.85, 0.85, 0.84)
 
-	# Floor 1 central classroom core split cleanly around West central folding-gate alcove
+	# (a) bi = 0 full North room block [x_wall_w .. x_part] x [y0 .. y_top] x [z_wall_n .. z_nsw_lo]
+	b.boxp("tuong_kem", Vector3(room_cx, y0 + total_wall_h * 0.5, (z_wall_n + z_nsw_lo) * 0.5),
+		Vector3(room_w, total_wall_h, z_nsw_lo - z_wall_n), c_wall_lo, c_hi)
+
+	# (b) bi = 1 West backing block [x_wall_w .. x_sw_back] x [z_nsw_lo .. z_nsw_hi]
+	if x_sw_back > x_wall_w + 0.05:
+		b.boxp("tuong_kem", Vector3((x_wall_w + x_sw_back) * 0.5, y0 + total_wall_h * 0.5, (z_nsw_lo + z_nsw_hi) * 0.5),
+			Vector3(x_sw_back - x_wall_w, total_wall_h, z_nsw_hi - z_nsw_lo), c_wall_lo, c_hi)
+
+	# (c) bi = 2..5 central core [z_nsw_hi .. z_ssw_lo] — Floor 1 split around the West folding-gate alcove
 	var y_f1_top := y0 + floor_height
 	var y_wgate_top := y0 + 2.18 # 2.63
-	b.boxp("tuong_kem", Vector3((x_alcove_back + x_part) * 0.5, y0 + floor_height * 0.5, 0.0),
-		Vector3(x_part - x_alcove_back, floor_height, mid_z_len), c_wall_lo, c_hi)
-	var alc_n_len := z_wgate_a - z_stair_n
+	b.boxp("tuong_kem", Vector3((x_alcove_back + x_part) * 0.5, y0 + floor_height * 0.5, (z_nsw_hi + z_ssw_lo) * 0.5),
+		Vector3(x_part - x_alcove_back, floor_height, z_ssw_lo - z_nsw_hi), c_wall_lo, c_hi)
+	var alc_n_len := z_wgate_a - z_nsw_hi
 	if alc_n_len > 0.05:
-		b.boxp("tuong_kem", Vector3((x_wall_w + x_alcove_back) * 0.5, y0 + floor_height * 0.5, (z_stair_n + z_wgate_a) * 0.5),
+		b.boxp("tuong_kem", Vector3((x_wall_w + x_alcove_back) * 0.5, y0 + floor_height * 0.5, (z_nsw_hi + z_wgate_a) * 0.5),
 			Vector3(x_alcove_back - x_wall_w, floor_height, alc_n_len), c_wall_lo, c_hi)
-	var alc_s_len := z_stair_s - z_wgate_b
+	var alc_s_len := z_ssw_lo - z_wgate_b
 	if alc_s_len > 0.05:
-		b.boxp("tuong_kem", Vector3((x_wall_w + x_alcove_back) * 0.5, y0 + floor_height * 0.5, (z_wgate_b + z_stair_s) * 0.5),
+		b.boxp("tuong_kem", Vector3((x_wall_w + x_alcove_back) * 0.5, y0 + floor_height * 0.5, (z_wgate_b + z_ssw_lo) * 0.5),
 			Vector3(x_alcove_back - x_wall_w, floor_height, alc_s_len), c_wall_lo, c_hi)
 	b.box("tuong_kem", Transform3D(Basis(), Vector3((x_wall_w + x_alcove_back) * 0.5, (y_wgate_top + y_f1_top) * 0.5, z_wgate_center)),
 		Vector3(x_alcove_back - x_wall_w, y_f1_top - y_wgate_top, z_wgate_b - z_wgate_a), c_wall_lo, c_hi, true)
 
-	# Lower alcove cheek plaster liners sealing y = 0.118 .. 0.46 at both jamb bases (Góc 15 Action 2!)
+	# Lower alcove cheek plaster liners sealing the jamb bases (Góc 15 Action 2!)
 	for z_chk_w: float in [z_wgate_a - 0.015, z_wgate_b + 0.015]:
-		b.boxp("tuong_kem", Vector3((x_wall_w + (-4.32)) * 0.5, (0.118 + 0.46) * 0.5, z_chk_w),
-			Vector3((-4.32) - x_wall_w, 0.46 - 0.118, 0.03), c_wall_lo, c_hi)
+		b.boxp("tuong_kem", Vector3((x_wall_w + (x_wall_w + 0.28)) * 0.5, (0.118 + 0.46) * 0.5, z_chk_w),
+			Vector3(0.28, 0.46 - 0.118, 0.03), c_wall_lo, c_hi)
 
 	# Floors 2 & 3 uninterrupted central classroom core
 	if floors > 1:
 		var upper_h := float(floors - 1) * floor_height
-		b.boxp("tuong_kem", Vector3(room_cx, y_f1_top + upper_h * 0.5, 0.0),
-			Vector3(room_w, upper_h, mid_z_len), c_wall_lo, c_hi)
+		b.boxp("tuong_kem", Vector3(room_cx, y_f1_top + upper_h * 0.5, (z_nsw_hi + z_ssw_lo) * 0.5),
+			Vector3(room_w, upper_h, z_ssw_lo - z_nsw_hi), c_wall_lo, c_hi)
 
-	# West central gate recessed dark lobby backdrop, dark interior floor, smooth red-orange cement sill & 24-cell gate (Góc 15 Action 2!)
-	b.box("hoc_toi_sanh", Transform3D(Basis(), Vector3((-4.26 + x_alcove_back) * 0.5, (0.24 + y_wgate_top - 0.01) * 0.5, z_wgate_center)),
-		Vector3(x_alcove_back - (-4.26), (y_wgate_top - 0.01) - 0.24, (z_wgate_b - z_wgate_a) - 0.02), Color(0.95, 0.95, 1.0), Color.WHITE, true)
-	b.boxp("bo_via_da", Vector3((-4.32 + (-4.26)) * 0.5, (0.24 + y0) * 0.5, z_wgate_center),
-		Vector3((-4.26) - (-4.32), y0 - 0.24, (z_wgate_b - z_wgate_a) - 0.02), Color(0.26, 0.26, 0.29), Color(0.36, 0.36, 0.40))
-	b.boxp("them_cua_do_cam", Vector3(((x_wall_w - 0.12) + (-4.32)) * 0.5, (0.118 + y_wgate_sill) * 0.5, z_wgate_center),
-		Vector3((-4.32) - (x_wall_w - 0.12), y_wgate_sill - 0.118, z_wgate_b - z_wgate_a), Color(0.82, 0.76, 0.72), Color.WHITE)
-	b.box("them_cua_do_cam", Transform3D(Basis(), Vector3(((x_wall_w - 0.132) + (-4.38)) * 0.5, y_wgate_sill - 0.014, z_wgate_center)),
-		Vector3((-4.38) - (x_wall_w - 0.132), 0.028, z_wgate_b - z_wgate_a), Color(0.88, 0.82, 0.78), Color.WHITE, true)
+	# West central gate recessed dark lobby backdrop, dark sill block, warm red-orange cement threshold & 24-cell gate (Góc 15 Action 2!)
+	var x_alcove_face := x_wall_w + 0.34 # -4.26
+	b.box("hoc_toi_sanh", Transform3D(Basis(), Vector3((x_alcove_face + x_alcove_back) * 0.5, (0.24 + y_wgate_top - 0.01) * 0.5, z_wgate_center)),
+		Vector3(x_alcove_back - x_alcove_face, (y_wgate_top - 0.01) - 0.24, (z_wgate_b - z_wgate_a) - 0.02), Color(0.95, 0.95, 1.0), Color.WHITE, true)
+	b.boxp("bo_via_da", Vector3((x_wall_w + 0.28 + x_alcove_face) * 0.5, (0.24 + y0) * 0.5, z_wgate_center),
+		Vector3(x_alcove_face - (x_wall_w + 0.28), y0 - 0.24, (z_wgate_b - z_wgate_a) - 0.02), Color(0.26, 0.26, 0.29), Color(0.36, 0.36, 0.40))
+	b.boxp("them_cua_do_cam", Vector3(((x_wall_w - 0.12) + (x_wall_w + 0.28)) * 0.5, (0.118 + y_wgate_sill) * 0.5, z_wgate_center),
+		Vector3(0.40, y_wgate_sill - 0.118, z_wgate_b - z_wgate_a), Color(0.82, 0.76, 0.72), Color.WHITE)
+	b.box("them_cua_do_cam", Transform3D(Basis(), Vector3(((x_wall_w - 0.132) + (x_wall_w + 0.22)) * 0.5, y_wgate_sill - 0.014, z_wgate_center)),
+		Vector3(0.352, 0.028, z_wgate_b - z_wgate_a), Color(0.88, 0.82, 0.78), Color.WHITE, true)
 	_add_west_central_gate(b, x_wall_w + 0.18, y_wgate_sill, y_wgate_top, z_wgate_a, z_wgate_b)
 
-	# North & South end blocks with deepened 3.05m stairwell shaft & 0.72m East pilaster boundary (brick_x1 = x_part - 0.68 = +1.52)
-	var end_west_w := room_w - stair_well_depth # 3.75 u
-	var end_west_cx := x_wall_w + end_west_w * 0.5
-	var end_bay_len := z_wall_s - z_stair_s
-	var brick_x1 := x_part - 0.68 # +1.52
-	for sgn: float in [-1.0, 1.0]:
-		var z_bay_c: float = sgn * (z_stair_s + z_wall_s) * 0.5
-		b.boxp("tuong_kem", Vector3(end_west_cx, y0 + total_wall_h * 0.5, z_bay_c),
-			Vector3(end_west_w, total_wall_h, end_bay_len), c_wall_lo, c_hi)
-		var z_gw: float = sgn * (z_wall_s - gable_wall_t * 0.5)
-		b.boxp("tuong_kem", Vector3((x_wall_w + brick_x1) * 0.5, y0 + total_wall_h * 0.5, z_gw),
-			Vector3(brick_x1 - x_wall_w, total_wall_h, gable_wall_t), c_wall_lo, c_hi)
-		# Inner stairwell mouth jamb pilaster at +-z_stair_s + skirting base around gate jambs (Góc 14 & Góc 17!)
-		b.boxp("tuong_kem_sang", Vector3((x_part + x_gable_pil_e) * 0.5, y0 + total_wall_h * 0.5, sgn * z_stair_s),
-			Vector3(x_gable_pil_e - x_part, total_wall_h, col_size), Color(0.90, 0.89, 0.88), c_hi)
-		b.boxp("gach_len_tuong", Vector3(x_gable_pil_e + 0.012, y0 + 0.07, sgn * z_stair_s),
-			Vector3(0.024, 0.14, col_size - 0.02), Color(0.88, 0.86, 0.84), Color.WHITE)
-		b.boxp("gach_len_tuong", Vector3(x_gable_pil_e + 0.012, y0 + 0.07, sgn * (z_col_s + 0.02)),
-			Vector3(0.024, 0.14, col_size), Color(0.88, 0.86, 0.84), Color.WHITE)
+	# (d) bi = 6 West backing block + South gable wall
+	if x_sw_back > x_wall_w + 0.05:
+		b.boxp("tuong_kem", Vector3((x_wall_w + x_sw_back) * 0.5, y0 + total_wall_h * 0.5, (z_ssw_lo + z_wall_s) * 0.5),
+			Vector3(x_sw_back - x_wall_w, total_wall_h, z_wall_s - z_ssw_lo), c_wall_lo, c_hi)
+	if brick_x1 > x_sw_back + 0.05:
+		b.boxp("tuong_kem", Vector3((x_sw_back + brick_x1) * 0.5, y0 + total_wall_h * 0.5, (z_ssw_hi + z_wall_s) * 0.5),
+			Vector3(brick_x1 - x_sw_back, total_wall_h, z_wall_s - z_ssw_hi), c_wall_lo, c_hi)
 
-	# Floor slabs, bright white underside ceilings ("cot_trang", bottom = true), non-overlapping floor tiles & deep coffer AO beams (Góc 16 Action 4)
+	# Stairwell mouth jamb pilasters [x_part .. x_gable_pil_e] + "gach_len_tuong" base skirtings at the 4 column lines (Góc 14 & Góc 17!)
+	for idx_p: int in [1, 2, n_bays - 1, n_bays]:
+		var z_j: float = z_cols[idx_p]
+		b.boxp("tuong_kem_sang", Vector3((x_part + x_gable_pil_e) * 0.5, y0 + total_wall_h * 0.5, z_j),
+			Vector3(x_gable_pil_e - x_part, total_wall_h, col_size), Color(0.90, 0.89, 0.88), c_hi)
+		b.boxp("gach_len_tuong", Vector3(x_gable_pil_e + 0.012, y0 + 0.07, z_j),
+			Vector3(0.024, 0.14, col_size - 0.02), Color(0.88, 0.86, 0.84), Color.WHITE)
+
+	# Floor slabs, bright white underside ceilings, non-overlapping corridor tiles & deep coffer AO beams (Góc 16 Action 4)
 	var slab_t := 0.16
 	var tile_t := 0.03
 	var c_ceil_lo := Color(0.92, 0.91, 0.89)
 	var c_ceil_hi := Color(0.99, 0.98, 0.96)
 	var c_beam_lo := Color(0.76, 0.79, 0.85)
 	var c_beam_hi := Color(0.99, 0.99, 0.98)
-	var east_beam_w := col_size - 0.04 # 0.32 -> x in [+4.18 .. +4.50]
-	var deck_x1 := x_col_e - 0.02 # +4.50
-	var soffit_x1 := x_col_cx - east_beam_w * 0.5 # +4.18
+	var east_beam_w := col_size - 0.04
+	var deck_x1 := x_col_e - 0.02
+	var soffit_x1 := x_col_cx - east_beam_w * 0.5
 
-	for f in range(1, floors + 1):
+	for f: int in range(1, floors + 1):
 		var yf := y0 + float(f) * floor_height
 		if f < floors:
 			b.box("cot_trang", Transform3D(Basis(), Vector3((x_part - 0.08 + soffit_x1) * 0.5, yf - tile_t - slab_t * 0.5, 0.0)),
 				Vector3(soffit_x1 - (x_part - 0.08), slab_t, body_l - 0.04), c_ceil_lo, c_ceil_hi, true)
-			# Tile ends at x_col_cx (+4.34) with white outer slab edge trim [x_col_cx .. deck_x1] -> 0% coplanarity at x = +4.50!
-			b.boxp("gach_hanh_lang_kem", Vector3((x_part + x_col_cx) * 0.5, yf - tile_t * 0.5, 0.0),
-				Vector3(x_col_cx - x_part, tile_t, mid_z_len), Color(0.92, 0.91, 0.90), Color.WHITE)
+			# F2/F3 corridor warm cream granito tiles across the full glazed corridor span
+			b.boxp("gach_hanh_lang_kem", Vector3((x_part + x_col_cx) * 0.5, yf - tile_t * 0.5, (z_wall_n + 0.03 + z_wall_s - 0.03) * 0.5),
+				Vector3(x_col_cx - x_part, tile_t, (z_wall_s - 0.03) - (z_wall_n + 0.03)), c_tile_lo, Color.WHITE)
 			b.boxp("cot_trang", Vector3((x_col_cx + deck_x1) * 0.5, yf - tile_t * 0.5, 0.0),
-				Vector3(deck_x1 - x_col_cx, tile_t, mid_z_len), c_ao_mid, c_hi)
-			_add_two_tone_lobby_mat(b, x_part, x_col_cx, z_wall_n + 0.03, z_stair_n, yf - tile_t, yf, 0.15)
-			_add_two_tone_lobby_mat(b, x_part, x_col_cx, z_stair_s, z_wall_s - 0.03, yf - tile_t, yf, 0.15)
-			for sgn_e: float in [-1.0, 1.0]:
-				var ze0 := minf(sgn_e * z_stair_s, sgn_e * (z_wall_s - 0.03))
-				var ze1 := maxf(sgn_e * z_stair_s, sgn_e * (z_wall_s - 0.03))
-				b.boxp("cot_trang", Vector3((x_col_cx + deck_x1) * 0.5, yf - tile_t * 0.5, (ze0 + ze1) * 0.5),
-					Vector3(deck_x1 - x_col_cx, tile_t, ze1 - ze0), c_ao_mid, c_hi)
+				Vector3(deck_x1 - x_col_cx, tile_t, body_l - 0.06), c_ao_mid, c_hi)
 		else:
 			b.box("cot_trang", Transform3D(Basis(), Vector3((x_wall_w + soffit_x1) * 0.5, yf - 0.095, 0.0)),
 				Vector3(soffit_x1 - x_wall_w, 0.19, body_l), c_ceil_lo, c_ceil_hi, true)
 
-		# Longitudinal East colonnade beam (spans yf - 0.43 .. yf - 0.03 -> 0 overlap with tile_t layer!)
+		# Longitudinal East colonnade beam (spans yf - 0.43 .. yf - 0.03 -> 0 overlap with the tile_t layer!)
 		b.box("cot_trang", Transform3D(Basis(), Vector3(x_col_cx, yf - tile_t - 0.20, 0.0)),
 			Vector3(east_beam_w, 0.40, body_l - 0.04), c_beam_lo, c_beam_hi, true)
 
-		# Segmented wall-side longitudinal coffer beams along classroom bays (deepens ceiling coffer AO, Góc 16 Action 4!)
-		for bi_w in range(1, n_bays - 1):
-			var zw_a: float = z_cols[bi_w] + 0.15
-			var zw_b: float = z_cols[bi_w + 1] - 0.15
+		# Wall-side longitudinal coffer beams on classroom bays only (bi in [0, 2, 3, 4, 5])
+		for bi_c: int in [0, 2, 3, 4, 5]:
+			if bi_c + 1 >= z_cols.size():
+				continue
+			var zw_a: float = z_cols[bi_c] + 0.15
+			var zw_b: float = z_cols[bi_c + 1] - 0.15
 			if zw_b > zw_a + 0.1:
 				b.box("cot_trang", Transform3D(Basis(), Vector3(x_part + 0.05, yf - 0.31, (zw_a + zw_b) * 0.5)),
 					Vector3(0.10, 0.24, zw_b - zw_a), c_beam_lo, c_beam_hi, true)
 
-		# West horizontal floor band in soft cream 'tuong_kem_sang' (blends naturally on West facade, Góc 15 Action 5!)
+		# West horizontal floor band in soft cream 'tuong_kem_sang' (blends naturally on the West facade, Góc 15 Action 5!)
 		b.boxp("tuong_kem_sang", Vector3(x_wall_w - 0.020, yf - 0.095, 0.0),
 			Vector3(0.04, 0.22, body_l + 0.02), Color(0.88, 0.87, 0.85), c_hi)
 
-		# Stairwell partition beam along x = x_part across North & South stairwell mouths (bottom at yf - 0.43 = 3.42)
-		for sgn: float in [-1.0, 1.0]:
-			var z_st_a := minf(sgn * z_stair_s, sgn * z_col_s) + col_size * 0.5
-			var z_st_b := maxf(sgn * z_stair_s, sgn * z_col_s) - col_size * 0.5
+		# Stairwell partition beams along x = x_part across the bi = 1 and bi = 6 mouths (bottom at yf - 0.43)
+		for bi_p: int in [1, 6]:
+			if bi_p + 1 >= z_cols.size():
+				continue
+			var z_st_a: float = z_cols[bi_p] + col_size * 0.5
+			var z_st_b: float = z_cols[bi_p + 1] - col_size * 0.5
 			if z_st_b > z_st_a + 0.1:
 				b.box("cot_trang", Transform3D(Basis(), Vector3(x_part + 0.04, yf - 0.31, (z_st_a + z_st_b) * 0.5)),
 					Vector3(0.22, 0.24, z_st_b - z_st_a), c_beam_lo, c_beam_hi, true)
 
-		# Deep white transverse concrete beams clamped cleanly outside stairwell pilasters (Góc 16 Action 4!)
-		for idx_b in z_cols.size():
+		# Deep white transverse concrete beams clamped cleanly outside the stairwell pilasters (Góc 16 Action 4!)
+		for idx_b: int in z_cols.size():
 			var zc: float = z_cols[idx_b]
-			var xb_0 := (x_gable_pil_e + 0.005) if (idx_b <= 1 or idx_b >= z_cols.size() - 2) else (x_part + 0.07)
+			var xb_0 := (x_gable_pil_e + 0.005) if (idx_b == 1 or idx_b == 2 or idx_b >= z_cols.size() - 2) else (x_part + 0.07)
 			if soffit_x1 > xb_0 + 0.05:
 				b.box("cot_trang", Transform3D(Basis(), Vector3((xb_0 + soffit_x1) * 0.5, yf - 0.31, zc)),
 					Vector3(soffit_x1 - xb_0, 0.24, 0.30), c_beam_lo, c_beam_hi, true)
 
 	# 3D Globe ceiling lamps ('bantran_bong_den') with surface electrical conduit on all 3 floors (visible even on Floor 1, Góc 16 Action 4!)
-	for f in floors:
-		var y_soffit := y0 + float(f + 1) * floor_height - 0.19
-		var x_lamp := (x_part + x_col_cx) * 0.5
-		for bi in n_bays:
+	# F1 outdoor stairwell porch bays (bi = 1 and bi = n_bays - 1) stay clean ivory-grey: no daytime ceiling globes under p07/p08.
+	for f: int in floors:
+		var y_soffit: float = y0 + float(f + 1) * floor_height - 0.19
+		var x_lamp: float = (x_part + x_col_cx) * 0.5
+		for bi: int in n_bays:
+			if f == 0 and (bi == 1 or bi == n_bays - 1):
+				continue
 			var z_lamp: float = (z_cols[bi] + z_cols[bi + 1]) * 0.5
 			_add_corridor_ceiling_lamp(b, x_lamp, y_soffit, z_lamp, bi >= 1 and bi <= n_bays - 2)
 
@@ -432,38 +491,47 @@ func _build(root: Node3D) -> void:
 	var y_awn_std_top := y0 + floor_height + 0.07 # 3.92
 	var upper_pil_h := y_top - y_awn_std_top
 
-	for idx in z_cols.size():
+	for idx: int in z_cols.size():
 		var zc: float = z_cols[idx]
-		b.boxp("cot_trang", Vector3(x_col_cx, y0 + total_wall_h * 0.5, zc),
-			Vector3(col_size, total_wall_h, col_size), Color(0.88, 0.89, 0.93), c_hi)
-		# Subtle column base plinth collar at Floor 1 (Góc 17 Action 1)
-		b.box("cot_trang", Transform3D(Basis(), Vector3(x_col_cx, y0 + 0.06, zc)),
-			Vector3(col_size + 0.024, 0.12, col_size + 0.024), Color(0.82, 0.84, 0.89), c_hi, true)
-		if idx >= 2 and idx <= n_bays - 2:
-			b.boxp("cot_trang", Vector3(x_part + 0.035, y0 + total_wall_h * 0.5, zc),
-				Vector3(0.07, total_wall_h, 0.30), Color(0.89, 0.90, 0.93), c_hi)
-		# West upper-floor pilasters in slim 'tuong_kem_sang' with bottom = true (no bright white stubs above seno, Góc 15 Action 5!)
+		# Warm pale-cream colonnade columns (p07/p08/p09 family) — no cold white stubs
+		b.boxp("tuong_kem_sang", Vector3(x_col_cx, y0 + total_wall_h * 0.5, zc),
+			Vector3(col_size, total_wall_h, col_size), Color(0.93, 0.91, 0.86), c_hi)
+		# Subtle base plinth collar at Floor 1
+		b.box("tuong_kem_sang", Transform3D(Basis(), Vector3(x_col_cx, y0 + 0.06, zc)),
+			Vector3(col_size + 0.024, 0.12, col_size + 0.024), Color(0.88, 0.86, 0.81), c_hi, true)
+		# Wall pilasters only on the four structural lines that carry the corridor
+		if idx in [0, 3, 4, 5]:
+			b.boxp("tuong_kem_sang", Vector3(x_part + 0.035, y0 + total_wall_h * 0.5, zc),
+				Vector3(0.07, total_wall_h, 0.30), Color(0.92, 0.90, 0.85), c_hi)
+		# West upper-floor pilasters, bottom = true so no bright stub shows above the seno
 		if upper_pil_h > 0.2:
 			b.box("tuong_kem_sang", Transform3D(Basis(), Vector3(x_wall_w - 0.0225, y_awn_std_top + upper_pil_h * 0.5, zc)),
-				Vector3(0.045, upper_pil_h, 0.30), Color(0.88, 0.87, 0.85), c_hi, true)
+				Vector3(0.045, upper_pil_h, 0.30), Color(0.90, 0.89, 0.86), c_hi, true)
 
-	# Stairwell folding iron gates flush with 0.72m gable pilaster (x_gate = x_part + 0.04 = +2.24) & extending straight to y_f1_beam_bot (3.42)!
+	# Lowered F1 folding iron gates flush with the 0.72m gable pilaster, head at 3.04
 	var x_gate := x_gable_pil_e
-	var y_f1_beam_bot := y0 + floor_height - 0.43 # 3.42
-	var gate_bays := [
-		[z_col_n + col_size * 0.5, z_stair_n - col_size * 0.5],
-		[z_stair_s + col_size * 0.5, z_col_s - col_size * 0.5],
-	]
-	for g_pair: Array in gate_bays:
-		var g_za: float = g_pair[0]
-		var g_zb: float = g_pair[1]
+	var y_f1_beam_bot := 3.04
+	var y_spand_top := y_awn_bot + 0.40 # 3.68
+	var spand_x0 := x_part - 0.06
+	var spand_x1 := x_gable_pil_e + 0.01
+	for bi: int in [1, n_bays - 1]:
+		if bi + 1 >= z_cols.size():
+			continue
+		var g_za: float = z_cols[bi] + col_size * 0.5
+		var g_zb: float = z_cols[bi + 1] - col_size * 0.5
+		if g_zb - g_za <= 0.2:
+			continue
 		_add_folding_iron_gate(b, x_gate, y0, y_f1_beam_bot, g_za, g_zb, "sat_xep_dong_nau")
+		# Spandrel beam ONLY across this stairwell gate bay (never hides PHÒNG 101..104 signs)
+		b.box("tuong_kem_sang", Transform3D(Basis(), Vector3((spand_x0 + spand_x1) * 0.5, (y_f1_beam_bot + y_spand_top) * 0.5, (g_za + g_zb) * 0.5)),
+			Vector3(spand_x1 - spand_x0, y_spand_top - y_f1_beam_bot, g_zb - g_za),
+			Color(0.91, 0.89, 0.85), c_hi, true)
 
-	# Upper transom tie-bars under floor 2 & floor 3 beams
-	for f in range(1, floors):
+	# Upper transom tie-bars under the Floor-2 and Floor-3 beams
+	for f: int in range(1, floors):
 		var yf_ceil := y0 + float(f + 1) * floor_height
 		var y_transom := yf_ceil - 0.62
-		for bi in n_bays:
+		for bi: int in n_bays:
 			var za: float = z_cols[bi] + col_size * 0.5
 			var zb: float = z_cols[bi + 1] - col_size * 0.5
 			var span := zb - za
@@ -476,13 +544,15 @@ func _build(root: Node3D) -> void:
 				b.box("cot_trang", Transform3D(Basis(), Vector3(x_col_cx, (y_transom + (yf_ceil - 0.43)) * 0.5, zm + m_off)),
 					Vector3(0.12, (yf_ceil - 0.43) - y_transom, 0.10), c_ao_mid, c_hi, true)
 
-	# Floor-1 corridor benches: deep-AO 5 piers (6 shaded openings) + white lintel + recessed neck + widest 0.40u 'da_mai_vang' top (Góc 16 Action 5!)
-	for bi in range(1, n_bays - 1):
-		if bi == mid_open_bay:
+	# Floor-1 corridor benches: continuous across bi = 2..5 plus the North gable room bay bi = 0
+	for bi: int in [0, 2, 3, 4, 5]:
+		if bi + 1 >= z_cols.size():
 			continue
 		var za: float = z_cols[bi] + col_size * 0.5 + 0.012
 		var zb: float = z_cols[bi + 1] - col_size * 0.5 - 0.012
 		var span := zb - za
+		if span <= 0.3:
+			continue
 		var zm := (za + zb) * 0.5
 		b.boxp("cot_trang", Vector3(x_col_cx, y0 + 0.04, zm),
 			Vector3(0.26, 0.08, span), Color(0.76, 0.79, 0.84), Color(0.95, 0.96, 0.98))
@@ -490,60 +560,69 @@ func _build(root: Node3D) -> void:
 			b.boxp("cot_trang", Vector3(x_col_cx, y0 + 0.215, z_end),
 				Vector3(0.22, 0.27, 0.10), Color(0.68, 0.71, 0.78), Color(0.92, 0.93, 0.97))
 		var n_piers := 5
-		for pi in n_piers:
+		for pi: int in n_piers:
 			var zp := lerpf(za + 0.56, zb - 0.56, float(pi) / float(n_piers - 1))
 			b.boxp("cot_trang", Vector3(x_col_cx, y0 + 0.215, zp),
 				Vector3(0.22, 0.27, 0.17), Color(0.68, 0.71, 0.78), Color(0.92, 0.93, 0.97))
 		b.box("cot_trang", Transform3D(Basis(), Vector3(x_col_cx, y0 + 0.370, zm)),
 			Vector3(0.25, 0.040, span), Color(0.74, 0.77, 0.83), Color(0.95, 0.96, 0.98), true)
-		b.box("da_mai_xam_kem", Transform3D(Basis(), Vector3(x_col_cx, y0 + 0.399, zm)),
-			Vector3(0.32, 0.018, span), Color(0.86, 0.85, 0.84), Color.WHITE, true)
-		b.box("da_mai_xam_kem", Transform3D(Basis(), Vector3(x_col_cx, y0 + 0.437, zm)),
-			Vector3(0.40, 0.058, span), Color(0.90, 0.89, 0.88), Color.WHITE, true)
+		b.box("da_mai_vang", Transform3D(Basis(), Vector3(x_col_cx, y0 + 0.399, zm)),
+			Vector3(0.32, 0.018, span), Color(0.90, 0.88, 0.83), Color.WHITE, true)
+		b.box("da_mai_vang", Transform3D(Basis(), Vector3(x_col_cx, y0 + 0.437, zm)),
+			Vector3(0.40, 0.058, span), Color(0.90, 0.88, 0.83), Color.WHITE, true)
 
-	# Floors 2 & 3 cylindrical 'inox_bong' railings on capped white concrete parapets (Góc 14 & Góc 16 Action 5)
-	for f in range(1, floors):
+	# Floors 2 & 3 cylindrical inox railings on capped white concrete parapets
+	for f: int in range(1, floors):
 		var yf := y0 + float(f) * floor_height
-		for bi in n_bays:
+		for bi: int in n_bays:
 			var za: float = z_cols[bi] + col_size * 0.5 + 0.012
 			var zb: float = z_cols[bi + 1] - col_size * 0.5 - 0.012
+			if zb - za <= 0.2:
+				continue
 			_add_corridor_railing_z(b, x_col_cx, yf, za, zb)
-		for sgn: float in [-1.0, 1.0]:
-			var z_rail: float = sgn * z_col_s
-			_add_corridor_railing_x(b, z_rail, yf, x_gable_pil_e, x_col_cx - col_size * 0.5 - 0.012)
+		_add_corridor_railing_x(b, z_col_n, yf, x_gable_pil_e, x_col_cx - col_size * 0.5 - 0.012)
+		_add_corridor_railing_x(b, z_col_s, yf, x_gable_pil_e, x_col_cx - col_size * 0.5 - 0.012)
 
-	# 10-step two-tone terrazzo U-switchback stairwells with sloped skirtings, starting newel posts & twin inox handrails (Góc 17)
-	for sgn: float in [-1.0, 1.0]:
-		var z_inner: float = sgn * (z_stair_s + col_size * 0.5)
-		var z_outer: float = sgn * (z_wall_s - gable_wall_t)
-		var z_lo := minf(z_inner, z_outer) + 0.02
-		var z_hi := maxf(z_inner, z_outer) - 0.02
-		_build_stairwell(b, x_part - stair_well_depth + 0.05, x_part - 0.02, z_lo, z_hi, y0, floors, floor_height)
+	# Two-tone terrazzo U-switchback stairwells, North and South
+	_build_stairwell(b, x_sw_back, x_part, z_nsw_lo, z_nsw_hi, y0, floors, floor_height, true)
+	_build_stairwell(b, x_sw_back, x_part, z_ssw_lo, z_ssw_hi, y0, floors, floor_height, false)
 
 	# -------------------------------------------------------------------------
 	# 4. EAST CLASSROOM DOORS ('PHÒNG 101..305' 3D SIGNS), TWIN BARRED WINDOWS & SKIRTING
 	# -------------------------------------------------------------------------
-	for f in floors:
+	for f: int in floors:
 		var yf := y0 + float(f) * floor_height
-		for bi in range(1, n_bays - 1):
+		_add_north_gable_room_openings(b, x_part, yf, z_cols[0] + col_size * 0.5, z_cols[1] - col_size * 0.5, f + 1)
+		for bi: int in [2, 3, 4, 5]:
+			if bi + 1 >= z_cols.size():
+				continue
 			var z_pil_a: float = z_cols[bi] + col_size * 0.5
 			var z_pil_b: float = z_cols[bi + 1] - col_size * 0.5
 			var za := z_pil_a + 0.14
 			var zb := z_pil_b - 0.14
-			var span := zb - za
-			if span < 1.8:
+			if zb - za < 1.8:
 				continue
 			var door_w := 1.16
 			var ft_d := 0.075
-			var z_door := za + door_w * 0.5 + 0.08
-			_add_east_door(b, x_part, yf, z_door, door_w, 1.96, f + 1, bi)
+			var z_door: float
+			var win_zone_a: float
+			var win_zone_b: float
+			if bi == 5:
+				# South-end door hard against z_cols[6], windows to the North
+				z_door = zb - door_w * 0.5 - 0.08
+				win_zone_a = za + 0.04
+				win_zone_b = z_door - door_w * 0.5 - 0.22
+			else:
+				z_door = za + door_w * 0.5 + 0.08
+				win_zone_a = z_door + door_w * 0.5 + 0.22
+				win_zone_b = zb - 0.04
+			_add_east_door(b, x_part, yf, z_door, door_w, 1.96, f + 1, bi - 1)
 
-			var win_zone_a := z_door + door_w * 0.5 + 0.22
-			var win_zone_b := zb - 0.04
 			var win_gap := 0.20
-			var w_each := clampf((win_zone_b - win_zone_a - win_gap) * 0.5, 0.72, 1.02)
-			_add_wall_window_z(b, x_part, +1.0, yf + 0.88, win_zone_a + w_each * 0.5, w_each, 1.40, 2, true)
-			_add_wall_window_z(b, x_part, +1.0, yf + 0.88, win_zone_a + w_each * 1.5 + win_gap, w_each, 1.40, 2, true)
+			if win_zone_b - win_zone_a > win_gap + 1.44:
+				var w_each := clampf((win_zone_b - win_zone_a - win_gap) * 0.5, 0.72, 1.02)
+				_add_wall_window_z(b, x_part, +1.0, yf + 0.88, win_zone_a + w_each * 0.5, w_each, 1.40, 2, true)
+				_add_wall_window_z(b, x_part, +1.0, yf + 0.88, win_zone_a + w_each * 1.5 + win_gap, w_each, 1.40, 2, true)
 
 			var sk_a0 := z_pil_a + 0.01
 			var sk_a1 := z_door - door_w * 0.5 - ft_d - 0.005
@@ -556,12 +635,16 @@ func _build(root: Node3D) -> void:
 				b.boxp("gach_len_tuong", Vector3(x_part + 0.013, yf + 0.07, (sk_b0 + sk_b1) * 0.5),
 					Vector3(0.026, 0.14, sk_b1 - sk_b0), Color(0.90, 0.88, 0.86), Color.WHITE)
 
+	# Static South props: stacked desks and the corridor notice cabinet
+	_build_stacked_wooden_desks(b, Vector3(2.72, y0, 12.35))
+	_build_corridor_notice_cabinet(b, Vector3(2.75, y0, 8.80))
+
 	# -------------------------------------------------------------------------
-	# 5. WEST CLASSROOM FACADE 3D-MOLDED WINDOWS (x = x_wall_w = -4.60, Góc 15)
+	# 5. WEST CLASSROOM FACADE 3D-MOLDED WINDOWS (x = x_wall_w = -4.60)
 	# -------------------------------------------------------------------------
-	for f in floors:
+	for f: int in floors:
 		var yf := y0 + float(f) * floor_height
-		for bi in n_bays:
+		for bi: int in n_bays:
 			if f == 0 and bi == mid_open_bay:
 				continue
 			var za: float = z_cols[bi] + col_size * 0.5 + 0.22
@@ -569,16 +652,14 @@ func _build(root: Node3D) -> void:
 			var span := zb - za
 			if span < 1.4:
 				continue
-			if bi == 0 or bi == n_bays - 1:
+			if bi == 1 or bi == n_bays - 1:
 				var w1 := clampf(span * 0.56, 1.12, 1.68)
 				_add_west_window_z(b, x_wall_w, yf + 0.88, (za + zb) * 0.5, w1, 1.48, 2)
 			else:
 				var gap := 0.40
 				var w_each := (span - gap) * 0.5
-				var z1 := za + w_each * 0.5
-				var z2 := zb - w_each * 0.5
-				_add_west_window_z(b, x_wall_w, yf + 0.88, z1, w_each, 1.48, 2)
-				_add_west_window_z(b, x_wall_w, yf + 0.88, z2, w_each, 1.48, 2)
+				_add_west_window_z(b, x_wall_w, yf + 0.88, za + w_each * 0.5, w_each, 1.48, 2)
+				_add_west_window_z(b, x_wall_w, yf + 0.88, zb - w_each * 0.5, w_each, 1.48, 2)
 
 	# -------------------------------------------------------------------------
 	# 6. NORTH (-Z) & SOUTH (+Z) GABLE PILASTERS (0.72M), SPLIT-STONE BAND, BRICK & SIGN
@@ -586,7 +667,7 @@ func _build(root: Node3D) -> void:
 	var brick_x0 := x_wall_w + 0.76 # -3.84
 	var brick_w := brick_x1 - brick_x0
 	var brick_cx := (brick_x0 + brick_x1) * 0.5
-	var y_brick_bot := y0 + 0.17 # 0.62m
+	var y_brick_bot := y0 + 0.17
 
 	for sgn: float in [-1.0, 1.0]:
 		var z_face: float = sgn * (z_wall_s + 0.03)
@@ -598,13 +679,13 @@ func _build(root: Node3D) -> void:
 		b.boxp("tuong_kem_sang", Vector3((brick_x1 + x_gable_pil_e) * 0.5, y0 + total_wall_h * 0.5, (e_pil_z0 + e_pil_z1) * 0.5),
 			Vector3(x_gable_pil_e - brick_x1, total_wall_h, absf(e_pil_z1 - e_pil_z0)), Color(0.90, 0.89, 0.88), c_hi)
 
-		# Balanced neutral split-stone foundation band y = 0.45 .. 0.62 + mortar ledge (Góc 14 Action 1!)
+		# Balanced neutral split-stone foundation band + mortar ledge
 		b.boxp("da_che_chan_tuong", Vector3(brick_cx, (y0 + y_brick_bot) * 0.5, sgn * (z_wall_s + 0.028)),
 			Vector3(brick_w, y_brick_bot - y0, 0.056), Color(0.90, 0.90, 0.92), Color.WHITE)
 		b.box("xi_mang_xam", Transform3D(Basis(), Vector3(brick_cx, y_brick_bot + 0.012, sgn * (z_wall_s + 0.033))),
 			Vector3(brick_w, 0.024, 0.066), c_ao_mid, c_hi, true)
 
-		# Floor 1 pattern-22 running-bond terracotta brick panel (y = 0.644 .. 3.28)
+		# Floor 1 running-bond terracotta brick panel
 		var y_b1_lo := y_brick_bot + 0.024
 		b.boxp("gach_op_cam", Vector3(brick_cx, (y_b1_lo + y_awn_bot) * 0.5, z_face),
 			Vector3(brick_w, y_awn_bot - y_b1_lo, 0.06), Color(0.92, 0.90, 0.90), Color.WHITE)
@@ -618,14 +699,14 @@ func _build(root: Node3D) -> void:
 		b.box("cot_trang", Transform3D(Basis(), Vector3((w_pil_x0 + x_gable_pil_e) * 0.5, y_top - 0.13, sgn * (z_wall_s + 0.038))),
 			Vector3(x_gable_pil_e - w_pil_x0 + 0.02, 0.26, 0.075), c_ao_mid, c_hi, true)
 
-	# 3D Signage "TRUNG TÂM / KỸ NĂNG SƯ PHẠM / CENTER FOR TEACHING EXCELLENCE" on South Gable (Góc 14 Action 4!)
+	# 3D signage on the South gable
 	_add_pedagogy_center_sign(b, brick_x1, z_wall_s + 0.06, y_awn_bot)
 
 	# -------------------------------------------------------------------------
 	# 7. FIRST-FLOOR SENO AWNING, DRIP SKIRT & EXTERIOR-ONLY CONSOLE BEAMS
 	# -------------------------------------------------------------------------
 	var std_ext := 0.80
-	var y_porch_top := y_awn_std_top + 0.06 # 3.98m (ties flush into Floor-2 slab without hiding Floor-2 parapet, Góc 14 Action 5!)
+	var y_porch_top := 3.82
 
 	_build_first_floor_awning(
 		b,
@@ -636,11 +717,7 @@ func _build(root: Node3D) -> void:
 		x_col_e,
 		z_wall_n,
 		z_wall_s,
-		z_col_s,
-		z_stair_n,
-		z_stair_s,
 		z_cols,
-		mid_open_bay,
 		col_size,
 		y_awn_bot,
 		y_awn_std_top,
@@ -674,7 +751,6 @@ func _build(root: Node3D) -> void:
 		x_col_e,
 		z_wall_s,
 		z_col_s,
-		z_stair_s,
 		z_cols,
 		y_top,
 		roof_overhang,
@@ -689,8 +765,14 @@ func _build(root: Node3D) -> void:
 func _compute_column_z(z_n: float, z_s: float, n_bays: int) -> Array[float]:
 	var out: Array[float] = []
 	if n_bays <= 2:
-		for i in range(n_bays + 1):
+		for i: int in range(n_bays + 1):
 			out.append(lerpf(z_n, z_s, float(i) / float(n_bays)))
+		return out
+	if n_bays == 7:
+		# Reference spacing measured off the elevation drawing; remapped onto the live z_n..z_s span
+		const REF: Array[float] = [-14.30, -10.40, -6.55, -2.33, 1.89, 6.11, 10.45, 14.30]
+		for v: float in REF:
+			out.append(lerpf(z_n, z_s, (v + 14.30) / 28.60))
 		return out
 	var span := z_s - z_n
 	var end_bay := clampf(span / float(n_bays) * 0.91, 3.2, 4.2)
@@ -698,7 +780,7 @@ func _compute_column_z(z_n: float, z_s: float, n_bays: int) -> Array[float]:
 	var mid_count := n_bays - 2
 	out.append(z_n)
 	out.append(z_n + end_bay)
-	for i in range(1, mid_count):
+	for i: int in range(1, mid_count):
 		out.append(z_n + end_bay + mid_span * (float(i) / float(mid_count)))
 	out.append(z_s - end_bay)
 	out.append(z_s)
@@ -741,20 +823,27 @@ func _add_two_tone_step_run_x(
 	z_b: float,
 	y_ground: float,
 	y_top_fl: float,
-	center_mat: String = "da_mai_do",
+	center_mat: String = "bac_granito_do",
 	wing_mat: String = "da_mai_vang",
-	bw_override: float = -1.0,
-	y_step1: float = 0.160,
-	y_step2: float = 0.305
+	bw_override: float = 0.84,
+	y_step1: float = 0.170,
+	y_step2: float = 0.310,
+	top_inset_x: float = 0.28
 ) -> void:
-	var span_z := z_b - z_a
+	var span_z: float = z_b - z_a
 	if span_z <= 0.32 or total_run <= 0.15:
 		return
-	var bw := bw_override if bw_override > 0.0 else minf(0.14, span_z * 0.22)
-	bw = minf(bw, span_z * 0.32)
-	var z_mid := (z_a + z_b) * 0.5
-	var c_w := span_z - bw * 2.0
-	var step_runs := [
+	var bw: float = bw_override if bw_override > 0.0 else minf(0.14, span_z * 0.22)
+	bw = minf(bw, span_z * 0.34)
+	var z_mid: float = (z_a + z_b) * 0.5
+	var c_w: float = span_z - bw * 2.0
+	var z_w0: float = z_a + bw * 0.5
+	var z_w1: float = z_b - bw * 0.5
+	var c_center_lo := Color(0.84, 0.80, 0.80)
+	var c_wing_lo := Color(0.86, 0.83, 0.78)
+	var c_center_hi := Color(0.90, 0.86, 0.86)
+	var c_wing_hi := Color(0.92, 0.90, 0.86)
+	var step_runs: Array = [
 		[y_ground, y_step1, x_base, x_base + total_run],
 		[y_step1, y_step2, x_base, x_base + total_run * 0.50],
 	]
@@ -763,34 +852,51 @@ func _add_two_tone_step_run_x(
 		var y_b: float = st[1]
 		var xa: float = st[2]
 		var xb: float = st[3]
-		var yc := (y_a + y_b) * 0.5
-		var hs := y_b - y_a
-		var xc := (xa + xb) * 0.5
-		var dx := xb - xa
-		b.boxp(center_mat, Vector3(xc, yc, z_mid), Vector3(dx, hs, c_w), Color(0.84, 0.80, 0.80), Color.WHITE)
-		b.boxp(wing_mat, Vector3(xc, yc, z_a + bw * 0.5), Vector3(dx, hs, bw), Color(0.86, 0.83, 0.78), Color.WHITE)
-		b.boxp(wing_mat, Vector3(xc, yc, z_b - bw * 0.5), Vector3(dx, hs, bw), Color(0.86, 0.83, 0.78), Color.WHITE)
-		b.box(center_mat, Transform3D(Basis(), Vector3(xb + 0.011, y_b - 0.014, z_mid)),
+		var yc: float = (y_a + y_b) * 0.5
+		var hs: float = y_b - y_a
+		var xc: float = (xa + xb) * 0.5
+		var dx: float = xb - xa
+		b.boxp(center_mat, Vector3(xc, yc, z_mid), Vector3(dx, hs, c_w), c_center_lo, Color.WHITE)
+		b.boxp(wing_mat, Vector3(xc, yc, z_w0), Vector3(dx, hs, bw), c_wing_lo, Color.WHITE)
+		b.boxp(wing_mat, Vector3(xc, yc, z_w1), Vector3(dx, hs, bw), c_wing_lo, Color.WHITE)
+		# Overhanging 0.022 m bullnose nosing, bottom = true
+		var n_cx: float = xb + 0.011
+		var n_cy: float = y_b - 0.014
+		b.box(center_mat, Transform3D(Basis(), Vector3(n_cx, n_cy, z_mid)),
 			Vector3(0.022, 0.028, c_w), Color(0.88, 0.84, 0.84), Color.WHITE, true)
-		b.box(wing_mat, Transform3D(Basis(), Vector3(xb + 0.011, y_b - 0.014, z_a + bw * 0.5)),
+		b.box(wing_mat, Transform3D(Basis(), Vector3(n_cx, n_cy, z_w0)),
 			Vector3(0.022, 0.028, bw), Color(0.90, 0.88, 0.84), Color.WHITE, true)
-		b.box(wing_mat, Transform3D(Basis(), Vector3(xb + 0.011, y_b - 0.014, z_b - bw * 0.5)),
+		b.box(wing_mat, Transform3D(Basis(), Vector3(n_cx, n_cy, z_w1)),
 			Vector3(0.022, 0.028, bw), Color(0.90, 0.88, 0.84), Color.WHITE, true)
-	# Step 3 upper threshold riser positioned at x_base + 0.005 so East face supports nosing cleanly (0 gap, Góc 16 Action 3!)
-	var y_r3_lo := y_step2
-	var y_r3_hi := y_top_fl - 0.04
+	# Step 3 upper threshold riser (x_base - 0.02 .. x_base + 0.02)
+	var y_r3_lo: float = y_step2
+	var y_r3_hi: float = y_top_fl - 0.04
 	if y_r3_hi > y_r3_lo + 0.01:
-		var yc3 := (y_r3_lo + y_r3_hi) * 0.5
-		var hs3 := y_r3_hi - y_r3_lo
-		b.boxp(center_mat, Vector3(x_base + 0.005, yc3, z_mid), Vector3(0.04, hs3, c_w), Color(0.84, 0.80, 0.80), Color.WHITE)
-		b.boxp(wing_mat, Vector3(x_base + 0.005, yc3, z_a + bw * 0.5), Vector3(0.04, hs3, bw), Color(0.86, 0.83, 0.78), Color.WHITE)
-		b.boxp(wing_mat, Vector3(x_base + 0.005, yc3, z_b - bw * 0.5), Vector3(0.04, hs3, bw), Color(0.86, 0.83, 0.78), Color.WHITE)
-	b.box(center_mat, Transform3D(Basis(), Vector3(x_base + 0.031, y_top_fl - 0.014, z_mid)),
-		Vector3(0.022, 0.028, c_w), Color(0.90, 0.86, 0.86), Color.WHITE, true)
-	b.box(wing_mat, Transform3D(Basis(), Vector3(x_base + 0.031, y_top_fl - 0.014, z_a + bw * 0.5)),
-		Vector3(0.022, 0.028, bw), Color(0.92, 0.90, 0.86), Color.WHITE, true)
-	b.box(wing_mat, Transform3D(Basis(), Vector3(x_base + 0.031, y_top_fl - 0.014, z_b - bw * 0.5)),
-		Vector3(0.022, 0.028, bw), Color(0.92, 0.90, 0.86), Color.WHITE, true)
+		var yc3: float = (y_r3_lo + y_r3_hi) * 0.5
+		var hs3: float = y_r3_hi - y_r3_lo
+		b.boxp(center_mat, Vector3(x_base, yc3, z_mid), Vector3(0.04, hs3, c_w), c_center_lo, Color.WHITE)
+		b.boxp(wing_mat, Vector3(x_base, yc3, z_w0), Vector3(0.04, hs3, bw), c_wing_lo, Color.WHITE)
+		b.boxp(wing_mat, Vector3(x_base, yc3, z_w1), Vector3(0.04, hs3, bw), c_wing_lo, Color.WHITE)
+	# Top tread slab eating top_inset_x into porch edge, bottom = true
+	var tx0: float = x_base - (top_inset_x - 0.02)
+	var tx1: float = x_base + 0.02
+	var t_dx: float = tx1 - tx0
+	var t_cx: float = (tx0 + tx1) * 0.5
+	var t_cy: float = y_top_fl - 0.02
+	b.box(center_mat, Transform3D(Basis(), Vector3(t_cx, t_cy, z_mid)),
+		Vector3(t_dx, 0.04, c_w), c_center_hi, Color.WHITE, true)
+	b.box(wing_mat, Transform3D(Basis(), Vector3(t_cx, t_cy, z_w0)),
+		Vector3(t_dx, 0.04, bw), c_wing_hi, Color.WHITE, true)
+	b.box(wing_mat, Transform3D(Basis(), Vector3(t_cx, t_cy, z_w1)),
+		Vector3(t_dx, 0.04, bw), c_wing_hi, Color.WHITE, true)
+	# Outer bullnose lip (x_base + 0.02 .. x_base + 0.036), bottom = true
+	var l_cx: float = x_base + 0.028
+	b.box(center_mat, Transform3D(Basis(), Vector3(l_cx, y_top_fl - 0.014, z_mid)),
+		Vector3(0.016, 0.028, c_w), Color(0.90, 0.86, 0.86), Color.WHITE, true)
+	b.box(wing_mat, Transform3D(Basis(), Vector3(l_cx, y_top_fl - 0.014, z_w0)),
+		Vector3(0.016, 0.028, bw), Color(0.92, 0.90, 0.86), Color.WHITE, true)
+	b.box(wing_mat, Transform3D(Basis(), Vector3(l_cx, y_top_fl - 0.014, z_w1)),
+		Vector3(0.016, 0.028, bw), Color(0.92, 0.90, 0.86), Color.WHITE, true)
 
 
 func _add_two_tone_step_run_z(
@@ -877,61 +983,61 @@ func _build_gable_planters_and_porch_steps(
 	x_col_e: float,
 	col_size: float,
 	z_wall_s: float,
-	z_col_s: float,
-	z_stair_s: float,
+	z_cols: Array[float],
 	y0: float
 ) -> void:
 	# Strictly bounded inside abs(z) <= z_wall_s + 0.55 (15.03m) so South open lawn stays 100% untouched!
 	var c_br_lo := Color(0.58, 0.52, 0.48)
 	var c_cap_lo := Color(0.88, 0.85, 0.80)
 	var c_pl_lo := Color(0.74, 0.76, 0.80)
+	var cx0: float = x_col_cx - col_size * 0.5
+	var cx1: float = x_col_e + 0.44
+	var y_b0: float = 0.028
+	var y_b1: float = 0.380
+	var byc: float = (y_b0 + y_b1) * 0.5
+	var bh: float = y_b1 - y_b0
 
 	for sgn: float in [-1.0, 1.0]:
-		# 1. Warm red-dust concrete foot apron & outer 'tam_dan_muong' drain slabs within abs(z) <= z_wall_s + 0.55 (Góc 14 Action 2!)
-		var ap_x0 := x_wall_w - 0.04
-		var ap_x1 := x_col_e + 0.50
-		var ap_z_in := sgn * z_wall_s
-		var ap_z_out := sgn * (z_wall_s + 0.44)
+		# 1. Warm red-dust concrete foot apron & outer 'tam_dan_muong' drain slabs within abs(z) <= z_wall_s + 0.55
+		var ap_x0: float = x_wall_w - 0.04
+		var ap_x1: float = x_col_e + 0.50
+		var ap_z_in: float = sgn * z_wall_s
+		var ap_z_out: float = sgn * (z_wall_s + 0.44)
 		b.boxp("xi_mang_xam", Vector3((ap_x0 + ap_x1) * 0.5, 0.014, (ap_z_in + ap_z_out) * 0.5),
 			Vector3(ap_x1 - ap_x0, 0.028, 0.44), Color(0.80, 0.72, 0.64), Color(0.96, 0.88, 0.80))
 
-		var dr_z_c := sgn * (z_wall_s + 0.495) # abs(z) in [14.92 .. 15.03] <= 15.03!
-		var dr_span_x := ap_x1 - ap_x0
+		var dr_z_c: float = sgn * (z_wall_s + 0.495)
+		var dr_span_x: float = ap_x1 - ap_x0
 		b.boxp("hoc_toi_sanh", Vector3((ap_x0 + ap_x1) * 0.5, 0.009, dr_z_c),
 			Vector3(dr_span_x - 0.06, 0.018, 0.105), Color(0.75, 0.75, 0.78), Color.WHITE)
 		for x_ec: float in [ap_x0 + 0.015, ap_x1 - 0.015]:
 			b.boxp("bo_via_da", Vector3(x_ec, 0.016, dr_z_c),
 				Vector3(0.03, 0.032, 0.11), Color(0.78, 0.72, 0.66), Color(0.94, 0.88, 0.82))
-		var n_dr := maxi(8, int(round(dr_span_x / 0.56)))
-		var dr_step := dr_span_x / float(n_dr)
-		for di in n_dr:
-			var dxc := ap_x0 + (float(di) + 0.5) * dr_step
+		var n_dr: int = maxi(8, int(round(dr_span_x / 0.56)))
+		var dr_step: float = dr_span_x / float(n_dr)
+		for di: int in n_dr:
+			var dxc: float = ap_x0 + (float(di) + 0.5) * dr_step
 			b.boxp("tam_dan_muong", Vector3(dxc, 0.024, dr_z_c),
 				Vector3(dr_step - 0.016, 0.016, 0.11), Color(0.78, 0.73, 0.67), Color(0.96, 0.91, 0.84))
 
-		# 2. Long Gable-Foot Hollow Planter (x in [-4.60 .. +2.24], slimmed curb flush inside step line)
-		var px0 := x_wall_w # -4.60
-		var px1 := x_gable_pil_e # +2.24
-		var y_b0 := 0.028
-		var y_b1 := 0.380
-		var y_c1 := 0.425
-		var bh := y_b1 - y_b0
-		var byc := (y_b0 + y_b1) * 0.5
-		var cyc := (y_b1 + y_c1) * 0.5
-		var ch := y_c1 - y_b1
+		# 2. Long Gable-Foot Hollow Planter (x in [-4.60 .. +2.24])
+		var px0: float = x_wall_w
+		var px1: float = x_gable_pil_e
+		var y_c1: float = 0.425
+		var cyc: float = (y_b1 + y_c1) * 0.5
+		var ch: float = y_c1 - y_b1
 
-		var z_fw_c := sgn * (z_wall_s + 0.370) # abs in [14.795 .. 14.905], coping <= 14.92
+		var z_fw_c: float = sgn * (z_wall_s + 0.370)
 		b.boxp("gach_xay_bon_cam", Vector3((px0 + px1) * 0.5, byc, z_fw_c),
 			Vector3(px1 - px0, bh, 0.11), c_br_lo, Color.WHITE)
-		var z_ew_c := sgn * (z_wall_s + 0.160)
+		var z_ew_c: float = sgn * (z_wall_s + 0.160)
 		b.boxp("gach_xay_bon_cam", Vector3(px0 + 0.06, byc, z_ew_c),
 			Vector3(0.12, bh, 0.32), c_br_lo, Color.WHITE)
 		b.boxp("gach_xay_bon_cam", Vector3(px1 - 0.13, byc, z_ew_c),
 			Vector3(0.26, bh, 0.32), c_br_lo, Color.WHITE)
 
-		# Deepened inner cement plaster walls (y = 0.19 .. 0.380) + recessed green soil/grass bed at y = 0.19
-		var in_px_c := ((px0 + 0.12) + (px1 - 0.26)) * 0.5
-		var in_px_l := (px1 - 0.26) - (px0 + 0.12)
+		var in_px_c: float = ((px0 + 0.12) + (px1 - 0.26)) * 0.5
+		var in_px_l: float = (px1 - 0.26) - (px0 + 0.12)
 		b.boxp("xi_mang_xam", Vector3(in_px_c, (0.19 + y_b1) * 0.5, sgn * (z_wall_s + 0.305)),
 			Vector3(in_px_l, y_b1 - 0.19, 0.02), c_pl_lo, Color.WHITE)
 		b.boxp("xi_mang_xam", Vector3(in_px_c, (0.19 + y_b1) * 0.5, sgn * (z_wall_s + 0.01)),
@@ -943,7 +1049,6 @@ func _build_gable_planters_and_porch_steps(
 		b.boxp("co_bon_cay", Vector3(in_px_c, 0.11, z_ew_c),
 			Vector3(in_px_l - 0.02, 0.16, 0.28), Color(0.68, 0.76, 0.66), Color(0.92, 0.96, 0.90))
 
-		# Granito golden terrazzo coping ('da_mai_vang', bottom = true, max abs(z) = 14.92 <= 14.94 step edge)
 		b.box("da_mai_vang", Transform3D(Basis(), Vector3(((px0 - 0.02) + px1) * 0.5, cyc, sgn * (z_wall_s + 0.370))),
 			Vector3(px1 - (px0 - 0.02), ch, 0.14), c_cap_lo, Color.WHITE, true)
 		b.box("da_mai_vang", Transform3D(Basis(), Vector3(((px0 + 0.14) + (px1 - 0.28)) * 0.5, cyc, sgn * (z_wall_s + 0.045))),
@@ -953,101 +1058,93 @@ func _build_gable_planters_and_porch_steps(
 		b.box("da_mai_vang", Transform3D(Basis(), Vector3(px1 - 0.14, cyc, sgn * (z_wall_s + 0.195))),
 			Vector3(0.28, ch, 0.21), c_cap_lo, Color.WHITE, true)
 
-		# 3. Hollow Square Corner Planter pulled back flush with corner column faces (no protrusion into N/S/E stair openings)
-		var cx0 := x_col_cx - col_size * 0.5 # +4.16
-		var cx1 := x_col_e + 0.44 # +4.96
-		var cz_in_abs := z_col_s - col_size * 0.5 + 0.02 # 14.14 (coping at 14.12 flush with column inner face!)
-		var cz_out_abs := z_wall_s + 0.44 # 14.92
-		var cz_mid := sgn * ((cz_in_abs + cz_out_abs) * 0.5)
-		var cz_len := cz_out_abs - cz_in_abs # 0.78
-		var cx_mid := (cx0 + cx1) * 0.5
-		var cx_len := cx1 - cx0 # 0.80
-		var wt := 0.10
-
-		b.boxp("gach_xay_bon_cam", Vector3(cx_mid, byc, sgn * (cz_out_abs - wt * 0.5)),
-			Vector3(cx_len, bh, wt), c_br_lo, Color.WHITE)
-		b.boxp("gach_xay_bon_cam", Vector3(cx_mid, byc, sgn * (cz_in_abs + wt * 0.5)),
-			Vector3(cx_len, bh, wt), c_br_lo, Color.WHITE)
-		b.boxp("gach_xay_bon_cam", Vector3(cx0 + wt * 0.5, byc, cz_mid),
-			Vector3(wt, bh, cz_len - wt * 2.0), c_br_lo, Color.WHITE)
-		b.boxp("gach_xay_bon_cam", Vector3(cx1 - wt * 0.5, byc, cz_mid),
-			Vector3(wt, bh, cz_len - wt * 2.0), c_br_lo, Color.WHITE)
-
-		# Tall exposed white inner plaster basin walls (y = 0.19 .. 0.380) + deep soil at y = 0.19
-		var in_cx_len := cx_len - wt * 2.0
-		var in_cz_len := cz_len - wt * 2.0
-		var in_pl_yc := (0.19 + y_b1) * 0.5
-		var in_pl_h := y_b1 - 0.19
-		b.boxp("cot_trang", Vector3(cx_mid, in_pl_yc, sgn * (cz_out_abs - wt - 0.01)),
-			Vector3(in_cx_len, in_pl_h, 0.02), c_pl_lo, Color.WHITE)
-		b.boxp("cot_trang", Vector3(cx_mid, in_pl_yc, sgn * (cz_in_abs + wt + 0.01)),
-			Vector3(in_cx_len, in_pl_h, 0.02), c_pl_lo, Color.WHITE)
-		b.boxp("cot_trang", Vector3(cx0 + wt + 0.01, in_pl_yc, cz_mid),
-			Vector3(0.02, in_pl_h, in_cz_len - 0.04), c_pl_lo, Color.WHITE)
-		b.boxp("cot_trang", Vector3(cx1 - wt - 0.01, in_pl_yc, cz_mid),
-			Vector3(0.02, in_pl_h, in_cz_len - 0.04), c_pl_lo, Color.WHITE)
-		b.boxp("co_bon_cay", Vector3(cx_mid, 0.11, cz_mid),
-			Vector3(in_cx_len - 0.02, 0.16, in_cz_len - 0.02), Color(0.68, 0.76, 0.66), Color(0.92, 0.96, 0.90))
-
-		var cr_w := 0.125
-		b.box("da_mai_vang", Transform3D(Basis(), Vector3(cx_mid, cyc, sgn * (cz_out_abs + 0.02 - cr_w * 0.5))),
-			Vector3(cx_len + 0.04, ch, cr_w), c_cap_lo, Color.WHITE, true)
-		b.box("da_mai_vang", Transform3D(Basis(), Vector3(cx_mid, cyc, sgn * (cz_in_abs - 0.02 + cr_w * 0.5))),
-			Vector3(cx_len + 0.04, ch, cr_w), c_cap_lo, Color.WHITE, true)
-		b.box("da_mai_vang", Transform3D(Basis(), Vector3(cx0 - 0.02 + cr_w * 0.5, cyc, cz_mid)),
-			Vector3(cr_w, ch, cz_len + 0.04 - cr_w * 2.0), c_cap_lo, Color.WHITE, true)
-		b.box("da_mai_vang", Transform3D(Basis(), Vector3(cx1 + 0.02 - cr_w * 0.5, cyc, cz_mid)),
-			Vector3(cr_w, ch, cz_len + 0.04 - cr_w * 2.0), c_cap_lo, Color.WHITE, true)
-
-		# 4. Slimmed Hollow Orange-Brick Rainwater Catch Box at +-z_stair_s (flush with stairwell column!)
-		var z_ped := sgn * z_stair_s
-		var bx0 := x_col_e - 0.02
-		var bx1 := x_col_e + 0.44
-		var bz_hw := 0.175
-		var b_wt := 0.075
-		var bx_mid := (bx0 + bx1) * 0.5
-		var bx_len := bx1 - bx0
-		b.boxp("gach_xay_bon_cam", Vector3(bx1 - b_wt * 0.5, byc, z_ped),
-			Vector3(b_wt, bh, bz_hw * 2.0), c_br_lo, Color.WHITE)
-		b.boxp("gach_xay_bon_cam", Vector3(bx0 + b_wt * 0.5, byc, z_ped),
-			Vector3(b_wt, bh, bz_hw * 2.0), c_br_lo, Color.WHITE)
-		b.boxp("gach_xay_bon_cam", Vector3(bx_mid, byc, z_ped - bz_hw + b_wt * 0.5),
-			Vector3(bx_len - b_wt * 2.0, bh, b_wt), c_br_lo, Color.WHITE)
-		b.boxp("gach_xay_bon_cam", Vector3(bx_mid, byc, z_ped + bz_hw - b_wt * 0.5),
-			Vector3(bx_len - b_wt * 2.0, bh, b_wt), c_br_lo, Color.WHITE)
-		b.boxp("cot_trang", Vector3(bx_mid, 0.11, z_ped),
-			Vector3(bx_len - b_wt * 2.0, 0.17, bz_hw * 2.0 - b_wt * 2.0), c_pl_lo, Color.WHITE)
-		b.boxp("cot_trang", Vector3(bx1 - b_wt - 0.01, (0.19 + y_b1) * 0.5, z_ped),
-			Vector3(0.02, y_b1 - 0.19, bz_hw * 2.0 - b_wt * 2.0), c_pl_lo, Color.WHITE)
-		var br_w := 0.095
-		b.box("da_mai_vang", Transform3D(Basis(), Vector3(bx1 + 0.02 - br_w * 0.5, cyc, z_ped)),
-			Vector3(br_w, ch, bz_hw * 2.0 + 0.04), c_cap_lo, Color.WHITE, true)
-		b.box("da_mai_vang", Transform3D(Basis(), Vector3(bx0 - 0.01 + br_w * 0.5, cyc, z_ped)),
-			Vector3(br_w, ch, bz_hw * 2.0 + 0.04), c_cap_lo, Color.WHITE, true)
-		b.box("da_mai_vang", Transform3D(Basis(), Vector3(bx_mid, cyc, z_ped - bz_hw - 0.02 + br_w * 0.5)),
-			Vector3(bx_len + 0.03 - br_w * 2.0, ch, br_w), c_cap_lo, Color.WHITE, true)
-		b.box("da_mai_vang", Transform3D(Basis(), Vector3(bx_mid, cyc, z_ped + bz_hw + 0.02 - br_w * 0.5)),
-			Vector3(bx_len + 0.03 - br_w * 2.0, ch, br_w), c_cap_lo, Color.WHITE, true)
-
-		# 5. Full-width South (+Z) / North (-Z) Porch 3-Step Run between px1 (+2.24) and cx0 (+4.16)
+		# 5. Full-width South (+Z) / North (-Z) Porch 3-Step Run between px1 and cx0
 		_add_two_tone_step_run_z(b, sgn * z_wall_s, sgn, 0.46, px1 + 0.005, cx0 - 0.025, 0.028, y0, "bac_granito_do")
 
-		# 6. East (+X) Stairwell Porch: full-width 3-step 2-tone terrazzo entrance between columns (#07, #08)
-		var e_bay_lo := z_stair_s + bz_hw + 0.025
-		var e_bay_hi := cz_in_abs - 0.025
-		var e_step_lo := e_bay_lo + 0.03
-		var e_step_hi := e_bay_hi - 0.03
-		if e_step_hi > e_step_lo + 0.8:
-			var ez_0 := minf(sgn * e_step_lo, sgn * e_step_hi)
-			var ez_1 := maxf(sgn * e_step_lo, sgn * e_step_hi)
-			_add_two_tone_step_run_x(b, x_col_e, 0.48, ez_0, ez_1, 0.028, y0, "bac_granito_do", "da_mai_xam_kem", 0.22, 0.170, 0.310)
-			for z_chk_abs: float in [e_bay_lo + 0.015, e_bay_hi - 0.015]:
-				b.box("da_mai_xam_kem", Transform3D(Basis(), Vector3(x_col_e + 0.245, 0.188, sgn * z_chk_abs)),
-					Vector3(0.49, 0.32, 0.03), Color(0.86, 0.84, 0.80), Color.WHITE, true)
-		else:
-			var ez_0 := minf(sgn * (z_stair_s + bz_hw + 0.005), sgn * (cz_in_abs - 0.005))
-			var ez_1 := maxf(sgn * (z_stair_s + bz_hw + 0.005), sgn * (cz_in_abs - 0.005))
-			_add_two_tone_step_run_x(b, x_col_e, 0.48, ez_0, ez_1, 0.028, y0, "bac_granito_do", "da_mai_xam_kem", 0.22, 0.170, 0.310)
+	# ------------------------------------------------------------------
+	# NE CORNER (z_cols[0] = -14.30): solid grey split-stone plinth, no East steps
+	# ------------------------------------------------------------------
+	var z_ne: float = z_cols[0]
+	var nz0: float = -z_wall_s - 0.42
+	var nz1: float = z_ne + col_size * 0.5 - 0.02
+	var ne_x0: float = cx0
+	var ne_x1: float = cx1
+	b.boxp("da_che_chan_tuong", Vector3((ne_x0 + ne_x1) * 0.5, (0.028 + 0.41) * 0.5, (nz0 + nz1) * 0.5),
+		Vector3(ne_x1 - ne_x0, 0.41 - 0.028, nz1 - nz0), Color(0.62, 0.62, 0.60), Color.WHITE)
+	b.box("vua_xi_mang_cu", Transform3D(Basis(), Vector3((ne_x0 + ne_x1) * 0.5, (0.41 + 0.45) * 0.5, (nz0 + nz1) * 0.5)),
+		Vector3(ne_x1 - ne_x0, 0.45 - 0.41, nz1 - nz0), Color(0.80, 0.78, 0.74), Color.WHITE, true)
+
+	# ------------------------------------------------------------------
+	# NORTH STAIRWELL (bi = 1): z_cols[1] = -10.40 .. z_cols[2] = -6.55
+	# ------------------------------------------------------------------
+	var ped_x0: float = x_col_e - 0.04
+	var ped_x1: float = x_col_e + 0.48
+	var ped_shaft_lo: float = 0.13
+	var ped_shaft_hi: float = 0.42
+	var ped_cap_hi: float = 0.46
+	for z_p: float in [z_cols[1], z_cols[2]]:
+		var pz0: float = z_p - 0.21
+		var pz1: float = z_p + 0.21
+		var pxm: float = (ped_x0 + ped_x1) * 0.5
+		var pzm: float = (pz0 + pz1) * 0.5
+		var pdx: float = ped_x1 - ped_x0
+		var pdz: float = pz1 - pz0
+		b.boxp("reu_chan_be_den", Vector3(pxm, (0.026 + ped_shaft_lo) * 0.5, pzm),
+			Vector3(pdx, ped_shaft_lo - 0.026, pdz), Color(0.30, 0.34, 0.26), Color.WHITE)
+		b.boxp("be_voi_trang_xam_cu", Vector3(pxm, (ped_shaft_lo + ped_shaft_hi) * 0.5, pzm),
+			Vector3(pdx, ped_shaft_hi - ped_shaft_lo, pdz), Color(0.84, 0.83, 0.79), Color.WHITE)
+		b.box("da_mai_vang", Transform3D(Basis(), Vector3(pxm, (ped_shaft_hi + ped_cap_hi) * 0.5, pzm)),
+			Vector3(pdx + 0.03, ped_cap_hi - ped_shaft_hi, pdz + 0.03), Color(0.88, 0.85, 0.78), Color.WHITE, true)
+	_add_two_tone_step_run_x(b, x_col_e, 0.48, z_cols[1] + 0.21, z_cols[2] - 0.21, 0.026, y0,
+		"bac_granito_do", "da_mai_vang", 0.84, 0.170, 0.310, 0.28)
+
+	# ------------------------------------------------------------------
+	# SOUTH STAIRWELL (bi = 6): z_cols[6] = +10.45 .. z_cols[7] = +14.30
+	# ------------------------------------------------------------------
+	var z_se_far: float = z_cols[7]
+	var z_se_near: float = z_cols[6]
+	# Left SE pedestal (z_cols[7]) — faded pale yellow-grey old brick
+	var se_l_x0: float = cx0
+	var se_l_x1: float = x_col_e + 0.48
+	var se_l_z0: float = z_se_far - 0.19
+	var se_l_z1: float = z_wall_s + 0.42
+	var se_l_xm: float = (se_l_x0 + se_l_x1) * 0.5
+	var se_l_zm: float = (se_l_z0 + se_l_z1) * 0.5
+	var se_l_dx: float = se_l_x1 - se_l_x0
+	var se_l_dz: float = se_l_z1 - se_l_z0
+	b.boxp("gach_cu_vang_xam", Vector3(se_l_xm, (0.028 + 0.415) * 0.5, se_l_zm),
+		Vector3(se_l_dx, 0.415 - 0.028, se_l_dz), Color(0.78, 0.73, 0.58), Color.WHITE)
+	b.box("vua_xi_mang_cu", Transform3D(Basis(), Vector3(se_l_xm, (0.415 + 0.455) * 0.5, se_l_zm)),
+		Vector3(se_l_dx + 0.03, 0.455 - 0.415, se_l_dz + 0.03), Color(0.82, 0.80, 0.76), Color.WHITE, true)
+	# Right pedestal (z_cols[6]) — dark moss-blackened old brick
+	var se_r_x0: float = x_col_e - 0.04
+	var se_r_x1: float = x_col_e + 0.48
+	var se_r_z0: float = z_se_near - 0.21
+	var se_r_z1: float = z_se_near + 0.21
+	var se_r_xm: float = (se_r_x0 + se_r_x1) * 0.5
+	var se_r_zm: float = (se_r_z0 + se_r_z1) * 0.5
+	var se_r_dx: float = se_r_x1 - se_r_x0
+	var se_r_dz: float = se_r_z1 - se_r_z0
+	b.boxp("gach_cu_reu_den", Vector3(se_r_xm, (0.028 + 0.415) * 0.5, se_r_zm),
+		Vector3(se_r_dx, 0.415 - 0.028, se_r_dz), Color(0.78, 0.78, 0.74), Color.WHITE)
+	b.box("mu_vua_be_xam", Transform3D(Basis(), Vector3(se_r_xm, (0.415 + 0.455) * 0.5, se_r_zm)),
+		Vector3(se_r_dx + 0.03, 0.455 - 0.415, se_r_dz + 0.03), Color(0.92, 0.92, 0.90), Color.WHITE, true)
+	# Continuous 1.15 m Northward extension under bi = 5 bench
+	var ext_x0: float = x_col_e - 0.11
+	var ext_x1: float = x_col_e + 0.16
+	var ext_z0: float = z_se_near - 1.15
+	var ext_z1: float = z_se_near - 0.21
+	var ext_xm: float = (ext_x0 + ext_x1) * 0.5
+	var ext_zm: float = (ext_z0 + ext_z1) * 0.5
+	var ext_dx: float = ext_x1 - ext_x0
+	var ext_dz: float = ext_z1 - ext_z0
+	b.boxp("gach_cu_reu_den", Vector3(ext_xm, (0.028 + 0.41) * 0.5, ext_zm),
+		Vector3(ext_dx, 0.41 - 0.028, ext_dz), Color(0.78, 0.78, 0.74), Color.WHITE)
+	b.box("mu_vua_be_xam", Transform3D(Basis(), Vector3(ext_xm, (0.41 + 0.445) * 0.5, ext_zm)),
+		Vector3(ext_dx + 0.02, 0.445 - 0.41, ext_dz), Color(0.92, 0.92, 0.90), Color.WHITE, true)
+	# East 3-step terrazzo run between South pedestals
+	_add_two_tone_step_run_x(b, x_col_e, 0.48, z_cols[6] + 0.21, z_cols[7] - 0.19, 0.028, y0,
+		"bac_granito_do", "da_mai_vang", 0.84, 0.170, 0.310, 0.28)
 
 
 func _build_west_rear_apron_and_drain(
@@ -1365,120 +1462,216 @@ func _build_stairwell(
 	z_hi: float,
 	y0: float,
 	n_floors: int,
-	fh: float
+	fh: float,
+	is_north: bool = false
 ) -> void:
-	# 10-step ~41.8° U-switchback staircase with sloped wall skirtings, sealed cheek stringers, newel posts & twin inox handrails (Góc 17!)
-	var well_gap := 0.22
+	# 10-step U-switchback staircase, 1.05 m shaded buffer lobby behind the folding gate,
+	# dark AO liners and a 6x2 backlit barred vent on the north back wall (Góc 17).
+	var well_gap := 0.14
 	var z_mid := (z_lo + z_hi) * 0.5
 	var flight_w := (z_hi - z_lo - well_gap) * 0.5
 	if flight_w < 0.45:
 		return
 	var x_land_w := 1.08
 	var x_run_0 := x_back + x_land_w
-	var x_run_1 := x_front
-	var run_len := maxf(1.10, x_run_1 - x_run_0)
+	var x_run_1 := x_front - 1.05
+	var run_len := x_run_1 - x_run_0
+	if run_len < 0.60:
+		return
 	var steps_per_half := 10
 	var step_d := run_len / float(steps_per_half)
 	var step_h := (fh * 0.5) / float(steps_per_half)
 	var bw := minf(0.13, flight_w * 0.22)
 	var center_w := flight_w - bw * 2.0
+	var y_top := y0 + float(n_floors) * fh
 
-	var c_wlo := Color(0.90, 0.91, 0.94)
-	var c_ylo := Color(0.88, 0.85, 0.80)
-	var c_rlo := Color(0.86, 0.82, 0.82)
-	var c_sk_lo := Color(0.88, 0.85, 0.82)
-	var c_in_lo := Color(0.66, 0.73, 0.84)
+	# Subdued stairwell palette: nothing inside the well reads brighter than 0.58.
+	var c_wlo := Color(0.44, 0.45, 0.48)
+	var c_w_hi := Color(0.56, 0.57, 0.60)
+	var c_ylo := Color(0.52, 0.50, 0.47)
+	var c_y_hi := Color(0.58, 0.56, 0.52)
+	var c_rlo := Color(0.50, 0.47, 0.47)
+	var c_r_hi := Color(0.56, 0.52, 0.51)
+	var c_sk_lo := Color(0.46, 0.45, 0.44)
+	var c_sk_hi := Color(0.55, 0.54, 0.53)
+	var c_in_lo := Color(0.40, 0.44, 0.50)
+	var c_in_hi := Color(0.58, 0.62, 0.68)
+	var c_ao_lo := Color(0.32, 0.33, 0.36)
+	var c_ao_hi := Color(0.54, 0.54, 0.56)
+	var c_pav_lo := Color(0.30, 0.31, 0.34)
+	var c_pav_hi := Color(0.44, 0.45, 0.47)
+	var c_lob_lo := Color(0.48, 0.49, 0.51)
+	var c_lob_hi := Color(0.70, 0.70, 0.72)
+	var c_lnd_lo := Color(0.46, 0.47, 0.49)
+	var c_lnd_hi := Color(0.64, 0.64, 0.66)
 
-	# Ground-floor stairwell perimeter 'gach_len_tuong' skirting (back wall & side walls, Góc 17 Action 1!)
+	# Ground-floor stairwell paving (y0 - 0.04 .. y0): shaded buffer lobby + deep under-stair floor.
+	b.boxp("gach_hanh_lang_t1_xam", Vector3((x_run_1 + x_front) * 0.5, y0 - 0.02, z_mid),
+		Vector3(x_front - x_run_1, 0.04, z_hi - z_lo), c_lob_lo, c_lob_hi)
+	b.boxp("gach_hanh_lang_t1_xam", Vector3((x_back + x_run_1) * 0.5, y0 - 0.02, z_mid),
+		Vector3(x_run_1 - x_back, 0.04, z_hi - z_lo), c_pav_lo, c_pav_hi)
+
+	# Ground-floor perimeter skirting.
 	b.boxp("gach_len_tuong", Vector3(x_back + 0.012, y0 + 0.07, z_mid),
-		Vector3(0.024, 0.14, z_hi - z_lo), c_sk_lo, Color.WHITE)
+		Vector3(0.024, 0.14, z_hi - z_lo), c_sk_lo, c_sk_hi)
 	b.boxp("gach_len_tuong", Vector3((x_back + x_front) * 0.5, y0 + 0.07, z_lo + 0.012),
-		Vector3(x_front - x_back, 0.14, 0.024), c_sk_lo, Color.WHITE)
+		Vector3(x_front - x_back, 0.14, 0.024), c_sk_lo, c_sk_hi)
 	b.boxp("gach_len_tuong", Vector3((x_back + x_front) * 0.5, y0 + 0.07, z_hi - 0.012),
-		Vector3(x_front - x_back, 0.14, 0.024), c_sk_lo, Color.WHITE)
+		Vector3(x_front - x_back, 0.14, 0.024), c_sk_lo, c_sk_hi)
 
-	for f in range(n_floors - 1):
+	# Upper-floor landing slabs at F2 & F3: dark AO soffit + shaded terrazzo top tile.
+	for f_up: int in range(1, n_floors):
+		var y_up := y0 + float(f_up) * fh
+		b.box("tuong_kem_dam", Transform3D(Basis(), Vector3((x_run_1 + x_front) * 0.5, y_up - 0.10, z_mid)),
+			Vector3(x_front - x_run_1, 0.14, z_hi - z_lo), c_ao_lo, c_ao_hi, true)
+		b.boxp("gach_hanh_lang_t1_xam", Vector3((x_run_1 + x_front) * 0.5, y_up - 0.015, z_mid),
+			Vector3(x_front - x_run_1, 0.03, z_hi - z_lo), c_lnd_lo, c_lnd_hi)
+
+	# Dark realistic stairwell AO liners: north wall, south wall, top ceiling, west back wall.
+	b.boxp("tuong_kem_dam", Vector3((x_back + x_front) * 0.5, (y0 + y_top) * 0.5, z_lo + 0.007),
+		Vector3(x_front - x_back, y_top - y0, 0.014), c_ao_lo, c_ao_hi)
+	b.boxp("tuong_kem_dam", Vector3((x_back + x_front) * 0.5, (y0 + y_top) * 0.5, z_hi - 0.007),
+		Vector3(x_front - x_back, y_top - y0, 0.014), c_ao_lo, c_ao_hi)
+	b.box("tuong_kem_dam", Transform3D(Basis(), Vector3((x_back + x_front) * 0.5, y_top - 0.20, z_mid)),
+		Vector3(x_front - x_back, 0.014, z_hi - z_lo), c_ao_lo, c_ao_hi, true)
+
+	if is_north:
+		# West back wall liner split into 4 non-overlapping panels around the vent opening.
+		var hole_y0 := 2.22 - 0.042
+		var hole_y1 := 2.74 + 0.042
+		var hole_z0 := maxf(z_lo, -9.15 - 0.042)
+		var hole_z1 := minf(z_hi, -7.80 + 0.042)
+		var lx := x_back + 0.007
+		var p_bot_h := hole_y0 - y0
+		if p_bot_h > 0.001:
+			b.boxp("tuong_kem_dam", Vector3(lx, y0 + p_bot_h * 0.5, z_mid),
+				Vector3(0.014, p_bot_h, z_hi - z_lo), c_ao_lo, c_ao_hi)
+		var p_top_h := y_top - hole_y1
+		if p_top_h > 0.001:
+			b.boxp("tuong_kem_dam", Vector3(lx, hole_y1 + p_top_h * 0.5, z_mid),
+				Vector3(0.014, p_top_h, z_hi - z_lo), c_ao_lo, c_ao_hi)
+		var p_mid_h := hole_y1 - hole_y0
+		var p_left_w := hole_z0 - z_lo
+		if p_left_w > 0.001:
+			b.boxp("tuong_kem_dam", Vector3(lx, (hole_y0 + hole_y1) * 0.5, z_lo + p_left_w * 0.5),
+				Vector3(0.014, p_mid_h, p_left_w), c_ao_lo, c_ao_hi)
+		var p_right_w := z_hi - hole_z1
+		if p_right_w > 0.001:
+			b.boxp("tuong_kem_dam", Vector3(lx, (hole_y0 + hole_y1) * 0.5, hole_z1 + p_right_w * 0.5),
+				Vector3(0.014, p_mid_h, p_right_w), c_ao_lo, c_ao_hi)
+
+		# Soft daylight backlit pane behind the bars.
+		b.boxp("o_thoang_xuyen_sang", Vector3(x_back + 0.010, 2.48, -8.475),
+			Vector3(0.008, 0.48, 1.31), Color(0.92, 0.95, 0.98), Color.WHITE)
+
+		# Outer reveal frame, 0.042 m thick, 0.052 m deep.
+		var fx := x_back + 0.016
+		var fz_c := -8.475
+		var fz_w := 1.392
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(fx, 2.199, fz_c)),
+			Vector3(0.052, 0.042, fz_w), c_in_lo, c_in_hi, true)
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(fx, 2.761, fz_c)),
+			Vector3(0.052, 0.042, fz_w), c_in_lo, c_in_hi, true)
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(fx, 2.48, -9.171)),
+			Vector3(0.052, 0.52, 0.042), c_in_lo, c_in_hi, true)
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(fx, 2.48, -7.779)),
+			Vector3(0.052, 0.52, 0.042), c_in_lo, c_in_hi, true)
+
+		# 6x2 grid: 5 vertical mullions + 1 horizontal centre bar.
+		var mull_pitch := 1.27 / 6.0
+		for mi: int in range(5):
+			var mz := -9.11 + float(mi + 1) * mull_pitch
+			b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(fx, 2.48, mz)),
+				Vector3(0.024, 0.48, 0.024), c_in_lo, c_in_hi, true)
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(fx, 2.48, -8.475)),
+			Vector3(0.024, 0.024, 1.31), c_in_lo, c_in_hi, true)
+	else:
+		b.boxp("tuong_kem_dam", Vector3(x_back + 0.007, (y0 + y_top) * 0.5, z_mid),
+			Vector3(0.014, y_top - y0, z_hi - z_lo), c_ao_lo, c_ao_hi)
+
+	for f: int in range(n_floors - 1):
 		var ya := y0 + float(f) * fh
 		var ym := ya + fh * 0.5
 		var yb := ya + fh
 
-		# Half-landing white concrete soffit slab (bottom = true) + 2-tone terrazzo top mat
+		# Half-landing slab (bottom = true) + shaded terrazzo top tile.
 		b.box("cot_trang", Transform3D(Basis(), Vector3(x_back + x_land_w * 0.5, ym - 0.105, z_mid)),
-			Vector3(x_land_w, 0.15, z_hi - z_lo), c_wlo, Color.WHITE, true)
-		_add_two_tone_lobby_mat(b, x_back + 0.01, x_run_0, z_lo + 0.01, z_hi - 0.01, ym - 0.03, ym, 0.14)
+			Vector3(x_land_w, 0.15, z_hi - z_lo), c_wlo, c_w_hi, true)
+		b.boxp("gach_hanh_lang_t1_xam", Vector3(x_back + x_land_w * 0.5, ym - 0.015, z_mid),
+			Vector3(x_land_w, 0.03, z_hi - z_lo), c_lnd_lo, c_lnd_hi)
 
 		var waist_len := sqrt(run_len * run_len + (fh * 0.5) * (fh * 0.5))
 		var ang := atan2(fh * 0.5, run_len)
 
-		# Sloped stair wall skirtings ('gach_len_tuong', rotated +-ang, 0 floating horizontal bars!) + landing skirtings (Góc 17 Action 1!)
+		# Landing + sloped stair wall skirtings.
 		b.boxp("gach_len_tuong", Vector3(x_back + 0.012, ym + 0.07, z_mid),
-			Vector3(0.024, 0.14, z_hi - z_lo), c_sk_lo, Color.WHITE)
+			Vector3(0.024, 0.14, z_hi - z_lo), c_sk_lo, c_sk_hi)
 		b.boxp("gach_len_tuong", Vector3((x_back + x_run_0) * 0.5, ym + 0.07, z_lo + 0.012),
-			Vector3(x_run_0 - x_back, 0.14, 0.024), c_sk_lo, Color.WHITE)
+			Vector3(x_run_0 - x_back, 0.14, 0.024), c_sk_lo, c_sk_hi)
 		b.boxp("gach_len_tuong", Vector3((x_back + x_run_0) * 0.5, ym + 0.07, z_hi - 0.012),
-			Vector3(x_run_0 - x_back, 0.14, 0.024), c_sk_lo, Color.WHITE)
+			Vector3(x_run_0 - x_back, 0.14, 0.024), c_sk_lo, c_sk_hi)
 		b.box("gach_len_cheo_thang", Transform3D(Basis(Vector3.BACK, -ang), Vector3((x_run_0 + x_run_1) * 0.5, (ya + ym) * 0.5 + 0.11, z_lo + 0.013)),
-			Vector3(waist_len, 0.14, 0.024), c_sk_lo, Color.WHITE, true)
+			Vector3(waist_len, 0.14, 0.024), c_sk_lo, c_sk_hi, true)
 		b.box("gach_len_cheo_thang", Transform3D(Basis(Vector3.BACK, ang), Vector3((x_run_0 + x_run_1) * 0.5, (ym + yb) * 0.5 + 0.11, z_hi - 0.013)),
-			Vector3(waist_len, 0.14, 0.024), c_sk_lo, Color.WHITE, true)
+			Vector3(waist_len, 0.14, 0.024), c_sk_lo, c_sk_hi, true)
 
-		# Flight 1 (ya at x_run_1 -> ym at x_run_0): smooth white underside waist slab (bottom = true!) + 10 solid 2-tone steps
+		# Flight 1 (ya at x_run_1 -> ym at x_run_0): waist slab underside + 10 solid steps.
 		var z_f1 := z_lo + flight_w * 0.5
 		b.box("cot_trang", Transform3D(Basis(Vector3.BACK, -ang), Vector3((x_run_0 + x_run_1) * 0.5, (ya + ym) * 0.5 - step_h * 0.85, z_f1)),
-			Vector3(waist_len - 0.08, 0.13, flight_w), c_wlo, Color.WHITE, true)
-		for s in steps_per_half:
+			Vector3(waist_len - 0.08, 0.13, flight_w), c_wlo, c_w_hi, true)
+		for s: int in range(steps_per_half):
 			var y_prev := ya + float(s) * step_h
 			var y_cur := ya + float(s + 1) * step_h
 			var x_hi := x_run_1 - float(s) * step_d
 			var x_lo := x_run_1 - float(s + 1) * step_d
 			_emit_two_tone_stair_step(b, x_lo, x_hi, +1.0, y_prev, y_cur, z_f1, flight_w, bw, center_w, c_rlo, c_ylo)
 
-		# Flight 2 (ym at x_run_0 -> yb at x_run_1): smooth white underside waist slab (bottom = true!) + 10 solid 2-tone steps
+		# Flight 2 (ym at x_run_0 -> yb at x_run_1): waist slab underside + 10 solid steps.
 		var z_f2 := z_hi - flight_w * 0.5
 		b.box("cot_trang", Transform3D(Basis(Vector3.BACK, ang), Vector3((x_run_0 + x_run_1) * 0.5, (ym + yb) * 0.5 - step_h * 0.85, z_f2)),
-			Vector3(waist_len - 0.08, 0.13, flight_w), c_wlo, Color.WHITE, true)
-		for s in steps_per_half:
+			Vector3(waist_len - 0.08, 0.13, flight_w), c_wlo, c_w_hi, true)
+		for s: int in range(steps_per_half):
 			var y_prev := ym + float(s) * step_h
 			var y_cur := ym + float(s + 1) * step_h
 			var x_lo := x_run_0 + float(s) * step_d
 			var x_hi := x_run_0 + float(s + 1) * step_d
 			_emit_two_tone_stair_step(b, x_lo, x_hi, -1.0, y_prev, y_cur, z_f2, flight_w, bw, center_w, c_rlo, c_ylo)
 
-		# Sealed inner well cheek stringers ('da_mai_vang' top curb + 'cot_trang' lower cheek fascia, 0 step sawtooth gap, Góc 17 Action 3!)
+		# Sealed inner well cheek stringers.
 		var z_r1 := z_mid - well_gap * 0.5 + 0.035
 		var z_r2 := z_mid + well_gap * 0.5 - 0.035
 		b.box("cot_trang", Transform3D(Basis(Vector3.BACK, -ang), Vector3((x_run_0 + x_run_1) * 0.5, (ya + ym) * 0.5 - 0.055, z_r1)),
-			Vector3(waist_len - 0.04, 0.15, 0.06), c_wlo, Color.WHITE, true)
+			Vector3(waist_len - 0.04, 0.15, 0.06), c_wlo, c_w_hi, true)
 		b.box("da_mai_vang", Transform3D(Basis(Vector3.BACK, -ang), Vector3((x_run_0 + x_run_1) * 0.5, (ya + ym) * 0.5 + 0.075, z_r1)),
-			Vector3(waist_len, 0.15, 0.072), c_ylo, Color.WHITE, true)
+			Vector3(waist_len, 0.15, 0.072), c_ylo, c_y_hi, true)
 		b.box("cot_trang", Transform3D(Basis(Vector3.BACK, ang), Vector3((x_run_0 + x_run_1) * 0.5, (ym + yb) * 0.5 - 0.055, z_r2)),
-			Vector3(waist_len - 0.04, 0.15, 0.06), c_wlo, Color.WHITE, true)
+			Vector3(waist_len - 0.04, 0.15, 0.06), c_wlo, c_w_hi, true)
 		b.box("da_mai_vang", Transform3D(Basis(Vector3.BACK, ang), Vector3((x_run_0 + x_run_1) * 0.5, (ym + yb) * 0.5 + 0.075, z_r2)),
-			Vector3(waist_len, 0.15, 0.072), c_ylo, Color.WHITE, true)
+			Vector3(waist_len, 0.15, 0.072), c_ylo, c_y_hi, true)
 		b.box("da_mai_vang", Transform3D(Basis(), Vector3(x_run_0 - 0.035, ym + 0.055, z_mid)),
-			Vector3(0.072, 0.11, z_r2 - z_r1 + 0.072), c_ylo, Color.WHITE, true)
+			Vector3(0.072, 0.11, z_r2 - z_r1 + 0.072), c_ylo, c_y_hi, true)
 
-		# Cylindrical 10-sided polished inox 304 newel posts, intermediate balusters & twin tubular handrails (Góc 17!)
+		# 10-sided polished inox newel posts, balusters and twin tubular handrails.
 		for nw_pt: Vector3 in [Vector3(x_run_1 - 0.02, ya + 0.08, z_r1), Vector3(x_run_1 - 0.02, yb + 0.02, z_r2)]:
-			b.prism("inox_bong", Transform3D(Basis(), nw_pt), 10, 0.038, 0.028, 0.018, c_in_lo, Color.WHITE, true)
-			b.prism("inox_bong", Transform3D(Basis(), nw_pt + Vector3(0.0, 0.018, 0.0)), 10, 0.025, 0.025, 0.93, c_in_lo, Color.WHITE, false)
-			b.prism("inox_bong", Transform3D(Basis(), nw_pt + Vector3(0.0, 0.948, 0.0)), 10, 0.032, 0.014, 0.042, c_in_lo, Color.WHITE, true)
+			b.prism("inox_bong", Transform3D(Basis(), nw_pt), 10, 0.038, 0.028, 0.018, c_in_lo, c_in_hi, true)
+			b.prism("inox_bong", Transform3D(Basis(), nw_pt + Vector3(0.0, 0.018, 0.0)), 10, 0.025, 0.025, 0.93, c_in_lo, c_in_hi, false)
+			b.prism("inox_bong", Transform3D(Basis(), nw_pt + Vector3(0.0, 0.948, 0.0)), 10, 0.032, 0.014, 0.042, c_in_lo, c_in_hi, true)
 
 		for s_idx: int in [3, 6, 9]:
 			var frac := (float(s_idx) + 0.5) / float(steps_per_half)
 			var xp1 := lerpf(x_run_1, x_run_0, frac)
 			var yp1 := lerpf(ya, ym, frac) + 0.06
-			b.prism("inox_bong", Transform3D(Basis(), Vector3(xp1, yp1, z_r1)), 10, 0.030, 0.020, 0.014, c_in_lo, Color.WHITE, true)
-			b.prism("inox_bong", Transform3D(Basis(), Vector3(xp1, yp1 + 0.014, z_r1)), 10, 0.017, 0.017, 0.85, c_in_lo, Color.WHITE, false)
+			b.prism("inox_bong", Transform3D(Basis(), Vector3(xp1, yp1, z_r1)), 10, 0.030, 0.020, 0.014, c_in_lo, c_in_hi, true)
+			b.prism("inox_bong", Transform3D(Basis(), Vector3(xp1, yp1 + 0.014, z_r1)), 10, 0.017, 0.017, 0.85, c_in_lo, c_in_hi, false)
 		for s_idx2: int in [0, 3, 6]:
 			var frac2 := (float(s_idx2) + 0.5) / float(steps_per_half)
 			var xp2 := lerpf(x_run_0, x_run_1, frac2)
 			var yp2 := lerpf(ym, yb, frac2) + 0.06
-			b.prism("inox_bong", Transform3D(Basis(), Vector3(xp2, yp2, z_r2)), 10, 0.030, 0.020, 0.014, c_in_lo, Color.WHITE, true)
-			b.prism("inox_bong", Transform3D(Basis(), Vector3(xp2, yp2 + 0.014, z_r2)), 10, 0.017, 0.017, 0.85, c_in_lo, Color.WHITE, false)
+			b.prism("inox_bong", Transform3D(Basis(), Vector3(xp2, yp2, z_r2)), 10, 0.030, 0.020, 0.014, c_in_lo, c_in_hi, true)
+			b.prism("inox_bong", Transform3D(Basis(), Vector3(xp2, yp2 + 0.014, z_r2)), 10, 0.017, 0.017, 0.85, c_in_lo, c_in_hi, false)
 		for zr_c: float in [z_r1, z_r2]:
-			b.prism("inox_bong", Transform3D(Basis(), Vector3(x_run_0 - 0.035, ym + 0.11, zr_c)), 10, 0.032, 0.022, 0.014, c_in_lo, Color.WHITE, true)
-			b.prism("inox_bong", Transform3D(Basis(), Vector3(x_run_0 - 0.035, ym + 0.124, zr_c)), 10, 0.019, 0.019, 0.83, c_in_lo, Color.WHITE, false)
+			b.prism("inox_bong", Transform3D(Basis(), Vector3(x_run_0 - 0.035, ym + 0.11, zr_c)), 10, 0.032, 0.022, 0.014, c_in_lo, c_in_hi, true)
+			b.prism("inox_bong", Transform3D(Basis(), Vector3(x_run_0 - 0.035, ym + 0.124, zr_c)), 10, 0.019, 0.019, 0.83, c_in_lo, c_in_hi, false)
 
 		for rail_cfg: Array in [[0.90, 0.024], [0.71, 0.017], [0.45, 0.013]]:
 			var ry_off: float = rail_cfg[0]
@@ -1502,30 +1695,32 @@ func _emit_two_tone_stair_step(
 	c_rlo: Color,
 	c_ylo: Color
 ) -> void:
+	var c_rhi := Color(0.56, 0.52, 0.51)
+	var c_yhi := Color(0.58, 0.56, 0.52)
 	var tread_t := 0.032
 	var riser_h := maxf(0.02, (y_cur - tread_t) - y_prev)
 	var riser_yc := y_prev + riser_h * 0.5
 	var riser_t := 0.055
 	var x_riser := (x_hi - riser_t * 0.5) if nose_dir_x > 0.0 else (x_lo + riser_t * 0.5)
 
-	b.boxp("da_mai_do", Vector3(x_riser, riser_yc, z_c), Vector3(riser_t, riser_h, center_w), c_rlo, Color.WHITE)
-	b.boxp("da_mai_vang", Vector3(x_riser, riser_yc, z_c - flight_w * 0.5 + bw * 0.5), Vector3(riser_t, riser_h, bw), c_ylo, Color.WHITE)
-	b.boxp("da_mai_vang", Vector3(x_riser, riser_yc, z_c + flight_w * 0.5 - bw * 0.5), Vector3(riser_t, riser_h, bw), c_ylo, Color.WHITE)
+	b.boxp("bac_granito_do", Vector3(x_riser, riser_yc, z_c), Vector3(riser_t, riser_h, center_w), c_rlo, c_rhi)
+	b.boxp("da_mai_vang", Vector3(x_riser, riser_yc, z_c - flight_w * 0.5 + bw * 0.5), Vector3(riser_t, riser_h, bw), c_ylo, c_yhi)
+	b.boxp("da_mai_vang", Vector3(x_riser, riser_yc, z_c + flight_w * 0.5 - bw * 0.5), Vector3(riser_t, riser_h, bw), c_ylo, c_yhi)
 
 	var nose_ext := 0.026
 	var nose_band := 0.034
 	var tread_yc := y_cur - tread_t * 0.5
 	var x_nose_c := (x_hi + nose_ext - nose_band * 0.5) if nose_dir_x > 0.0 else (x_lo - nose_ext + nose_band * 0.5)
 	b.box("da_mai_vang", Transform3D(Basis(), Vector3(x_nose_c, tread_yc, z_c)),
-		Vector3(nose_band, tread_t, flight_w), c_ylo, Color.WHITE, true)
+		Vector3(nose_band, tread_t, flight_w), c_ylo, c_yhi, true)
 
 	var x_body_a := x_lo if nose_dir_x > 0.0 else (x_lo - nose_ext + nose_band)
 	var x_body_b := (x_hi + nose_ext - nose_band) if nose_dir_x > 0.0 else x_hi
 	var body_dx := maxf(0.02, x_body_b - x_body_a)
 	var body_xc := (x_body_a + x_body_b) * 0.5
-	b.boxp("da_mai_do", Vector3(body_xc, tread_yc, z_c), Vector3(body_dx, tread_t, center_w), c_rlo, Color.WHITE)
-	b.boxp("da_mai_vang", Vector3(body_xc, tread_yc, z_c - flight_w * 0.5 + bw * 0.5), Vector3(body_dx, tread_t, bw), c_ylo, Color.WHITE)
-	b.boxp("da_mai_vang", Vector3(body_xc, tread_yc, z_c + flight_w * 0.5 - bw * 0.5), Vector3(body_dx, tread_t, bw), c_ylo, Color.WHITE)
+	b.boxp("bac_granito_do", Vector3(body_xc, tread_yc, z_c), Vector3(body_dx, tread_t, center_w), c_rlo, c_rhi)
+	b.boxp("da_mai_vang", Vector3(body_xc, tread_yc, z_c - flight_w * 0.5 + bw * 0.5), Vector3(body_dx, tread_t, bw), c_ylo, c_yhi)
+	b.boxp("da_mai_vang", Vector3(body_xc, tread_yc, z_c + flight_w * 0.5 - bw * 0.5), Vector3(body_dx, tread_t, bw), c_ylo, c_yhi)
 
 
 func _add_east_door(
@@ -1541,36 +1736,36 @@ func _add_east_door(
 	# 2-leaf classroom door with golden terrazzo threshold, raised lower panels, vertical+horizontal security bars & 3D bitmask 'PHÒNG 101..305' sign!
 	var c_lo := Color(0.84, 0.86, 0.90)
 	var c_hi := Color(0.99, 0.99, 1.0)
-	var ft := 0.075
-	var fd := 0.075
+	var ft := 0.068
+	var fd := 0.052
 	var total_h := h + 0.42
 
 	# Terrazzo door threshold ('da_mai_vang', bottom = true)
 	b.box("da_mai_vang", Transform3D(Basis(), Vector3(x_wall + 0.030, y_fl + 0.008, z_c)),
 		Vector3(0.060, 0.016, w), Color(0.86, 0.83, 0.78), Color.WHITE, true)
 
-	# Outer white masonry/wood door frame (bottom = true for low-angle corridor cameras)
-	b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + total_h * 0.5, z_c - w * 0.5 - ft * 0.5)),
+	# Outer blue-grey door frame (bottom = true for low-angle corridor cameras)
+	b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + total_h * 0.5, z_c - w * 0.5 - ft * 0.5)),
 		Vector3(fd, total_h, ft), c_lo, c_hi, true)
-	b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + total_h * 0.5, z_c + w * 0.5 + ft * 0.5)),
+	b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + total_h * 0.5, z_c + w * 0.5 + ft * 0.5)),
 		Vector3(fd, total_h, ft), c_lo, c_hi, true)
-	b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + total_h + ft * 0.5, z_c)),
+	b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + total_h + ft * 0.5, z_c)),
 		Vector3(fd + 0.01, ft, w + ft * 2.0), c_lo, c_hi, true)
-	b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + h + ft * 0.5, z_c)),
+	b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + h + ft * 0.5, z_c)),
 		Vector3(fd, ft, w), c_lo, c_hi, true)
 
-	# Upper 2-pane transom fanlight + center mullion + vertical & horizontal white security bars
+	# Upper 2-pane transom fanlight + center mullion + vertical & horizontal security bars
 	var th := total_h - h - ft
 	if th > 0.08:
 		var y_tr_c := y_fl + h + ft + th * 0.5
 		b.boxp("kinh_cua", Vector3(x_wall + 0.018, y_tr_c, z_c),
 			Vector3(0.018, th, w), Color(0.68, 0.74, 0.84), Color(0.90, 0.94, 0.98))
-		b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + 0.040, y_tr_c, z_c)),
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + 0.040, y_tr_c, z_c)),
 			Vector3(0.036, th, 0.048), c_lo, c_hi, true)
-		b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + 0.030, y_tr_c, z_c)),
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + 0.030, y_tr_c, z_c)),
 			Vector3(0.018, 0.022, w - 0.02), Color(0.92, 0.94, 0.98), Color.WHITE, true)
 		for z_tv: float in [z_c - w * 0.25, z_c + w * 0.25]:
-			b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + 0.030, y_tr_c, z_tv)),
+			b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + 0.030, y_tr_c, z_tv)),
 				Vector3(0.018, th - 0.01, 0.020), Color(0.92, 0.94, 0.98), Color.WHITE, true)
 
 	# 2 distinct neutral slate-grey door leaves with raised center panel molding + barred upper glass
@@ -1603,10 +1798,10 @@ func _add_east_door(
 		if g_y1 > g_y0 + 0.05:
 			b.boxp("kinh_cua", Vector3(x_wall + 0.018, (g_y0 + g_y1) * 0.5, z_leaf),
 				Vector3(0.016, g_y1 - g_y0, inner_w), Color(0.72, 0.74, 0.76), Color(0.90, 0.92, 0.94))
-			b.boxp("cot_trang", Vector3(x_wall + 0.030, (g_y0 + g_y1) * 0.5, z_leaf),
+			b.boxp("cua_xanh_xam", Vector3(x_wall + 0.030, (g_y0 + g_y1) * 0.5, z_leaf),
 				Vector3(0.016, g_y1 - g_y0, 0.020), Color(0.92, 0.94, 0.98), Color.WHITE)
 			for gy_f: float in [0.34, 0.68]:
-				b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + 0.030, lerpf(g_y0, g_y1, gy_f), z_leaf)),
+				b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + 0.030, lerpf(g_y0, g_y1, gy_f), z_leaf)),
 					Vector3(0.016, 0.020, inner_w + 0.01), Color(0.92, 0.94, 0.98), Color.WHITE, true)
 
 		var z_hdl := z_c + side * 0.055
@@ -1625,6 +1820,202 @@ func _add_east_door(
 	b.box("bang_cong_xanh", Transform3D(Basis(), Vector3(x_wall + 0.029, y_sign, z_c)),
 		Vector3(0.012, 0.17, 0.48), Color(0.86, 0.90, 0.96), Color.WHITE, true)
 	_emit_east_room_sign_text(b, x_wall + 0.035, y_sign, z_c, floor_num, room_idx)
+
+
+func _add_north_gable_room_openings(
+	b: RefCounted,
+	x_wall: float,
+	y_fl: float,
+	z_pil_a: float,
+	z_pil_b: float,
+	floor_num: int
+) -> void:
+	# North gable bay 'bi = 0': recessed passage alcove + dark room door (+ upper window on floors > 1)
+	var c_lo := Color(0.84, 0.86, 0.90)
+	var c_hi := Color(0.99, 0.99, 1.0)
+	var c_dk := Color(0.30, 0.31, 0.33)
+	var c_dk_hi := Color(0.52, 0.53, 0.55)
+	var fd := 0.052
+	var ft := 0.068
+
+	if floor_num == 1:
+		# Narrow recessed dark passage alcove near z_pil_b
+		var z_alc := z_pil_b - 0.48
+		var w_alc := 0.68
+		var h_alc := 2.04
+		b.boxp("hoc_toi_sanh", Vector3(x_wall + 0.020, y_fl + h_alc * 0.5, z_alc),
+			Vector3(0.040, h_alc, w_alc), Color(0.16, 0.17, 0.19), Color(0.30, 0.31, 0.33))
+		b.box("tuong_kem_dam", Transform3D(Basis(), Vector3(x_wall + 0.030, y_fl + h_alc * 0.5, z_alc - w_alc * 0.5 - 0.030)),
+			Vector3(0.060, h_alc, 0.060), c_lo, c_hi, true)
+		b.box("tuong_kem_dam", Transform3D(Basis(), Vector3(x_wall + 0.030, y_fl + h_alc * 0.5, z_alc + w_alc * 0.5 + 0.030)),
+			Vector3(0.060, h_alc, 0.060), c_lo, c_hi, true)
+		b.box("tuong_kem_dam", Transform3D(Basis(), Vector3(x_wall + 0.030, y_fl + h_alc + 0.030, z_alc)),
+			Vector3(0.060, 0.060, w_alc + 0.120), c_lo, c_hi, true)
+
+		# Dark room door North of the alcove
+		var z_door := z_pil_b - 1.62
+		var w_door := 1.04
+		var h_door := 1.96
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + h_door * 0.5, z_door - w_door * 0.5 - ft * 0.5)),
+			Vector3(fd, h_door, ft), c_lo, c_hi, true)
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + h_door * 0.5, z_door + w_door * 0.5 + ft * 0.5)),
+			Vector3(fd, h_door, ft), c_lo, c_hi, true)
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + h_door + ft * 0.5, z_door)),
+			Vector3(fd + 0.01, ft, w_door + ft * 2.0), c_lo, c_hi, true)
+		b.boxp("cua_phong_sam", Vector3(x_wall + 0.020, y_fl + h_door * 0.5, z_door),
+			Vector3(0.030, h_door, w_door), c_dk, c_dk_hi)
+		b.box("cua_phong_sam", Transform3D(Basis(), Vector3(x_wall + 0.036, y_fl + h_door * 0.62, z_door)),
+			Vector3(0.010, 0.62, w_door - 0.16), Color(0.24, 0.25, 0.27), c_dk_hi, true)
+		b.box("inox_bong", Transform3D(Basis(), Vector3(x_wall + 0.046, y_fl + 0.98, z_door + 0.34)),
+			Vector3(0.014, 0.030, 0.120), Color(0.68, 0.74, 0.84), Color.WHITE, true)
+		# Small dark plaque above
+		b.box("cua_phong_sam", Transform3D(Basis(), Vector3(x_wall + 0.030, y_fl + h_door + 0.20, z_door)),
+			Vector3(0.014, 0.14, 0.36), Color(0.22, 0.23, 0.25), c_dk_hi, true)
+		# Skirting
+		b.box("gach_len_tuong", Transform3D(Basis(), Vector3(x_wall + 0.014, y_fl + 0.055, z_pil_a + (z_pil_b - z_pil_a) * 0.5)),
+			Vector3(0.028, 0.110, absf(z_pil_b - z_pil_a) - 0.06), Color(0.62, 0.60, 0.56), Color.WHITE, true)
+	else:
+		# Dark room door + upper window + skirting
+		var z_door := z_pil_b - 0.82
+		var w_door := 1.04
+		var h_door := 1.96
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + h_door * 0.5, z_door - w_door * 0.5 - ft * 0.5)),
+			Vector3(fd, h_door, ft), c_lo, c_hi, true)
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + h_door * 0.5, z_door + w_door * 0.5 + ft * 0.5)),
+			Vector3(fd, h_door, ft), c_lo, c_hi, true)
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + fd * 0.5, y_fl + h_door + ft * 0.5, z_door)),
+			Vector3(fd + 0.01, ft, w_door + ft * 2.0), c_lo, c_hi, true)
+		b.boxp("cua_phong_sam", Vector3(x_wall + 0.020, y_fl + h_door * 0.5, z_door),
+			Vector3(0.030, h_door, w_door), c_dk, c_dk_hi)
+		b.box("cua_phong_sam", Transform3D(Basis(), Vector3(x_wall + 0.036, y_fl + h_door * 0.62, z_door)),
+			Vector3(0.010, 0.62, w_door - 0.16), Color(0.24, 0.25, 0.27), c_dk_hi, true)
+		b.box("inox_bong", Transform3D(Basis(), Vector3(x_wall + 0.046, y_fl + 0.98, z_door + 0.34)),
+			Vector3(0.014, 0.030, 0.120), Color(0.68, 0.74, 0.84), Color.WHITE, true)
+		b.box("cua_phong_sam", Transform3D(Basis(), Vector3(x_wall + 0.030, y_fl + h_door + 0.20, z_door)),
+			Vector3(0.014, 0.14, 0.36), Color(0.22, 0.23, 0.25), c_dk_hi, true)
+		_add_wall_window_z(b, x_wall, 1.0, y_fl + 0.88, z_pil_a + 1.05, 0.96, 1.40, 2, true)
+		b.box("gach_len_tuong", Transform3D(Basis(), Vector3(x_wall + 0.014, y_fl + 0.055, z_pil_a + (z_pil_b - z_pil_a) * 0.5)),
+			Vector3(0.028, 0.110, absf(z_pil_b - z_pil_a) - 0.06), Color(0.62, 0.60, 0.56), Color.WHITE, true)
+
+
+func _build_stacked_wooden_desks(b: RefCounted, origin: Vector3) -> void:
+	# Static cluster of 2 side-by-side stacks of honey-varnished long wooden student desks & benches
+	var c_wood_lo := Color(0.62, 0.44, 0.22)
+	var c_wood_hi := Color(0.90, 0.72, 0.44)
+	var c_wood_dk := Color(0.48, 0.33, 0.16)
+	var c_wood_dk_hi := Color(0.72, 0.55, 0.30)
+	var desk_w := 0.44
+	var desk_l := 1.14
+	var desk_h := 0.74
+	var bench_w := 0.28
+	var bench_l := 1.14
+
+	for z_off: float in [-0.62, 0.62]:
+		for tier: int in [0, 1]:
+			var y_t := origin.y + float(tier) * 0.75
+			var yaw := 0.032 if tier == 0 else -0.032
+			var basis_t := Basis(Vector3.UP, yaw)
+			var z_t := origin.z + z_off
+			var x_t := origin.x
+
+			# Desk top plank
+			b.box("go_ban_hoc_vecni", Transform3D(basis_t, Vector3(x_t, y_t + desk_h - 0.014, z_t)),
+				Vector3(desk_w, 0.028, desk_l), c_wood_lo, c_wood_hi, true)
+			# Under-desk book shelf box
+			b.box("go_ban_hoc_vecni", Transform3D(basis_t, Vector3(x_t, y_t + 0.34, z_t)),
+				Vector3(desk_w - 0.10, 0.14, desk_l - 0.14), c_wood_dk, c_wood_dk_hi, true)
+			# 4 square wooden legs
+			for sx: float in [-1.0, 1.0]:
+				for sz: float in [-1.0, 1.0]:
+					b.box("go_ban_hoc_vecni", Transform3D(basis_t, Vector3(
+						x_t + sx * (desk_w * 0.5 - 0.030),
+						y_t + (desk_h - 0.028) * 0.5,
+						z_t + sz * (desk_l * 0.5 - 0.040))),
+						Vector3(0.042, desk_h - 0.028, 0.042), c_wood_dk, c_wood_dk_hi, true)
+			# Lower stretchers
+			for sz2: float in [-1.0, 1.0]:
+				b.box("go_ban_hoc_vecni", Transform3D(basis_t, Vector3(x_t, y_t + 0.16, z_t + sz2 * (desk_l * 0.5 - 0.040))),
+					Vector3(desk_w - 0.10, 0.030, 0.030), c_wood_dk, c_wood_dk_hi, true)
+			b.box("go_ban_hoc_vecni", Transform3D(basis_t, Vector3(x_t, y_t + 0.16, z_t)),
+				Vector3(0.030, 0.030, desk_l - 0.10), c_wood_dk, c_wood_dk_hi, true)
+
+			# Paired long wooden student bench (offset toward -X)
+			var x_b := x_t - desk_w * 0.5 - bench_w * 0.5 - 0.06
+			b.box("go_ban_hoc_vecni", Transform3D(basis_t, Vector3(x_b, y_t + 0.43, z_t)),
+				Vector3(bench_w, 0.030, bench_l), c_wood_lo, c_wood_hi, true)
+			for sx2: float in [-1.0, 1.0]:
+				for sz3: float in [-1.0, 1.0]:
+					b.box("go_ban_hoc_vecni", Transform3D(basis_t, Vector3(
+						x_b + sx2 * (bench_w * 0.5 - 0.026),
+						y_t + 0.215,
+						z_t + sz3 * (bench_l * 0.5 - 0.040))),
+						Vector3(0.036, 0.43, 0.036), c_wood_dk, c_wood_dk_hi, true)
+			for sz4: float in [-1.0, 1.0]:
+				b.box("go_ban_hoc_vecni", Transform3D(basis_t, Vector3(x_b, y_t + 0.18, z_t + sz4 * (bench_l * 0.5 - 0.040))),
+					Vector3(bench_w - 0.08, 0.026, 0.026), c_wood_dk, c_wood_dk_hi, true)
+			# 2 rear backrest posts + top rail + 6 vertical wooden backrest slats
+			var x_r := x_b - bench_w * 0.5 + 0.030
+			for sz5: float in [-1.0, 1.0]:
+				b.box("go_ban_hoc_vecni", Transform3D(basis_t, Vector3(x_r, y_t + 0.60, z_t + sz5 * (bench_l * 0.5 - 0.040))),
+					Vector3(0.036, 0.34, 0.036), c_wood_dk, c_wood_dk_hi, true)
+			b.box("go_ban_hoc_vecni", Transform3D(basis_t, Vector3(x_r, y_t + 0.755, z_t)),
+				Vector3(0.040, 0.030, bench_l - 0.06), c_wood_lo, c_wood_hi, true)
+			for si: int in range(6):
+				var z_s := z_t - (bench_l - 0.14) * 0.5 + (bench_l - 0.14) * (float(si) / 5.0)
+				b.box("go_ban_hoc_vecni", Transform3D(basis_t, Vector3(x_r, y_t + 0.605, z_s)),
+					Vector3(0.016, 0.270, 0.046), c_wood_dk, c_wood_dk_hi, true)
+
+
+func _build_corridor_notice_cabinet(b: RefCounted, origin: Vector3) -> void:
+	# Static corridor notice cabinet facing East (+X): iron legs, felt display box, pitched roof
+	var c_iron_lo := Color(0.30, 0.34, 0.36)
+	var c_iron_hi := Color(0.56, 0.60, 0.62)
+	var c_wood_lo := Color(0.62, 0.44, 0.22)
+	var c_wood_hi := Color(0.90, 0.72, 0.44)
+	var c_roof_lo := Color(0.42, 0.20, 0.16)
+	var c_roof_hi := Color(0.68, 0.38, 0.30)
+	var w_cab := 0.95
+	var d_cab := 0.11
+
+	# 2 slender iron legs + footplates + cross-tie
+	for sz: float in [-1.0, 1.0]:
+		var z_l := origin.z + sz * 0.39
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(origin.x, origin.y + 0.35, z_l)),
+			Vector3(0.038, 0.70, 0.038), c_iron_lo, c_iron_hi, true)
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(origin.x, origin.y + 0.010, z_l)),
+			Vector3(0.110, 0.020, 0.110), c_iron_lo, c_iron_hi, true)
+	b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(origin.x, origin.y + 0.18, origin.z)),
+		Vector3(0.026, 0.026, 0.78), c_iron_lo, c_iron_hi, true)
+
+	# Display box case
+	b.box("mai_bang_tin_nau_do", Transform3D(Basis(), Vector3(origin.x, origin.y + 1.11, origin.z)),
+		Vector3(d_cab, 0.82, w_cab), c_roof_lo, c_roof_hi, true)
+	# Felt board
+	b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(origin.x + 0.048, origin.y + 1.11, origin.z)),
+		Vector3(0.014, 0.72, w_cab - 0.10), Color(0.24, 0.30, 0.34), Color(0.44, 0.52, 0.56), true)
+	# 3 static white paper sheets
+	for pi: int in range(3):
+		var z_p := origin.z - 0.28 + 0.28 * float(pi)
+		b.box("bien_nen_trang", Transform3D(Basis(), Vector3(origin.x + 0.058, origin.y + 1.13, z_p)),
+			Vector3(0.006, 0.30, 0.20), Color(0.94, 0.94, 0.92), Color.WHITE, true)
+	# Sash + center stile
+	b.box("go_ban_hoc_vecni", Transform3D(Basis(), Vector3(origin.x + 0.056, origin.y + 1.11, origin.z)),
+		Vector3(0.020, 0.76, 0.030), c_wood_lo, c_wood_hi, true)
+	b.box("go_ban_hoc_vecni", Transform3D(Basis(), Vector3(origin.x + 0.056, origin.y + 1.11, origin.z - w_cab * 0.5 + 0.020)),
+		Vector3(0.020, 0.76, 0.030), c_wood_lo, c_wood_hi, true)
+	b.box("go_ban_hoc_vecni", Transform3D(Basis(), Vector3(origin.x + 0.056, origin.y + 1.11, origin.z + w_cab * 0.5 - 0.020)),
+		Vector3(0.020, 0.76, 0.030), c_wood_lo, c_wood_hi, true)
+	# Front glass
+	b.boxp("kinh_cua", Vector3(origin.x + 0.062, origin.y + 1.11, origin.z),
+		Vector3(0.008, 0.70, w_cab - 0.12), Color(0.72, 0.78, 0.84), Color(0.92, 0.96, 1.0))
+
+	# Small overhanging pitched roof: 2 wings offset along X, shedding rain East/West
+	for sx: float in [-1.0, 1.0]:
+		var basis_r := Basis(Vector3.BACK, -sx * 0.28)
+		b.box("mai_bang_tin_nau_do", Transform3D(basis_r, Vector3(origin.x + sx * 0.068, origin.y + 1.59, origin.z)),
+			Vector3(0.155, 0.022, 1.00), c_roof_lo, c_roof_hi, true)
+	b.box("mai_bang_tin_nau_do", Transform3D(Basis(), Vector3(origin.x, origin.y + 1.665, origin.z)),
+		Vector3(0.10, 0.030, 1.00), c_roof_lo, c_roof_hi, true)
 
 
 func _emit_east_room_sign_text(
@@ -1719,37 +2110,37 @@ func _add_wall_window_z(
 ) -> void:
 	var c_lo := Color(0.84, 0.86, 0.90)
 	var c_hi := Color(0.99, 0.99, 1.0)
-	var ft := 0.065
-	var fd := 0.065
+	var ft := 0.052
+	var fd := 0.048
 	var x_frame := x_wall + dir_x * (fd * 0.5)
 
-	b.boxp("cot_trang", Vector3(x_frame, y_bot + h * 0.5, z_c - w * 0.5 - ft * 0.5),
+	b.boxp("cua_xanh_xam", Vector3(x_frame, y_bot + h * 0.5, z_c - w * 0.5 - ft * 0.5),
 		Vector3(fd, h + ft, ft), c_lo, c_hi)
-	b.boxp("cot_trang", Vector3(x_frame, y_bot + h * 0.5, z_c + w * 0.5 + ft * 0.5),
+	b.boxp("cua_xanh_xam", Vector3(x_frame, y_bot + h * 0.5, z_c + w * 0.5 + ft * 0.5),
 		Vector3(fd, h + ft, ft), c_lo, c_hi)
-	b.box("cot_trang", Transform3D(Basis(), Vector3(x_frame, y_bot + h + ft * 0.5, z_c)),
+	b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_frame, y_bot + h + ft * 0.5, z_c)),
 		Vector3(fd + 0.02, ft, w + ft * 2.0), c_lo, c_hi, true)
-	b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + dir_x * 0.048, y_bot - 0.04, z_c)),
+	b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + dir_x * 0.048, y_bot - 0.04, z_c)),
 		Vector3(0.096, 0.08, w + ft * 2.0), c_lo, c_hi, true)
 
 	if with_security_bars:
-		# 3-layer East corridor window: deep glass -> white security bars -> 4-side 'cua_xanh_xam' sash + split casement stiles (Góc 16 Action 6!)
+		# 3-layer East corridor window: deep glass -> blue-grey security bars -> 4-side 'cua_xanh_xam' sash + split casement stiles
 		b.boxp("kinh_cua", Vector3(x_wall + dir_x * 0.015, y_bot + h * 0.5, z_c),
 			Vector3(0.016, h, w), Color(0.70, 0.72, 0.74), Color(0.88, 0.90, 0.92))
 		var n_bars := maxi(5, int(round(w / 0.13)))
 		for bi_s in range(1, n_bars):
 			var zb_s := (z_c - w * 0.5) + w * (float(bi_s) / float(n_bars))
-			b.boxp("cot_trang", Vector3(x_wall + dir_x * 0.030, y_bot + h * 0.5, zb_s),
+			b.boxp("cua_xanh_xam", Vector3(x_wall + dir_x * 0.030, y_bot + h * 0.5, zb_s),
 				Vector3(0.014, h - 0.04, 0.022), Color(0.92, 0.94, 0.96), Color.WHITE)
 		for by_f: float in [0.24, 0.48, 0.86]:
-			b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + dir_x * 0.030, y_bot + h * by_f, z_c)),
+			b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + dir_x * 0.030, y_bot + h * by_f, z_c)),
 				Vector3(0.014, 0.022, w - 0.04), Color(0.92, 0.94, 0.96), Color.WHITE, true)
 
 		var c_sash_lo := Color(0.64, 0.65, 0.66)
 		var c_sash_hi := Color(0.86, 0.87, 0.88)
 		var x_sash := x_wall + dir_x * 0.046
 		var fr_s := 0.036
-		# 4-sided outer blue-grey sash frame inside white masonry surround
+		# 4-sided outer blue-grey sash frame inside masonry surround
 		b.boxp("cua_xanh_xam", Vector3(x_sash, y_bot + h * 0.5, z_c - w * 0.5 + fr_s * 0.5),
 			Vector3(0.024, h, fr_s), c_sash_lo, c_sash_hi)
 		b.boxp("cua_xanh_xam", Vector3(x_sash, y_bot + h * 0.5, z_c + w * 0.5 - fr_s * 0.5),
@@ -1786,9 +2177,9 @@ func _add_wall_window_z(
 			Vector3(0.022, h, w), Color(0.82, 0.86, 0.93), Color.WHITE)
 		for pi in range(1, panes):
 			var zm := (z_c - w * 0.5) + w * (float(pi) / float(panes))
-			b.boxp("cot_trang", Vector3(x_wall + dir_x * 0.036, y_bot + h * 0.5, zm),
+			b.boxp("cua_xanh_xam", Vector3(x_wall + dir_x * 0.036, y_bot + h * 0.5, zm),
 				Vector3(0.028, h, 0.044), c_lo, c_hi)
-		b.box("cot_trang", Transform3D(Basis(), Vector3(x_wall + dir_x * 0.036, y_bot + h * 0.72, z_c)),
+		b.box("cua_xanh_xam", Transform3D(Basis(), Vector3(x_wall + dir_x * 0.036, y_bot + h * 0.72, z_c)),
 			Vector3(0.028, 0.044, w), c_lo, c_hi, true)
 
 
@@ -2052,48 +2443,38 @@ func _emit_3d_bitmask_line(
 					col += 1
 
 
-func _build_first_floor_awning(
-	b: RefCounted,
-	x_w: float,
-	x_part: float,
-	x_gable_pil_e: float,
-	x_col_cx: float,
-	x_e: float,
-	z_n: float,
-	z_s: float,
-	z_col_s: float,
-	z_sn: float,
-	z_ss: float,
-	z_cols: Array[float],
-	mid_open_bay: int,
-	col_size: float,
-	y_bot: float,
-	y_std_top: float,
-	y_porch_top: float,
-	std_ext: float,
-	porch_ext: float
-) -> void:
-	var fascia_h := 0.13
-	var y_eave_top := y_bot + fascia_h # 3.41
-	var x_lobby_join := x_part - 0.12 # +2.08
-	var c_trim_lo := Color(0.86, 0.87, 0.91)
+func _build_first_floor_awning(b: RefCounted, x_w: float, x_part: float, x_gable_pil_e: float, x_col_cx: float, x_e: float, z_n: float, z_s: float, z_cols: Array[float], col_size: float, y_bot: float, y_std_top: float, y_porch_top: float, std_ext: float, porch_ext: float) -> void:
+	var y_eave_top := y_bot + 0.13
+	var y_drip := 2.68
+	var y_eave := 2.86
+	var y_in_sof := 3.26
+	var x_lobby_join := x_part - 0.12
+	var x_out := x_e + porch_ext
+	var z_out := z_s + 1.42
+	var z_n_porch_join := z_cols[1] - 0.18
+	var z_s_nsw_join := z_cols[2] + 0.18
+	var z_n_ssw_join := z_cols[6] - 0.18
+	var c_trim_lo := Color(0.85, 0.86, 0.90)
 	var c_trim_hi := Color(0.99, 0.99, 1.0)
 
-	# 1) West side + North classroom gable + South classroom gable
+	var pts_in: Array[Vector2] = [
+		Vector2(x_lobby_join, z_s),
+		Vector2(x_w, z_s),
+		Vector2(x_w, z_n),
+		Vector2(x_e, z_n),
+		Vector2(x_e, z_n_porch_join),
+	]
+	var pts_out: Array[Vector2] = [
+		Vector2(x_lobby_join, z_s + std_ext),
+		Vector2(x_w - std_ext, z_s + std_ext),
+		Vector2(x_w - std_ext, z_n - std_ext),
+		Vector2(x_e + std_ext, z_n - std_ext),
+		Vector2(x_e + std_ext, z_n_porch_join),
+	]
 	_emit_skirt_chain(
 		b,
-		[
-			Vector2(x_lobby_join, z_s),
-			Vector2(x_w, z_s),
-			Vector2(x_w, z_n),
-			Vector2(x_lobby_join, z_n),
-		],
-		[
-			Vector2(x_lobby_join, z_s + std_ext),
-			Vector2(x_w - std_ext, z_s + std_ext),
-			Vector2(x_w - std_ext, z_n - std_ext),
-			Vector2(x_lobby_join, z_n - std_ext),
-		],
+		pts_in,
+		pts_out,
 		y_bot,
 		y_eave_top,
 		y_std_top,
@@ -2104,40 +2485,30 @@ func _build_first_floor_awning(
 		false
 	)
 
-	# 2-tier haunched concrete console brackets under West seno (Góc 15 Action 6!) + 2 border-only brackets on N/S gables (0 middle sign bracket, Góc 14 Action 5!)
 	for zc: float in z_cols:
 		b.box("cot_trang", Transform3D(Basis(), Vector3(x_w - 0.35, y_bot - 0.055, zc)),
 			Vector3(0.70, 0.11, 0.22), c_trim_lo, c_trim_hi, true)
 		b.box("cot_trang", Transform3D(Basis(), Vector3(x_w - 0.18, y_bot - 0.135, zc)),
 			Vector3(0.36, 0.055, 0.22), c_trim_lo, c_trim_hi, true)
+
 	for sgn: float in [-1.0, 1.0]:
 		for x_gb: float in [x_w + 0.36, x_gable_pil_e - 0.14]:
 			b.box("cot_trang", Transform3D(Basis(), Vector3(x_gb, y_bot - 0.065, sgn * (z_s + 0.33))),
 				Vector3(0.16, 0.13, 0.66), c_trim_lo, c_trim_hi, true)
 
-	# 2) Middle East corridor awning across the 5 classroom bays + watertight end caps at za_mid / zb_mid (Góc 16 Action 2!)
-	var z_sn_join := z_sn + 0.36
-	var z_ss_join := z_ss - 0.36
-	var za_mid: float = z_cols[mid_open_bay] + col_size * 0.5 - 0.04
-	var zb_mid: float = z_cols[mid_open_bay + 1] - col_size * 0.5 + 0.04
+	b.box("cot_trang", Transform3D(Basis(), Vector3(x_e + 0.33, y_bot - 0.06, z_cols[0])),
+		Vector3(0.66, 0.12, 0.16), c_trim_lo, c_trim_hi, true)
+
+	var z_sp0 := minf(z_n, z_n_porch_join)
+	var z_sp1 := maxf(z_n, z_n_porch_join)
+	if z_sp1 > z_sp0 + 0.05:
+		b.box("cot_trang", Transform3D(Basis(), Vector3(x_e - 0.02, (y_bot + y_std_top) * 0.5, (z_sp0 + z_sp1) * 0.5)),
+			Vector3(0.04, y_std_top - y_bot, z_sp1 - z_sp0), c_trim_lo, c_trim_hi, true)
 
 	_emit_skirt_chain(
 		b,
-		[Vector2(x_e, z_sn_join), Vector2(x_e, za_mid)],
-		[Vector2(x_e + std_ext, z_sn_join), Vector2(x_e + std_ext, za_mid)],
-		y_bot,
-		y_eave_top,
-		y_std_top,
-		false,
-		"seno_kem_hong",
-		false,
-		{},
-		false
-	)
-	_emit_skirt_chain(
-		b,
-		[Vector2(x_e, zb_mid), Vector2(x_e, z_ss_join)],
-		[Vector2(x_e + std_ext, zb_mid), Vector2(x_e + std_ext, z_ss_join)],
+		[Vector2(x_e, z_s_nsw_join), Vector2(x_e, z_n_ssw_join)],
+		[Vector2(x_e + std_ext, z_s_nsw_join), Vector2(x_e + std_ext, z_n_ssw_join)],
 		y_bot,
 		y_eave_top,
 		y_std_top,
@@ -2148,352 +2519,555 @@ func _build_first_floor_awning(
 		false
 	)
 
-	# Watertight end-section closure caps + brown fascia returns at za_mid & zb_mid (eliminates triangular holes in loop1/goc_16.png!)
-	var y_drip_e := y_bot - 0.05
-	b.quad("cot_trang",
-		Vector3(x_e, y_drip_e, za_mid),
-		Vector3(x_e + std_ext, y_drip_e, za_mid),
-		Vector3(x_e + std_ext, y_eave_top, za_mid),
-		Vector3(x_e, y_std_top, za_mid),
-		Vector3.BACK, c_trim_lo, c_trim_hi)
-	b.box("diem_mai_nau", Transform3D(Basis(), Vector3(x_e + std_ext * 0.5, (y_drip_e + y_eave_top) * 0.5, za_mid + 0.008)),
-		Vector3(std_ext, y_eave_top - y_drip_e, 0.016), Color(0.86, 0.82, 0.82), Color.WHITE, true)
+	for zi: int in [3, 4, 5]:
+		if zi >= 0 and zi < z_cols.size():
+			b.box("cot_trang", Transform3D(Basis(), Vector3(x_e + 0.33, y_bot - 0.06, z_cols[zi])),
+				Vector3(0.66, 0.12, 0.16), c_trim_lo, c_trim_hi, true)
 
-	b.quad("cot_trang",
-		Vector3(x_e + std_ext, y_drip_e, zb_mid),
-		Vector3(x_e, y_drip_e, zb_mid),
-		Vector3(x_e, y_std_top, zb_mid),
-		Vector3(x_e + std_ext, y_eave_top, zb_mid),
-		Vector3.FORWARD, c_trim_lo, c_trim_hi)
-	b.box("diem_mai_nau", Transform3D(Basis(), Vector3(x_e + std_ext * 0.5, (y_drip_e + y_eave_top) * 0.5, zb_mid - 0.008)),
-		Vector3(std_ext, y_eave_top - y_drip_e, 0.016), Color(0.86, 0.82, 0.82), Color.WHITE, true)
+	var zc0 := minf(z_s_nsw_join, z_n_ssw_join)
+	var zc1 := maxf(z_s_nsw_join, z_n_ssw_join)
+	if zc1 > zc0 + 0.05:
+		b.box("cot_trang", Transform3D(Basis(), Vector3(x_e - 0.02, (y_bot + y_std_top) * 0.5, (zc0 + zc1) * 0.5)),
+			Vector3(0.04, y_std_top - y_bot, zc1 - zc0), c_trim_lo, c_trim_hi, true)
 
-	# Console brackets under East corridor awning at intermediate column axes
-	for ci_e in range(2, z_cols.size() - 2):
-		if ci_e == mid_open_bay or ci_e == mid_open_bay + 1:
-			continue
-		var z_ce: float = z_cols[ci_e]
-		b.box("cot_trang", Transform3D(Basis(), Vector3(x_e + 0.33, y_bot - 0.06, z_ce)),
-			Vector3(0.66, 0.12, 0.16), c_trim_lo, c_trim_hi, true)
+	_emit_east_bay_porch_canopy(
+		b,
+		x_e,
+		x_out,
+		z_n_porch_join,
+		z_s_nsw_join,
+		y_drip,
+		y_eave,
+		y_porch_top,
+		y_in_sof,
+		y_std_top,
+		y_bot,
+		std_ext,
+		z_cols
+	)
 
-	# Solid double-sided spandrel closure along East corridor seno inner wall
-	for seg_z: Array in [[z_sn_join, za_mid], [zb_mid, z_ss_join]]:
-		var z_a: float = seg_z[0]
-		var z_b: float = seg_z[1]
-		if z_b > z_a + 0.05:
-			b.box("cot_trang", Transform3D(Basis(), Vector3(x_e - 0.02, (y_bot + y_std_top) * 0.5, (z_a + z_b) * 0.5)),
-				Vector3(0.04, y_std_top - y_bot, z_b - z_a), c_trim_lo, c_trim_hi, true)
-
-	# Raised stepped central entrance canopy at mid_open_bay
-	if mid_open_bay >= 0 and mid_open_bay < z_cols.size() - 1 and zb_mid > za_mid:
-		var raise_dy := 0.44
-		var raise_ext := std_ext + 0.24
-		var z_raise_a := za_mid - 0.18
-		var z_raise_b := zb_mid + 0.18
-		var y_r_bot := y_bot + raise_dy
-		var y_r_eave := y_eave_top + raise_dy
-		var y_r_top := y_std_top + raise_dy
-		_emit_raised_mid_canopy(b, x_e, raise_ext, z_raise_a, z_raise_b, y_r_bot, y_r_eave, y_r_top)
-		for z_rc: float in [z_cols[mid_open_bay], z_cols[mid_open_bay + 1]]:
-			b.box("cot_trang", Transform3D(Basis(), Vector3(x_e + raise_ext * 0.42, y_r_bot - 0.06, z_rc)),
-				Vector3(raise_ext * 0.84, 0.12, 0.18), c_trim_lo, c_trim_hi, true)
-
-	# Part B: 3-way hipped stairwell porch canopies with exterior-only console ribs & sealed spandrel collars!
-	_emit_porch_canopy(b, x_lobby_join, x_gable_pil_e, x_col_cx, x_e, z_n, z_sn_join, absf(z_col_s), absf(z_sn), -1.0, std_ext, porch_ext, y_bot, y_eave_top, y_std_top, y_porch_top)
-	_emit_porch_canopy(b, x_lobby_join, x_gable_pil_e, x_col_cx, x_e, z_s, z_ss_join, absf(z_col_s), absf(z_ss), +1.0, std_ext, porch_ext, y_bot, y_eave_top, y_std_top, y_porch_top)
+	_emit_porch_canopy(
+		b,
+		x_lobby_join,
+		x_e,
+		z_s,
+		z_n_ssw_join,
+		z_out,
+		x_out,
+		y_drip,
+		y_eave,
+		y_porch_top,
+		y_in_sof,
+		y_std_top,
+		y_bot,
+		std_ext,
+		z_cols
+	)
 
 
-func _emit_raised_mid_canopy(
+func _emit_bar_between(
+	b: RefCounted,
+	mat: String,
+	pa: Vector3,
+	pb: Vector3,
+	w: float,
+	h: float,
+	c_lo: Color,
+	c_hi: Color,
+	bottom: bool
+) -> void:
+	var sv := pb - pa
+	var sl := sv.length()
+	if sl < 0.008:
+		return
+	var sd := sv / sl
+	var sr := Vector3.UP.cross(sd)
+	if sr.length() < 0.0001:
+		sr = Vector3.RIGHT
+	sr = sr.normalized()
+	var su := sd.cross(sr).normalized()
+	if su.y < 0.0:
+		su = -su
+		sr = sd.cross(su).normalized()
+	b.box(mat, Transform3D(Basis(sr, su, sd), (pa + pb) * 0.5), Vector3(w, h, sl), c_lo, c_hi, bottom)
+
+
+func _emit_tile_ridge(b: RefCounted, pa: Vector3, pb: Vector3, c_lo: Color, c_hi: Color) -> void:
+	var sv := pb - pa
+	var sl := sv.length()
+	if sl < 0.05:
+		return
+	var sd := sv / sl
+	var sr := Vector3.UP.cross(sd)
+	if sr.length() < 0.0001:
+		sr = Vector3.RIGHT
+	sr = sr.normalized()
+	var su := sd.cross(sr).normalized()
+	if su.y < 0.0:
+		su = -su
+		sr = sd.cross(su).normalized()
+	var bs := Basis(sr, su, sd)
+	b.box("mai_ngoi_do", Transform3D(bs, (pa + pb) * 0.5 + su * 0.010),
+		Vector3(0.086, 0.048, sl), c_lo, c_hi, true)
+	b.box("nep_vua_xam_moc", Transform3D(bs, pb + su * 0.010),
+		Vector3(0.092, 0.030, 0.045), Color(0.62, 0.62, 0.60), Color(0.84, 0.84, 0.80), true)
+
+
+func _emit_console_bracket(
 	b: RefCounted,
 	x_e: float,
-	ext: float,
+	x_out: float,
+	y_in_sof: float,
+	y_drip: float,
+	z: float,
+	c_lo: Color,
+	c_hi: Color
+) -> void:
+	var pa := Vector3(x_e, y_in_sof - 0.058, z)
+	var pb := Vector3(x_e + (x_out - x_e) * 0.72, lerpf(y_in_sof, y_drip, 0.72) - 0.058, z)
+	_emit_bar_between(b, "cot_trang", pa, pb, 0.16, 0.12, c_lo, c_hi, true)
+
+
+func _emit_east_bay_porch_canopy(
+	b: RefCounted,
+	x_e: float,
+	x_out: float,
 	z_a: float,
 	z_b: float,
-	y_bot: float,
-	y_eave_top: float,
-	y_top: float
-) -> void:
-	var c_trim_lo := Color(0.85, 0.86, 0.90)
-	var c_trim_hi := Color(0.99, 0.99, 1.0)
-
-	_emit_skirt_chain(
-		b,
-		[Vector2(x_e, z_a), Vector2(x_e, z_b)],
-		[Vector2(x_e + ext, z_a), Vector2(x_e + ext, z_b)],
-		y_bot,
-		y_eave_top,
-		y_top,
-		false,
-		"seno_kem_hong",
-		false,
-		{},
-		true
-	)
-
-	# Solid 2-sided concrete spandrel closure box (replaces single-sided culled quad, Góc 16 Action 2!)
-	b.box("cot_trang", Transform3D(Basis(), Vector3(x_e - 0.02, ((y_bot - 0.44) + y_top) * 0.5, (z_a + z_b) * 0.5)),
-		Vector3(0.06, y_top - (y_bot - 0.44), z_b - z_a), c_trim_lo, c_trim_hi, true)
-
-
-func _emit_porch_canopy(
-	b: RefCounted,
-	x_in_w: float,
-	x_gable_pil_e: float,
-	x_col_cx: float,
-	x_in_e: float,
-	z_gable: float,
-	z_inner: float,
-	z_col_abs: float,
-	z_stair_abs: float,
-	sgn_z: float,
-	std_ext: float,
-	porch_ext: float,
-	y_bot: float,
-	y_eave_top: float,
+	y_drip: float,
+	y_eave: float,
+	y_porch_top: float,
+	y_in_sof: float,
 	y_std_top: float,
-	y_porch_top: float
+	y_bot: float,
+	std_ext: float,
+	z_cols: Array[float]
 ) -> void:
-	# Watertight 3-sided hipped stairwell porch canopy with sloped red-tiled roof eaves ('mai_ngoi_do') above N & S porches (#07 & #08)!
 	var c_roof_lo := Color(0.86, 0.82, 0.84)
 	var c_roof_hi := Color(1.0, 0.98, 0.96)
 	var c_trim_lo := Color(0.85, 0.86, 0.90)
 	var c_trim_hi := Color(0.99, 0.99, 1.0)
-	var c_soffit := Color(0.92, 0.92, 0.95)
-	var y_drip_bot := y_bot - 0.05
-	var tile_t := 0.044
-	var tile_ext := 0.065
-	var dy_ext := (y_porch_top - y_eave_top) * (tile_ext / maxf(0.4, porch_ext))
+	var c_soffit := Color(0.86, 0.87, 0.89)
+	var c_band_lo := Color(0.38, 0.22, 0.19)
+	var c_band_hi := Color(0.56, 0.34, 0.29)
 
-	var z_out := z_gable + sgn_z * porch_ext
-	var x_out := x_in_e + porch_ext
-	var r0 := Vector2(x_in_w + 0.48, z_gable)
-	var r1 := Vector2(x_in_e, z_gable)
-	var r2 := Vector2(x_in_e, z_inner + sgn_z * 0.52)
+	var y_eave_std := y_bot + 0.13
+	var y_sof_std := y_bot - 0.05
 
-	var w_join_in := Vector2(x_in_w, z_gable)
-	var w_join_out := Vector2(x_in_w, z_gable + sgn_z * std_ext)
-	var e1 := Vector2(x_in_w + 0.48, z_out)
-	var e2 := Vector2(x_out, z_out)
-	var e3 := Vector2(x_out, z_inner + sgn_z * 0.52)
-	var c_join_out := Vector2(x_in_e + std_ext, z_inner)
-	var c_join_in := Vector2(x_in_e, z_inner)
-
-	var e1_tile := e1 + Vector2(0.0, sgn_z * tile_ext)
-	var e2_tile := e2 + Vector2(tile_ext, sgn_z * tile_ext)
-	var e3_tile := e3 + Vector2(tile_ext, 0.0)
-
-	var quads := [
-		[Vector3(w_join_in.x, y_std_top, w_join_in.y), Vector3(r0.x, y_porch_top, r0.y), w_join_out, e1, w_join_out, e1_tile, 0.0, dy_ext],
-		[Vector3(r0.x, y_porch_top, r0.y), Vector3(r1.x, y_porch_top, r1.y), e1, e2, e1_tile, e2_tile, dy_ext, dy_ext],
-		[Vector3(r1.x, y_porch_top, r1.y), Vector3(r2.x, y_porch_top, r2.y), e2, e3, e2_tile, e3_tile, dy_ext, dy_ext],
-		[Vector3(r2.x, y_porch_top, r2.y), Vector3(c_join_in.x, y_std_top, c_join_in.y), e3, c_join_out, e3_tile, c_join_out, dy_ext, 0.0],
+	var in_pos: Array[Vector2] = [
+		Vector2(x_e, z_a),
+		Vector2(x_e, z_a + 0.34),
+		Vector2(x_e, z_b - 0.34),
+		Vector2(x_e, z_b),
 	]
+	var in_ry: Array[float] = [y_std_top, y_porch_top, y_porch_top, y_std_top]
+	var in_sy: Array[float] = [y_bot, y_in_sof, y_in_sof, y_bot]
+	var out_pos: Array[Vector2] = [
+		Vector2(x_e + std_ext, z_a),
+		Vector2(x_out, z_a + 0.46),
+		Vector2(x_out, z_b - 0.46),
+		Vector2(x_e + std_ext, z_b),
+	]
+	var out_ry: Array[float] = [y_eave_std, y_eave, y_eave, y_eave_std]
+	var out_sy: Array[float] = [y_sof_std, y_drip, y_drip, y_sof_std]
 
-	for qi in quads.size():
-		var qd: Array = quads[qi]
-		var ai_t: Vector3 = qd[0]
-		var bi_t: Vector3 = qd[1]
-		var oa: Vector2 = qd[2]
-		var ob: Vector2 = qd[3]
-		var oa_tile: Vector2 = qd[4]
-		var ob_tile: Vector2 = qd[5]
-		var dya: float = qd[6]
-		var dyb: float = qd[7]
-		if sgn_z > 0.0:
-			var tmp_t := ai_t
-			ai_t = bi_t
-			bi_t = tmp_t
-			var tmp_o := oa
-			oa = ob
-			ob = tmp_o
-			var tmp_ot := oa_tile
-			oa_tile = ob_tile
-			ob_tile = tmp_ot
-			var tmp_dy := dya
-			dya = dyb
-			dyb = tmp_dy
+	for k: int in range(3):
+		_emit_porch_panel(
+			b,
+			in_pos[k], in_pos[k + 1],
+			out_pos[k], out_pos[k + 1],
+			in_ry[k], in_ry[k + 1],
+			out_ry[k], out_ry[k + 1],
+			in_sy[k], in_sy[k + 1],
+			out_sy[k], out_sy[k + 1],
+			c_roof_lo, c_roof_hi, c_trim_lo, c_trim_hi, c_soffit, c_band_lo, c_band_hi
+		)
 
-		var ai2 := Vector2(ai_t.x, ai_t.z)
-		var bi2 := Vector2(bi_t.x, bi_t.z)
-		var oa_lip := oa.lerp(ai2, 0.11)
-		var ob_lip := ob.lerp(bi2, 0.11)
+	for k: int in range(4):
+		_emit_ridge_cap(
+			b,
+			Vector3(in_pos[k].x, in_ry[k], in_pos[k].y),
+			Vector3(out_pos[k].x, out_ry[k], out_pos[k].y),
+			0.085, 0.048, "mai_ngoi_do", c_roof_lo, c_roof_hi
+		)
 
-		var ao_e := Vector3(oa.x, y_eave_top, oa.y)
-		var bo_e := Vector3(ob.x, y_eave_top, ob.y)
-		var ai_b := Vector3(ai2.x, y_bot, ai2.y)
-		var bi_b := Vector3(bi2.x, y_bot, bi2.y)
-		var ao_lip_b := Vector3(oa_lip.x, y_bot, oa_lip.y)
-		var bo_lip_b := Vector3(ob_lip.x, y_bot, ob_lip.y)
-		var ao_drip := Vector3(oa.x, y_drip_bot, oa.y)
-		var bo_drip := Vector3(ob.x, y_drip_bot, ob.y)
-		var ao_lip_drip := Vector3(oa_lip.x, y_drip_bot, oa_lip.y)
-		var bo_lip_drip := Vector3(ob_lip.x, y_drip_bot, ob_lip.y)
+	# Seal both outer end profiles so the canopy meets seno_kem_hong with no open wedge.
+	b.quad(
+		"cot_trang",
+		Vector3(in_pos[0].x, in_sy[0], in_pos[0].y),
+		Vector3(out_pos[0].x, out_sy[0], out_pos[0].y),
+		Vector3(out_pos[0].x, out_ry[0], out_pos[0].y),
+		Vector3(in_pos[0].x, in_ry[0], in_pos[0].y),
+		Vector3(0.0, 0.0, -1.0), c_trim_lo, c_trim_hi
+	)
+	b.quad(
+		"cot_trang",
+		Vector3(out_pos[3].x, out_sy[3], out_pos[3].y),
+		Vector3(in_pos[3].x, in_sy[3], in_pos[3].y),
+		Vector3(in_pos[3].x, in_ry[3], in_pos[3].y),
+		Vector3(out_pos[3].x, out_ry[3], out_pos[3].y),
+		Vector3(0.0, 0.0, 1.0), c_trim_lo, c_trim_hi
+	)
 
-		var n_s := (bo_e - ao_e).cross(ai_t - ao_e).normalized()
-		if n_s.y < 0.0:
-			n_s = -n_s
+	var z_mid := (z_a + z_b) * 0.5
+	var z_brk: Array[float] = [z_mid]
+	for k: int in [1, 2]:
+		if k < z_cols.size():
+			z_brk.append(z_cols[k])
+	var z_lo := minf(z_a, z_b)
+	var z_hi := maxf(z_a, z_b)
+	for zc: float in z_brk:
+		if zc <= z_lo + 0.10 or zc >= z_hi - 0.10:
+			continue
+		var k_brk: int = -1
+		for k: int in range(3):
+			var y0: float = in_pos[k].y
+			var y1: float = in_pos[k + 1].y
+			if zc >= minf(y0, y1) and zc <= maxf(y0, y1):
+				k_brk = k
+				break
+		if k_brk < 0:
+			continue
+		var dy: float = in_pos[k_brk + 1].y - in_pos[k_brk].y
+		var t: float = 0.0
+		if absf(dy) > 0.001:
+			t = clampf((zc - in_pos[k_brk].y) / dy, 0.0, 1.0)
+		var x_out_z: float = lerpf(out_pos[k_brk].x, out_pos[k_brk + 1].x, t)
+		var y_in_z: float = lerpf(in_sy[k_brk], in_sy[k_brk + 1], t)
+		var y_drip_z: float = lerpf(out_sy[k_brk], out_sy[k_brk + 1], t)
+		_emit_console_bracket(b, x_e, x_out_z, y_in_z, y_drip_z, zc, c_trim_lo, c_trim_hi)
 
-		# Sloped terracotta-red tiled roof eave ('mai_ngoi_do') with overhanging double-sided eave lip
-		var ai_tile_top := ai_t + Vector3(0.0, tile_t, 0.0)
-		var bi_tile_top := bi_t + Vector3(0.0, tile_t, 0.0)
-		var ao_tile_top := Vector3(oa_tile.x, y_eave_top + tile_t - dya, oa_tile.y)
-		var bo_tile_top := Vector3(ob_tile.x, y_eave_top + tile_t - dyb, ob_tile.y)
-		var ao_tile_bot := Vector3(oa_tile.x, y_eave_top - dya, oa_tile.y)
-		var bo_tile_bot := Vector3(ob_tile.x, y_eave_top - dyb, ob_tile.y)
-
-		b.quad("mai_ngoi_do", ao_tile_top, bo_tile_top, bi_tile_top, ai_tile_top, n_s, c_roof_lo, c_roof_hi)
-		if dya > 0.001 or dyb > 0.001:
-			b.quad("mai_ngoi_do", ao_tile_bot, bo_tile_bot, bo_e, ao_e, -n_s, c_roof_lo, c_roof_lo)
-
-		b.quad("cot_trang", ao_lip_b, bo_lip_b, bi_b, ai_b, Vector3.DOWN, c_soffit, c_soffit)
-		b.quad("cot_trang", ao_drip, bo_drip, bo_lip_drip, ao_lip_drip, Vector3.DOWN, c_soffit, c_soffit)
-
-		if (ob - oa).length_squared() > 0.0004:
-			var out_dir := Vector3(ob.x - oa.x, 0.0, ob.y - oa.y).normalized()
-			var n_f := Vector3.UP.cross(out_dir).normalized()
-			var mid_o := (oa + ob) * 0.5
-			if Vector2(n_f.x, n_f.z).dot(mid_o - r1) < 0.0:
-				n_f = -n_f
-			b.quad("cot_trang", bo_lip_drip, ao_lip_drip, ao_lip_b, bo_lip_b, -n_f, c_soffit, c_soffit)
-			b.quad("diem_mai_nau", ao_drip, bo_drip, bo_e, ao_e, n_f, Color(0.86, 0.82, 0.82), Color.WHITE)
-			b.quad("mai_ngoi_do", ao_tile_bot, bo_tile_bot, bo_tile_top, ao_tile_top, n_f, c_roof_lo, c_roof_hi)
-
-		# Wall-junction white flashing collar above tile top
-		b.quad("cot_trang",
-			ai_tile_top + Vector3(0.0, 0.004, 0.0),
-			bi_tile_top + Vector3(0.0, 0.004, 0.0),
-			bi_tile_top + Vector3(0.0, 0.052, 0.0),
-			ai_tile_top + Vector3(0.0, 0.052, 0.0),
-			n_s, c_trim_lo, c_trim_hi)
-
-	# Cap the 4.4cm tiled step edges at w_join and c_join where porch tile meets corridor seno
-	var n_wj := Vector3.LEFT
-	b.quad("mai_ngoi_do",
-		Vector3(w_join_out.x, y_eave_top, w_join_out.y),
-		Vector3(w_join_in.x, y_std_top, w_join_in.y),
-		Vector3(w_join_in.x, y_std_top + tile_t, w_join_in.y),
-		Vector3(w_join_out.x, y_eave_top + tile_t, w_join_out.y),
-		n_wj, c_roof_lo, c_roof_hi)
-	var n_cj := Vector3(0.0, 0.0, -sgn_z)
-	b.quad("mai_ngoi_do",
-		Vector3(c_join_out.x, y_eave_top, c_join_out.y),
-		Vector3(c_join_in.x, y_std_top, c_join_in.y),
-		Vector3(c_join_in.x, y_std_top + tile_t, c_join_in.y),
-		Vector3(c_join_out.x, y_eave_top + tile_t, c_join_out.y),
-		n_cj, c_roof_lo, c_roof_hi)
-
-	# Periodic sloped terracotta barrel-tile ribs down the gable & East stairwell roof slopes (visible from #07 & #08!)
-	var g_x0 := e1_tile.x + 0.14
-	var g_x1 := e2_tile.x - 0.16
-	var n_g_ribs := maxi(6, int(round((g_x1 - g_x0) / 0.28)))
-	for gri in range(n_g_ribs + 1):
-		var rx := lerpf(g_x0, g_x1, float(gri) / float(n_g_ribs))
-		var z_st := z_gable
-		var y_st := y_porch_top + tile_t
-		if rx > r1.x:
-			var ug := (rx - r1.x) / maxf(0.05, e2_tile.x - r1.x)
-			z_st = lerpf(z_gable, e2_tile.y, ug)
-			y_st = lerpf(y_porch_top + tile_t, y_eave_top + tile_t - dy_ext, ug)
-		var p_s := Vector3(rx, y_st, z_st)
-		var p_e := Vector3(rx, y_eave_top + tile_t - dy_ext, e1_tile.y) + Vector3(0.0, 0.0, sgn_z * 0.015)
-		var rv := p_e - p_s
-		var rl := rv.length()
-		if rl > 0.22:
-			var rd := rv / rl
-			var rr := Vector3.UP.cross(rd).normalized()
-			var ru := rd.cross(rr).normalized()
-			b.box("mai_ngoi_do", Transform3D(Basis(rr, ru, rd), (p_s + p_e) * 0.5 + ru * 0.008),
-				Vector3(0.068, 0.032, rl), c_roof_lo, c_roof_hi, true)
-
-	var ez_lo := minf(e2_tile.y, e3_tile.y) + 0.16
-	var ez_hi := maxf(e2_tile.y, e3_tile.y) - 0.16
-	var n_e_ribs := maxi(8, int(round((ez_hi - ez_lo) / 0.28)))
-	for eri in range(n_e_ribs + 1):
-		var rz := lerpf(ez_lo, ez_hi, float(eri) / float(n_e_ribs))
-		var x_st := x_in_e
-		var y_st := y_porch_top + tile_t
-		if absf(rz) > absf(z_gable):
-			var ue := (absf(rz) - absf(z_gable)) / maxf(0.05, absf(e2_tile.y) - absf(z_gable))
-			x_st = lerpf(x_in_e, e2_tile.x, ue)
-			y_st = lerpf(y_porch_top + tile_t, y_eave_top + tile_t - dy_ext, ue)
-		var p_s := Vector3(x_st, y_st, rz)
-		var p_e := Vector3(e2_tile.x + 0.015, y_eave_top + tile_t - dy_ext, rz)
-		var rv := p_e - p_s
-		var rl := rv.length()
-		if rl > 0.22:
-			var rd := rv / rl
-			var rr := Vector3.UP.cross(rd).normalized()
-			var ru := rd.cross(rr).normalized()
-			b.box("mai_ngoi_do", Transform3D(Basis(rr, ru, rd), (p_s + p_e) * 0.5 + ru * 0.008),
-				Vector3(0.068, 0.032, rl), c_roof_lo, c_roof_hi, true)
-
-	# Exterior-only orthogonal console beams under cantilevered porch canopy (NEVER intruding into porch interior ceiling!)
-	var z_c_main := sgn_z * absf(z_col_abs)
-	var z_st_line := sgn_z * absf(z_stair_abs)
-	var x_bm0 := x_in_e - 0.03
-	var x_bm1 := x_in_e + porch_ext * 0.80
-	if x_bm1 > x_bm0 + 0.1:
-		b.box("cot_trang", Transform3D(Basis(), Vector3((x_bm0 + x_bm1) * 0.5, y_bot - 0.075, z_c_main)),
-			Vector3(x_bm1 - x_bm0, 0.15, 0.22), c_trim_lo, c_trim_hi, true)
-	b.box("cot_trang", Transform3D(Basis(), Vector3(x_in_e - 0.03 + porch_ext * 0.39, y_bot - 0.065, z_st_line)),
-		Vector3(porch_ext * 0.78, 0.13, 0.18), c_trim_lo, c_trim_hi, true)
-
-	# Gable-side outward consoles at x = x_col_cx & x = x_in_w + 0.52 + parallel coffer rib
-	var z_gb0 := z_gable - sgn_z * 0.03
-	var z_gb1 := sgn_z * (absf(z_gable) + porch_ext * 0.80)
-	var z_gl0 := minf(z_gb0, z_gb1)
-	var z_gl1 := maxf(z_gb0, z_gb1)
-	if z_gl1 > z_gl0 + 0.1:
-		b.box("cot_trang", Transform3D(Basis(), Vector3(x_col_cx, y_bot - 0.075, (z_gl0 + z_gl1) * 0.5)),
-			Vector3(0.22, 0.15, z_gl1 - z_gl0), c_trim_lo, c_trim_hi, true)
-		b.box("cot_trang", Transform3D(Basis(), Vector3(x_in_w + 0.52, y_bot - 0.065, (z_gl0 + z_gl1) * 0.5)),
-			Vector3(0.18, 0.13, z_gl1 - z_gl0), c_trim_lo, c_trim_hi, true)
-
-	var x_rib0 := r0.x + 0.08
-	var x_rib1 := x_in_e + 0.12
-	if x_rib1 > x_rib0 + 0.1:
-		b.box("cot_trang", Transform3D(Basis(), Vector3((x_rib0 + x_rib1) * 0.5, y_bot - 0.055, sgn_z * (absf(z_gable) + porch_ext * 0.46))),
-			Vector3(x_rib1 - x_rib0, 0.11, 0.14), c_trim_lo, c_trim_hi, true)
-
-	# Solid white spandrel collar beams sealing y_bot (3.28) up to porch structural beams (3.44) (0 air gap, Góc 17 Action 2!)
-	var z_sp_lo := minf(z_gable, c_join_in.y)
-	var z_sp_hi := maxf(z_gable, c_join_in.y)
-	var x_sp_e := x_in_e - 0.01
+	var z_sp_lo := minf(z_a, z_b)
+	var z_sp_hi := maxf(z_a, z_b)
+	var y_sp_bot: float = y_in_sof - 0.02
 	if z_sp_hi > z_sp_lo + 0.05:
-		b.box("cot_trang", Transform3D(Basis(), Vector3(((x_col_cx - 0.14) + x_sp_e) * 0.5, (y_bot + 3.44) * 0.5, (z_sp_lo + z_sp_hi) * 0.5)),
-			Vector3(x_sp_e - (x_col_cx - 0.14), 3.44 - y_bot, z_sp_hi - z_sp_lo), c_trim_lo, c_trim_hi, true)
-	if x_sp_e > x_gable_pil_e + 0.05:
-		var zg_c := z_gable - sgn_z * 0.11
-		b.box("cot_trang", Transform3D(Basis(), Vector3((x_gable_pil_e + x_sp_e) * 0.5, (y_bot + 3.44) * 0.5, zg_c)),
-			Vector3(x_sp_e - x_gable_pil_e, 3.44 - y_bot, 0.22), c_trim_lo, c_trim_hi, true)
-		b.box("cot_trang", Transform3D(Basis(), Vector3((x_gable_pil_e + x_sp_e) * 0.5, (3.44 + y_porch_top) * 0.5, z_gable - sgn_z * 0.02)),
-			Vector3(x_sp_e - x_gable_pil_e, maxf(0.04, y_porch_top - 3.44), 0.04), c_trim_lo, c_trim_hi, true)
-	b.box("cot_trang", Transform3D(Basis(), Vector3(x_in_e - 0.02, (3.44 + y_porch_top) * 0.5, (z_sp_lo + z_sp_hi) * 0.5)),
-		Vector3(0.04, maxf(0.04, y_porch_top - 3.44), z_sp_hi - z_sp_lo), c_trim_lo, c_trim_hi, true)
+		b.box("tuong_kem_sang", Transform3D(Basis(), Vector3(x_e - 0.05, (y_sp_bot + y_porch_top) * 0.5, (z_sp_lo + z_sp_hi) * 0.5)),
+			Vector3(0.10, y_porch_top - y_sp_bot, z_sp_hi - z_sp_lo), c_trim_lo, c_trim_hi, true)
 
-	# Crisp terracotta hip ridge caps ('mai_ngoi_do') over white mortar bed along the 5 hip/valley seams
-	var seams := [
-		[Vector3(w_join_in.x, y_std_top + tile_t, w_join_in.y), Vector3(w_join_out.x, y_eave_top + tile_t, w_join_out.y)],
-		[Vector3(r0.x, y_porch_top + tile_t, r0.y), Vector3(e1_tile.x, y_eave_top + tile_t - dy_ext, e1_tile.y)],
-		[Vector3(r1.x, y_porch_top + tile_t, r1.y), Vector3(e2_tile.x, y_eave_top + tile_t - dy_ext, e2_tile.y)],
-		[Vector3(r2.x, y_porch_top + tile_t, r2.y), Vector3(e3_tile.x, y_eave_top + tile_t - dy_ext, e3_tile.y)],
-		[Vector3(c_join_in.x, y_std_top + tile_t, c_join_in.y), Vector3(c_join_out.x, y_eave_top + tile_t, c_join_out.y)],
+
+func _emit_porch_canopy(
+	b: RefCounted,
+	x_lobby_join: float,
+	x_e: float,
+	z_s: float,
+	z_inner: float,
+	z_out: float,
+	x_out: float,
+	y_drip: float,
+	y_eave: float,
+	y_porch_top: float,
+	y_in_sof: float,
+	y_std_top: float,
+	y_bot: float,
+	std_ext: float,
+	z_cols: Array[float]
+) -> void:
+	var c_roof_lo := Color(0.86, 0.82, 0.84)
+	var c_roof_hi := Color(1.0, 0.98, 0.96)
+	var c_trim_lo := Color(0.85, 0.86, 0.90)
+	var c_trim_hi := Color(0.99, 0.99, 1.0)
+	var c_soffit := Color(0.86, 0.87, 0.89)
+	var c_band_lo := Color(0.38, 0.22, 0.19)
+	var c_band_hi := Color(0.56, 0.34, 0.29)
+
+	var y_eave_std := y_bot + 0.13
+	var y_sof_std := y_bot - 0.05
+
+	var in_pos: Array[Vector2] = [
+		Vector2(x_lobby_join, z_s),
+		Vector2(x_lobby_join + 0.36, z_s),
+		Vector2(x_e, z_s),
+		Vector2(x_e, z_inner + 0.36),
+		Vector2(x_e, z_inner),
 	]
-	for sp: Array in seams:
-		var pa3: Vector3 = sp[0]
-		var pb3: Vector3 = sp[1]
-		var sv := pb3 - pa3
-		var sl := sv.length()
-		if sl > 0.2:
-			var sd := sv / sl
-			var sr := Vector3.UP.cross(sd).normalized()
-			var su := sd.cross(sr).normalized()
-			if su.y < 0.0:
-				su = -su
-			b.box("cot_trang", Transform3D(Basis(sr, su, sd), (pa3 + pb3) * 0.5 + su * 0.012),
-				Vector3(0.11, 0.026, sl), c_trim_lo, c_trim_hi, true)
-			b.box("mai_ngoi_do", Transform3D(Basis(sr, su, sd), (pa3 + pb3) * 0.5 + su * 0.036),
-				Vector3(0.085, 0.048, sl), c_roof_lo, c_roof_hi, true)
+	var in_ry: Array[float] = [y_std_top, y_porch_top, y_porch_top, y_porch_top, y_std_top]
+	var in_sy: Array[float] = [y_bot, y_in_sof, y_in_sof, y_in_sof, y_bot]
+	var out_pos: Array[Vector2] = [
+		Vector2(x_lobby_join, z_s + std_ext),
+		Vector2(x_lobby_join + 0.44, z_out),
+		Vector2(x_out, z_out),
+		Vector2(x_out, z_inner + 0.44),
+		Vector2(x_e + std_ext, z_inner),
+	]
+	var out_ry: Array[float] = [y_eave_std, y_eave, y_eave, y_eave, y_eave_std]
+	var out_sy: Array[float] = [y_sof_std, y_drip, y_drip, y_drip, y_sof_std]
+
+	for k: int in range(4):
+		_emit_porch_panel(
+			b,
+			in_pos[k], in_pos[k + 1],
+			out_pos[k], out_pos[k + 1],
+			in_ry[k], in_ry[k + 1],
+			out_ry[k], out_ry[k + 1],
+			in_sy[k], in_sy[k + 1],
+			out_sy[k], out_sy[k + 1],
+			c_roof_lo, c_roof_hi, c_trim_lo, c_trim_hi, c_soffit, c_band_lo, c_band_hi
+		)
+
+	for k: int in range(5):
+		_emit_ridge_cap(
+			b,
+			Vector3(in_pos[k].x, in_ry[k], in_pos[k].y),
+			Vector3(out_pos[k].x, out_ry[k], out_pos[k].y),
+			0.095 if k == 2 else 0.085,
+			0.052 if k == 2 else 0.048,
+			"mai_ngoi_do", c_roof_lo, c_roof_hi
+		)
+
+	# Seal both outer end profiles so the canopy meets seno_kem_hong with no open wedge.
+	b.quad(
+		"cot_trang",
+		Vector3(in_pos[0].x, in_sy[0], in_pos[0].y),
+		Vector3(out_pos[0].x, out_sy[0], out_pos[0].y),
+		Vector3(out_pos[0].x, out_ry[0], out_pos[0].y),
+		Vector3(in_pos[0].x, in_ry[0], in_pos[0].y),
+		Vector3(-1.0, 0.0, 0.0), c_trim_lo, c_trim_hi
+	)
+	b.quad(
+		"cot_trang",
+		Vector3(out_pos[4].x, out_sy[4], out_pos[4].y),
+		Vector3(in_pos[4].x, in_sy[4], in_pos[4].y),
+		Vector3(in_pos[4].x, in_ry[4], in_pos[4].y),
+		Vector3(out_pos[4].x, out_ry[4], out_pos[4].y),
+		Vector3(0.0, 0.0, -1.0), c_trim_lo, c_trim_hi
+	)
+
+	var z_lo := minf(z_inner, z_s)
+	var z_hi := maxf(z_inner, z_s)
+	var z_brk: Array[float] = []
+	for zi: int in [6, 7]:
+		if zi < z_cols.size():
+			z_brk.append(z_cols[zi])
+	z_brk.append((z_lo + z_hi) * 0.5)
+	for zc: float in z_brk:
+		if zc <= z_lo + 0.10 or zc >= z_hi - 0.10:
+			continue
+		var k_brk: int = -1
+		for k: int in range(2, 4):
+			var y0: float = in_pos[k].y
+			var y1: float = in_pos[k + 1].y
+			if zc >= minf(y0, y1) and zc <= maxf(y0, y1):
+				k_brk = k
+				break
+		if k_brk < 0:
+			continue
+		var dy: float = in_pos[k_brk + 1].y - in_pos[k_brk].y
+		var t: float = 0.0
+		if absf(dy) > 0.001:
+			t = clampf((zc - in_pos[k_brk].y) / dy, 0.0, 1.0)
+		var x_out_z: float = lerpf(out_pos[k_brk].x, out_pos[k_brk + 1].x, t)
+		var y_in_z: float = lerpf(in_sy[k_brk], in_sy[k_brk + 1], t)
+		var y_drip_z: float = lerpf(out_sy[k_brk], out_sy[k_brk + 1], t)
+		_emit_console_bracket(b, x_e, x_out_z, y_in_z, y_drip_z, zc, c_trim_lo, c_trim_hi)
+
+	var y_sp_bot: float = y_in_sof - 0.02
+	var x_sp_lo := minf(x_lobby_join, x_e)
+	var x_sp_hi := maxf(x_lobby_join, x_e)
+	if x_sp_hi > x_sp_lo + 0.05:
+		b.box("tuong_kem_sang", Transform3D(Basis(), Vector3((x_sp_lo + x_sp_hi) * 0.5, (y_sp_bot + y_porch_top) * 0.5, z_s - 0.05)),
+			Vector3(x_sp_hi - x_sp_lo, y_porch_top - y_sp_bot, 0.10), c_trim_lo, c_trim_hi, true)
+	var zw_sp_lo := minf(z_inner, z_s)
+	var zw_sp_hi := maxf(z_inner, z_s)
+	if zw_sp_hi > zw_sp_lo + 0.05:
+		b.box("tuong_kem_sang", Transform3D(Basis(), Vector3(x_e - 0.05, (y_sp_bot + y_porch_top) * 0.5, (zw_sp_lo + zw_sp_hi) * 0.5)),
+			Vector3(0.10, y_porch_top - y_sp_bot, zw_sp_hi - zw_sp_lo), c_trim_lo, c_trim_hi, true)
+
+
+func _emit_porch_panel(
+	b: RefCounted,
+	ia: Vector2,
+	ib: Vector2,
+	oa: Vector2,
+	ob: Vector2,
+	y_in_a: float,
+	y_in_b: float,
+	y_out_a: float,
+	y_out_b: float,
+	y_sof_in_a: float,
+	y_sof_in_b: float,
+	y_sof_out_a: float,
+	y_sof_out_b: float,
+	c_roof_lo: Color,
+	c_roof_hi: Color,
+	c_trim_lo: Color,
+	c_trim_hi: Color,
+	c_soffit: Color,
+	c_band_lo: Color,
+	c_band_hi: Color
+) -> void:
+	var edge := ob - oa
+	var edge_len := edge.length()
+	if edge_len < 0.12:
+		return
+	var inner_len := (ib - ia).length()
+	if inner_len < 0.12:
+		return
+
+	var ia3 := Vector3(ia.x, y_in_a, ia.y)
+	var ib3 := Vector3(ib.x, y_in_b, ib.y)
+	var oa3 := Vector3(oa.x, y_out_a, oa.y)
+	var ob3 := Vector3(ob.x, y_out_b, ob.y)
+	var n_roof := (ib3 - ia3).cross(oa3 - ia3)
+	if n_roof.length() < 0.000001:
+		return
+	n_roof = n_roof.normalized()
+	if n_roof.y < 0.0:
+		n_roof = -n_roof
+	b.quad("mai_ngoi_do", ia3, ib3, ob3, oa3, n_roof, c_roof_lo, c_roof_hi)
+
+	var dir2 := edge / edge_len
+	var dir3 := Vector3(dir2.x, 0.0, dir2.y)
+	var n2 := Vector2(dir2.y, -dir2.x)
+	var mid_o2 := (oa + ob) * 0.5
+	var mid_i2 := (ia + ib) * 0.5
+	if n2.dot(mid_o2 - mid_i2) < 0.0:
+		n2 = -n2
+	var n_out := Vector3(n2.x, 0.0, n2.y)
+
+	var in_dir := Vector2((ia - oa).x, (ia - oa).y)
+	if in_dir.length() < 0.001:
+		in_dir = Vector2(-1.0, 0.0)
+	else:
+		in_dir = in_dir.normalized()
+	var in_dir3 := Vector3(in_dir.x, 0.0, in_dir.y)
+	var ia_in := ia + in_dir * 0.08
+	var ib_in := ib + in_dir * 0.08
+
+	var proj_d := maxf(0.35, ((oa - ia).length() + (ob - ib).length()) * 0.5)
+	var t_mid := clampf(1.0 - 0.24 / proj_d, 0.0, 1.0)
+	var mid_a := ia_in.lerp(oa, t_mid)
+	var mid_b := ib_in.lerp(ob, t_mid)
+	var y_ma := lerpf(y_sof_in_a, y_sof_out_a, t_mid)
+	var y_mb := lerpf(y_sof_in_b, y_sof_out_b, t_mid)
+	var up_off := Vector3(0.0, 0.045, 0.0)
+	var ia_s := Vector3(ia_in.x, y_sof_in_a, ia_in.y)
+	var ib_s := Vector3(ib_in.x, y_sof_in_b, ib_in.y)
+	var ma_s := Vector3(mid_a.x, y_ma, mid_a.y)
+	var mb_s := Vector3(mid_b.x, y_mb, mid_b.y)
+	var oa_s := Vector3(oa.x, y_sof_out_a, oa.y)
+	var ob_s := Vector3(ob.x, y_sof_out_b, ob.y)
+
+	var n_gam := (mb_s - ia_s).cross(ib_s - ia_s)
+	if n_gam.length_squared() < 0.0000000001:
+		n_gam = Vector3.DOWN
+	else:
+		n_gam = n_gam.normalized()
+		if n_gam.y > 0.0:
+			n_gam = -n_gam
+	var n_vien := (ob_s - ma_s).cross(mb_s - ma_s)
+	if n_vien.length_squared() < 0.0000000001:
+		n_vien = Vector3.DOWN
+	else:
+		n_vien = n_vien.normalized()
+		if n_vien.y > 0.0:
+			n_vien = -n_vien
+	b.quad("gam_sanh_ram", ia_s, ib_s, mb_s, ma_s, n_gam, c_soffit, c_soffit)
+	b.quad("vien_gam_do_nau", ma_s, mb_s, ob_s, oa_s, n_vien, c_band_lo, c_band_hi)
+
+	b.quad("gam_sanh_ram", ia_s + up_off, ib_s + up_off, mb_s + up_off, ma_s + up_off, -n_gam, c_soffit, c_soffit)
+	b.quad("vien_gam_do_nau", ma_s + up_off, mb_s + up_off, ob_s + up_off, oa_s + up_off, -n_vien, c_band_lo, c_band_hi)
+
+	var n_in := (ib_s - ia_s).cross(up_off)
+	if n_in.length_squared() < 0.0000000001:
+		n_in = in_dir3
+	else:
+		n_in = n_in.normalized()
+		if n_in.dot(in_dir3) < 0.0:
+			n_in = -n_in
+	b.quad("gam_sanh_ram", ia_s, ib_s, ib_s + up_off, ia_s + up_off, n_in, c_soffit, c_soffit)
+
+	var n_of := (ob_s - oa_s).cross(up_off)
+	if n_of.length_squared() < 0.0000000001:
+		n_of = -in_dir3
+	else:
+		n_of = n_of.normalized()
+		if n_of.dot(in_dir3) > 0.0:
+			n_of = -n_of
+	b.quad("vien_gam_do_nau", oa_s, ob_s, ob_s + up_off, oa_s + up_off, n_of, c_band_lo, c_band_hi)
+
+	var n_sa := (ma_s - ia_s).cross(up_off)
+	if n_sa.length_squared() < 0.0000000001:
+		n_sa = -dir3
+	else:
+		n_sa = n_sa.normalized()
+		if n_sa.dot(dir3) > 0.0:
+			n_sa = -n_sa
+	b.quad("gam_sanh_ram", ia_s, ma_s, ma_s + up_off, ia_s + up_off, n_sa, c_soffit, c_soffit)
+	b.quad("vien_gam_do_nau", ma_s, oa_s, oa_s + up_off, ma_s + up_off, n_sa, c_band_lo, c_band_hi)
+
+	var n_sb := (mb_s - ib_s).cross(up_off)
+	if n_sb.length_squared() < 0.0000000001:
+		n_sb = dir3
+	else:
+		n_sb = n_sb.normalized()
+		if n_sb.dot(dir3) < 0.0:
+			n_sb = -n_sb
+	b.quad("gam_sanh_ram", ib_s, mb_s, mb_s + up_off, ib_s + up_off, n_sb, c_soffit, c_soffit)
+	b.quad("vien_gam_do_nau", mb_s, ob_s, ob_s + up_off, mb_s + up_off, n_sb, c_band_lo, c_band_hi)
+
+	b.quad(
+		"diem_mai_reu",
+		Vector3(oa.x, y_sof_out_a - 0.005, oa.y),
+		Vector3(ob.x, y_sof_out_b - 0.005, ob.y),
+		Vector3(ob.x, y_out_b - 0.022, ob.y),
+		Vector3(oa.x, y_out_a - 0.022, oa.y),
+		n_out,
+		Color(0.72, 0.55, 0.50), Color(0.92, 0.78, 0.70)
+	)
+
+	_emit_bar_between(
+		b,
+		"nep_vua_xam_moc",
+		Vector3(oa.x, y_out_a - 0.011, oa.y) + n_out * 0.006,
+		Vector3(ob.x, y_out_b - 0.011, ob.y) + n_out * 0.006,
+		0.075, 0.022,
+		Color(0.62, 0.62, 0.60), Color(0.84, 0.84, 0.80),
+		true
+	)
+
+	b.box("nep_vua_xam_moc", Transform3D(Basis(Vector3.UP, atan2(dir2.x, dir2.y)),
+		Vector3(mid_i2.x, (y_in_a + y_in_b) * 0.5 + 0.03, mid_i2.y)),
+		Vector3(0.05, 0.06, inner_len), Color(0.62, 0.62, 0.60), Color(0.84, 0.84, 0.80), true)
+
+	if absf(y_out_a - y_out_b) < 0.02:
+		var n_boss := maxi(1, int(round(edge_len / 1.12)))
+		for bi: int in range(n_boss + 1):
+			var u := float(bi) / float(n_boss)
+			var p_s := ia3.lerp(ib3, u)
+			var p_e := oa3.lerp(ob3, u) + n_out * 0.035
+			_emit_tile_ridge(b, p_s, p_e, c_roof_lo, c_roof_hi)
+
+		var n_ribs := maxi(2, int(round(edge_len / 0.28)))
+		for ri: int in range(n_ribs + 1):
+			var u2 := float(ri) / float(n_ribs)
+			var r_s := ia3.lerp(ib3, u2) + n_roof * 0.008
+			var r_e := oa3.lerp(ob3, u2) + n_roof * 0.008
+			_emit_bar_between(b, "mai_ngoi_do", r_s, r_e, 0.052, 0.026, c_roof_lo, c_roof_hi, true)
+
+
+func _emit_ridge_cap(
+	b: RefCounted,
+	pa: Vector3,
+	pb: Vector3,
+	w: float,
+	h: float,
+	mat: String,
+	c_lo: Color,
+	c_hi: Color
+) -> void:
+	var sv := pb - pa
+	var sl := sv.length()
+	if sl < 0.18:
+		return
+	var sd := sv / sl
+	var sr := Vector3.UP.cross(sd).normalized()
+	var su := sd.cross(sr).normalized()
+	if su.y < 0.0:
+		su = -su
+	b.box("nep_vua_xam_moc", Transform3D(Basis(sr, su, sd), (pa + pb) * 0.5 + su * 0.010),
+		Vector3(w + 0.025, h * 0.55, sl), Color(0.62, 0.62, 0.60), Color(0.84, 0.84, 0.80), true)
+	b.box(mat, Transform3D(Basis(sr, su, sd), (pa + pb) * 0.5 + su * 0.030),
+		Vector3(w, h, sl), c_lo, c_hi, true)
 
 
 func _emit_fascia_edge_mouldings(
@@ -2503,7 +3077,6 @@ func _emit_fascia_edge_mouldings(
 	n_fascia: Vector3,
 	y_eave_top: float
 ) -> void:
-	# Clean top-only 'seno_kem_hong' lip moulding with +0.018m corner miter overlap (0 bottom white strip, Góc 14 Action 5 & Góc 17 Action 2!)
 	var seg2 := ob - oa
 	var sl := seg2.length()
 	if sl < 0.08:
@@ -2845,30 +3418,14 @@ func _build_main_gable_roof(
 			Vector3(0.38, 0.24, 0.10), c_roof_lo, c_roof_hi, true)
 
 
-func _build_rainwater_downspouts(
-	b: RefCounted,
-	x_wall_w: float,
-	x_col_e: float,
-	z_wall_s: float,
-	z_col_s: float,
-	z_stair_s: float,
-	z_cols: Array[float],
-	y_top: float,
-	overhang: float,
-	y_awn_bot: float,
-	y_awn_std_top: float,
-	y_porch_top: float
-) -> void:
-	# Cylindrical 10-sided PVC downspouts with socket couplings & round inox ring clamps (0 square elbows, 0 square plates!)
+func _build_rainwater_downspouts(b: RefCounted, x_wall_w: float, x_col_e: float, z_wall_s: float, z_col_s: float, z_cols: Array[float], y_top: float, overhang: float, y_awn_bot: float, y_awn_std_top: float, y_porch_top: float) -> void:
 	var c_pvc_lo := Color(0.76, 0.78, 0.82)
 	var c_clamp_lo := Color(0.56, 0.62, 0.72)
 
-	# 1. 4 Full-height white/off-white PVC roof downspouts at NW, SW, NE, SE gable corners
+	# 1. West gable corners (NW & SW) -> full-height white PVC downspouts into West trench
 	for sgn: float in [-1.0, 1.0]:
 		var y_hop := y_top - 0.16
 		var y_knee := y_top - 0.58
-
-		# (a) West gable corners -> discharge into West 'tam_dan_muong' trench
 		var x_pw := x_wall_w - 0.072
 		var z_pw := sgn * (z_wall_s - 0.22)
 		b.prism("nhua_pvc_trang", Transform3D(Basis(), Vector3(x_wall_w - overhang - 0.04, y_hop - 0.08, z_pw)), 10, 0.056, 0.092, 0.15, c_pvc_lo, Color.WHITE, true)
@@ -2883,42 +3440,50 @@ func _build_rainwater_downspouts(
 				_emit_round_pipe_clamp(b, "inox_bong", x_pw, y_cl, z_pw, 0.046, +1.0, c_clamp_lo)
 		_emit_round_pipe_seg(b, "nhua_pvc_trang", Vector3(x_pw, 0.26, z_pw), Vector3(x_pw - 0.16, 0.14, z_pw), 0.045, c_pvc_lo, true)
 
-		# (b) East corner columns (NE & SE) -> centered on East face of corner column (z_pe = sgn * z_col_s, x_pe = x_col_e + 0.046)!
-		var x_pe := x_col_e + 0.046
-		var z_pe := sgn * z_col_s
-		b.prism("nhua_pvc_trang", Transform3D(Basis(), Vector3(x_col_e + overhang + 0.04, y_hop - 0.08, z_pe)), 10, 0.056, 0.092, 0.15, c_pvc_lo, Color.WHITE, true)
-		_emit_round_pipe_seg(b, "nhua_pvc_trang", Vector3(x_pe, y_knee, z_pe), Vector3(x_col_e + overhang + 0.04, y_hop - 0.07, z_pe), 0.045, c_pvc_lo)
-		b.prism("nhua_pvc_trang", Transform3D(Basis(), Vector3(x_pe, y_porch_top, z_pe)), 10, 0.045, 0.045, y_knee - y_porch_top, c_pvc_lo, Color.WHITE, true)
-		b.prism("cot_trang", Transform3D(Basis(), Vector3(x_pe, y_porch_top, z_pe)), 10, 0.072, 0.065, 0.042, c_pvc_lo, Color.WHITE, true)
+	# 2. East facade: ZERO white PVC on the 2 North stairwell columns (z_cols[1], z_cols[2])
+	if z_cols.size() >= 8:
+		var y_hop_e := y_top - 0.16
+		var y_knee_e := y_top - 0.58
 
-		# Lower column section trimmed cleanly at y_awn_bot - 0.16 (0 spike above top elbow!) + round straps + 45° planter shoe
-		var y_e_top_el := y_awn_bot - 0.16
-		b.prism("nhua_pvc_trang", Transform3D(Basis(), Vector3(x_pe, 0.43, z_pe)), 10, 0.043, 0.043, y_e_top_el - 0.43, c_pvc_lo, Color.WHITE, true)
-		_emit_round_pipe_seg(b, "nhua_pvc_trang", Vector3(x_pe, y_e_top_el, z_pe), Vector3(x_pe + 0.11, y_awn_bot + 0.01, z_pe + sgn * 0.08), 0.042, c_pvc_lo)
-		for y_cl_e: float in [1.05, 1.95, 2.85, 5.10, 6.70, 8.30, 9.80]:
-			if y_cl_e < y_knee - 0.15 and (y_cl_e < y_e_top_el - 0.12 or y_cl_e > y_porch_top + 0.15):
-				_emit_round_pipe_clamp(b, "inox_bong", x_pe, y_cl_e, z_pe, 0.044, -1.0, c_clamp_lo)
-		_emit_round_pipe_seg(b, "nhua_pvc_trang", Vector3(x_pe, 0.43, z_pe), Vector3(x_pe + 0.12, 0.30, z_pe + sgn * 0.06), 0.042, c_pvc_lo, true)
+		# (a) NE corner column (z_cols[0]) -> upper roof-to-seno pipe + lower pipe tucked on North side
+		var z_ne: float = z_cols[0]
+		var x_ne := x_col_e + 0.046
+		b.prism("nhua_pvc_trang", Transform3D(Basis(), Vector3(x_col_e + overhang + 0.04, y_hop_e - 0.08, z_ne)), 10, 0.056, 0.092, 0.15, c_pvc_lo, Color.WHITE, true)
+		_emit_round_pipe_seg(b, "nhua_pvc_trang", Vector3(x_ne, y_knee_e, z_ne), Vector3(x_col_e + overhang + 0.04, y_hop_e - 0.07, z_ne), 0.045, c_pvc_lo)
+		b.prism("nhua_pvc_trang", Transform3D(Basis(), Vector3(x_ne, y_awn_std_top, z_ne)), 10, 0.045, 0.045, y_knee_e - y_awn_std_top, c_pvc_lo, Color.WHITE, true)
+		b.prism("cot_trang", Transform3D(Basis(), Vector3(x_ne, y_awn_std_top, z_ne)), 10, 0.072, 0.065, 0.042, c_pvc_lo, Color.WHITE, true)
+		var x_ne_lo := x_col_e - 0.16
+		var z_ne_lo := -z_wall_s - 0.04
+		var y_ne_top_el := y_awn_bot - 0.16
+		b.prism("nhua_pvc_trang", Transform3D(Basis(), Vector3(x_ne_lo, 0.43, z_ne_lo)), 10, 0.043, 0.043, y_ne_top_el - 0.43, c_pvc_lo, Color.WHITE, true)
+		_emit_round_pipe_seg(b, "nhua_pvc_trang", Vector3(x_ne_lo, y_ne_top_el, z_ne_lo), Vector3(x_ne_lo - 0.11, y_awn_bot + 0.01, z_ne_lo - 0.08), 0.042, c_pvc_lo)
+		for y_cl_ne: float in [1.05, 1.95, 2.85, 5.10, 6.70, 8.30, 9.80]:
+			if y_cl_ne < y_knee_e - 0.15 and (y_cl_ne < y_ne_top_el - 0.12 or y_cl_ne > y_awn_std_top + 0.15):
+				_emit_round_pipe_clamp(b, "inox_bong", x_ne_lo, y_cl_ne, z_ne_lo, 0.044, -1.0, c_clamp_lo)
+		_emit_round_pipe_seg(b, "nhua_pvc_trang", Vector3(x_ne_lo, 0.43, z_ne_lo), Vector3(x_ne_lo - 0.12, 0.30, z_ne_lo - 0.06), 0.042, c_pvc_lo, true)
 
-		# (c) East stairwell column (+-z_stair_s) seno PVC downspout discharging into hollow brick catch box (s072!)
-		var z_ps := sgn * z_stair_s
-		var y_s_top_el := y_awn_bot - 0.15
-		b.prism("nhua_pvc_trang", Transform3D(Basis(), Vector3(x_pe, 0.44, z_ps)), 10, 0.043, 0.043, y_s_top_el - 0.44, c_pvc_lo, Color.WHITE, true)
-		_emit_round_pipe_seg(b, "nhua_pvc_trang", Vector3(x_pe, y_s_top_el, z_ps), Vector3(x_pe + 0.10, y_awn_bot + 0.01, z_ps + sgn * 0.06), 0.042, c_pvc_lo)
-		for y_cs: float in [1.25, 2.25]:
-			_emit_round_pipe_clamp(b, "inox_bong", x_pe, y_cs, z_ps, 0.043, -1.0, c_clamp_lo)
-		_emit_round_pipe_seg(b, "nhua_pvc_trang", Vector3(x_pe, 0.44, z_ps), Vector3(x_pe + 0.16, 0.29, z_ps), 0.042, c_pvc_lo, true)
+		# (b) South stairwell (bi = 6, p07): ZERO on right column z_cols[6]; 1 slim cream downspout on SE corner z_cols[7]
+		var x_pe := x_col_e - 0.02
+		var z_pe := z_col_s - 0.195
+		var c_kem := Color(0.90, 0.86, 0.76)
+		b.prism("tuong_kem_sang", Transform3D(Basis(), Vector3(x_pe, y_porch_top, z_pe)), 10, 0.038, 0.038, y_top - 0.58 - y_porch_top, c_kem, Color.WHITE, true)
+		b.prism("tuong_kem_sang", Transform3D(Basis(), Vector3(x_pe, 0.46, z_pe)), 10, 0.036, 0.036, 3.18 - 0.46, c_kem, Color.WHITE, true)
+		_emit_round_pipe_seg(b, "tuong_kem_sang", Vector3(x_pe, 3.18, z_pe), Vector3(x_pe + 0.10, 3.06, z_pe + 0.06), 0.036, c_kem, true)
+		for y_cl_se: float in [0.95, 1.85, 2.75]:
+			_emit_round_pipe_clamp(b, "tuong_kem_sang", x_pe, y_cl_se, z_pe, 0.038, -1.0, c_kem)
+		for y_cl_se2: float in [y_porch_top + 0.55, y_porch_top + 1.85, y_top - 1.05]:
+			if y_cl_se2 < y_top - 0.72:
+				_emit_round_pipe_clamp(b, "tuong_kem_sang", x_pe, y_cl_se2, z_pe, 0.038, -1.0, c_kem)
 
-	# 2. 2 Straight-vertical West grey PVC seno downspouts ('ong_pvc_xam') plunging straight into mortar collar on apron (Góc 15 Action 6, s082!)
+	# 3. 2 Straight-vertical West grey PVC seno downspouts ('ong_pvc_xam') into mortar collar on apron
 	if z_cols.size() >= 6:
-		var west_pipe_z: Array[float] = [z_cols[2] + 0.18, z_cols[z_cols.size() - 3] - 0.18]
+		var west_pipe_z: Array[float] = [z_cols[2] + 0.18, z_cols[5] - 0.18]
 		for z_wp: float in west_pipe_z:
 			var x_wp := x_wall_w - 0.055
 			b.prism("ong_pvc_xam", Transform3D(Basis(), Vector3(x_wp, y_awn_bot - 0.11, z_wp)),
 				10, 0.048, 0.078, 0.11, Color(0.74, 0.76, 0.78), Color.WHITE, true)
 			b.prism("ong_pvc_xam", Transform3D(Basis(), Vector3(x_wp, 0.118, z_wp)),
 				10, 0.045, 0.045, y_awn_bot - 0.228, Color(0.78, 0.80, 0.82), Color.WHITE, false)
-			# Mid-height flared PVC socket coupling (măng-xông) at y = 1.55 + base cement collar on apron at y = 0.118
 			b.prism("ong_pvc_xam", Transform3D(Basis(), Vector3(x_wp, 1.55, z_wp)),
 				10, 0.052, 0.052, 0.09, Color(0.74, 0.77, 0.80), Color.WHITE, true)
 			b.prism("xi_mang_xam", Transform3D(Basis(), Vector3(x_wp, 0.118, z_wp)),

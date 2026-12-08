@@ -555,15 +555,15 @@ func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
 	if in_u_body and not in_u_hole:
 		# 1. Cầu thang chính giữa chữ Y: world X in [30.27 .. 36.63], world Z in [-25.87 .. -18.00]
 		if x >= 30.27 and x <= 36.63 and z >= -25.87 and z <= -18.00:
-			if z > -19.80:
+			if z > -18.60:
 				return _nearest_level(LEVELS_U_FLOOR, cur_y)
-			if z < -23.80:
+			if z < -23.70:
 				return _nearest_level(LEVELS_U_LANDING, cur_y)
-			var t_north := clampf((-19.80 - z) / 4.00, 0.0, 1.0)
-			if x >= 32.20 and x <= 34.70:
+			var t_north := clampf((-18.60 - z) / 5.10, 0.0, 1.0)
+			if x >= 32.04 and x <= 34.86:
 				var c_mid: Array[float] = [lerpf(0.45, 2.15, t_north), lerpf(3.85, 5.55, t_north)]
 				return _nearest_level(c_mid, cur_y)
-			if x < 32.00 or x > 34.90:
+			if x < 31.88 or x > 35.02:
 				var c_side: Array[float] = [0.45, lerpf(3.85, 2.15, t_north), lerpf(7.25, 5.55, t_north)]
 				return _nearest_level(c_side, cur_y)
 			var c_gap: Array[float] = [
@@ -604,23 +604,23 @@ func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
 
 		return _nearest_level(LEVELS_U_FLOOR, cur_y)
 
-	# Tòa thẳng trái & 2 cầu thang U-switchback sâu 3.05 m (hốc thang x in [-11.90 .. -8.92], chiếu nghỉ Tây [-11.90 .. -10.82])
+	# Tòa thẳng trái & 2 cầu thang U-switchback (hốc thang x in [-12.75 .. -9.95], chiếu nghỉ Tây [-12.75 .. -11.67])
 	if x >= -15.70 and x <= -6.58 and z >= -26.03 and z <= 2.93:
-		var north_stair := (z >= -25.67 and z <= -22.33)
-		var south_stair := (z >= -0.77 and z <= 2.57)
-		if x >= -11.90 and x <= -8.92 and (north_stair or south_stair):
-			var z_mid := -24.00 if north_stair else 0.90
-			var t_west := clampf((-8.92 - x) / 1.90, 0.0, 1.0)
+		var north_stair := (z >= -21.75 and z <= -18.30)
+		var south_stair := (z >= -0.90 and z <= 2.55)
+		if x >= -12.75 and x <= -9.95 and (north_stair or south_stair):
+			var z_mid := -20.025 if north_stair else 0.825
+			var t_west := clampf((-9.95 - x) / 1.72, 0.0, 1.0)
 			if t_west <= 0.0:
 				return _nearest_level(LEVELS_U_FLOOR, cur_y)
 			if t_west >= 1.0:
 				return _nearest_level(LEVELS_U_LANDING, cur_y)
-			if z < z_mid - 0.11:
+			if z < z_mid - 0.07:
 				var c_l1: Array[float] = [lerpf(0.45, 2.15, t_west), lerpf(3.85, 5.55, t_west)]
 				if t_west >= 0.72:
 					c_l1.append(0.45)
 				return _nearest_level(c_l1, cur_y)
-			if z > z_mid + 0.11:
+			if z > z_mid + 0.07:
 				var c_l2: Array[float] = [0.45, lerpf(3.85, 2.15, t_west), lerpf(7.25, 5.55, t_west)]
 				return _nearest_level(c_l2, cur_y)
 			var c_lgap: Array[float] = [
@@ -690,35 +690,35 @@ func _clamp_campus_walk_xz(prev_xz: Vector2, next_xz: Vector2, cur_y: float) -> 
 				else:
 					res.x = 49.70
 
-	# Chặn rơi ngang mép hở giữa vế giữa & 2 vế bên trong giếng dốc cầu thang trung tâm (Z trong (-23.65..-19.95))
-	if cur_y > 0.85 and res.y > -23.65 and res.y < -19.95:
+	# Chặn rơi ngang mép hở giữa vế giữa & 2 vế bên trong giếng dốc cầu thang trung tâm (Z trong (-23.55..-18.75))
+	if cur_y > 0.85 and res.y > -23.55 and res.y < -18.75:
 		if prev_xz.x >= 30.27 and prev_xz.x <= 36.63:
-			var t_north := clampf((-19.80 - res.y) / 4.00, 0.0, 1.0)
+			var t_north := clampf((-18.60 - res.y) / 5.10, 0.0, 1.0)
 			var y_c1 := lerpf(0.45, 2.15, t_north)
 			var y_c2 := lerpf(3.85, 5.55, t_north)
 			var y_s1 := lerpf(3.85, 2.15, t_north)
 			var y_s2 := lerpf(7.25, 5.55, t_north)
 			var on_center_h := absf(cur_y - y_c1) < 0.75 or absf(cur_y - y_c2) < 0.75
 			var on_side_h := cur_y > 1.8 and (absf(cur_y - y_s1) < 0.75 or absf(cur_y - y_s2) < 0.75)
-			if prev_xz.x >= 32.10 and prev_xz.x <= 34.80:
+			if prev_xz.x >= 32.00 and prev_xz.x <= 34.90:
 				if on_center_h:
-					res.x = clampf(res.x, 32.30, 34.60)
-			elif prev_xz.x < 31.95:
+					res.x = clampf(res.x, 32.12, 34.78)
+			elif prev_xz.x < 31.88:
 				if on_side_h:
-					res.x = clampf(res.x, 30.35, 31.83)
-			elif prev_xz.x > 34.95:
+					res.x = clampf(res.x, 30.35, 31.74)
+			elif prev_xz.x > 35.02:
 				if on_side_h:
-					res.x = clampf(res.x, 35.07, 36.55)
+					res.x = clampf(res.x, 35.16, 36.55)
 			elif prev_xz.x < 33.45:
 				if on_side_h:
-					res.x = minf(res.x, 31.83)
+					res.x = minf(res.x, 31.74)
 				elif on_center_h:
-					res.x = maxf(res.x, 32.30)
+					res.x = maxf(res.x, 32.12)
 			else:
 				if on_side_h:
-					res.x = maxf(res.x, 35.07)
+					res.x = maxf(res.x, 35.16)
 				elif on_center_h:
-					res.x = minf(res.x, 34.60)
+					res.x = minf(res.x, 34.78)
 		elif cur_y > 1.8 and in_u_prev and res.x >= 30.27 and res.x <= 36.63:
 			if prev_xz.x < 30.27:
 				res.x = 30.25

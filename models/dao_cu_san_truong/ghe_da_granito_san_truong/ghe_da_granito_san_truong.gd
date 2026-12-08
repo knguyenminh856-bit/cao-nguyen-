@@ -56,18 +56,18 @@ func footprint_world() -> Rect2:
 func _create_materials() -> Dictionary:
 	# Đá mài granito bóng (mặt ghế & mặt trước tựa lưng): ramp 4-tone gọn sắc độ + hạt tiêu dịu (hết mảng camo & hết lóa trắng).
 	var polished_ramp: Array = (
-		["#7d848e", "#888f99", "#939aa3", "#9ea5ae"]
+		["#9ea4aa", "#b6bcc1", "#cfd4d8", "#e6e9ec"]
 		if granito_tone == 0
-		else ["#556665", "#6c7f7c", "#859894", "#98a8a3"]
+		else ["#364a44", "#49615a", "#5f7a72", "#79948b"]
 	)
-	var polished_chip_hi: String = "#a8aeb7" if granito_tone == 0 else "#a4b3ae"
-	var polished_chip_dk: String = "#69707a" if granito_tone == 0 else "#425251"
+	var polished_chip_hi: String = "#f2f4f6" if granito_tone == 0 else "#8aa39a"
+	var polished_chip_dk: String = "#8b9198" if granito_tone == 0 else "#2b3b37"
 
 	# Xi măng đá đúc nhám mờ (2 chân vòm, mặt sau lưng tựa, gầm mặt ghế): dùng pattern=34 mịn sạch tự nhiên đúng IMG_5286 & IMG_5311.
 	var raw_ramp: Array = (
-		["#383d46", "#4b515b", "#606670", "#767c85"]
+		["#585e66", "#6e747c", "#858b93", "#9da3aa"]
 		if granito_tone == 0
-		else ["#293134", "#3b4648", "#505c5d", "#677372"]
+		else ["#232f2c", "#32413e", "#445551", "#586b66"]
 	)
 
 	var mats: Dictionary = {

@@ -35,6 +35,11 @@ const AO_TOP_GLASS := Color(0.52, 0.55, 0.62)
 		show_out_of_order_note = v
 		_queue()
 
+@export var dark_side_body: bool = false:
+	set(v):
+		dark_side_body = v
+		_queue()
+
 
 func _init() -> void:
 	if not is_in_group("hd2d_footprint"):
@@ -439,14 +444,19 @@ func _build_purifier_cabinet(b: Variant, sx: float) -> void:
 	var body_y1: float = 0.946
 	var body_h: float = body_y1 - body_y0
 	var body_cy: float = (body_y0 + body_y1) * 0.5
-	b.box("body_cream", Transform3D(Basis.IDENTITY, Vector3(cab_cx, body_cy, cab_cz)), Vector3(cab_w, body_h, cab_d), AO_CREAM_LO, AO_CREAM_HI, true)
+	# dark_side_body: hông/lưng/nóc chuyển sang sơn tĩnh điện đen than; body_cream giữ nguyên cho ống RO + cốc siphon
+	var body_mat: String = "body_dark" if dark_side_body else "body_cream"
+	var back_mat: String = "body_dark" if dark_side_body else "back_steel"
+	var body_ao_lo: Color = AO_DARK if dark_side_body else AO_CREAM_LO
+	var body_ao_hi: Color = AO_MID if dark_side_body else AO_CREAM_HI
+	b.box(body_mat, Transform3D(Basis.IDENTITY, Vector3(cab_cx, body_cy, cab_cz)), Vector3(cab_w, body_h, cab_d), body_ao_lo, body_ao_hi, true)
 
 	# Hai nẹp viền dọc mặt trước trái/phải sơn kem ngà nổi nhẹ 4mm
 	var pillar_w: float = 0.062
 	var glass_w: float = cab_w - pillar_w * 2.0
 	for side: float in [-1.0, 1.0]:
 		var px: float = cab_cx + side * (cab_w * 0.5 - pillar_w * 0.5)
-		b.box("body_cream", Transform3D(Basis.IDENTITY, Vector3(px, body_cy, z_front + 0.002)), Vector3(pillar_w, body_h - 0.004, 0.004), AO_CREAM_LO, AO_CREAM_HI, true)
+		b.box(body_mat, Transform3D(Basis.IDENTITY, Vector3(px, body_cy, z_front + 0.002)), Vector3(pillar_w, body_h - 0.004, 0.004), body_ao_lo, body_ao_hi, true)
 
 	# Viền inox tối bao quanh tấm kính đen mặt trước
 	var glass_h: float = body_h - 0.036
@@ -463,7 +473,7 @@ func _build_purifier_cabinet(b: Variant, sx: float) -> void:
 		_add_textured_quad_z(b, "out_of_order_plate", Vector3(cab_cx, 0.785, z_front + 0.0125), 0.135, 0.088, true)
 
 	# 3. Mặt kính đen cường lực trên nóc tủ sâu màu đen bóng nổi bật (khử lóa trắng mặt ngang 100% đúng IMG_5232)
-	b.box("body_cream", Transform3D(Basis.IDENTITY, Vector3(cab_cx, 0.952, cab_cz)), Vector3(cab_w + 0.004, 0.012, cab_d + 0.004), AO_CREAM_LO, AO_CREAM_HI, true)
+	b.box(body_mat, Transform3D(Basis.IDENTITY, Vector3(cab_cx, 0.952, cab_cz)), Vector3(cab_w + 0.004, 0.012, cab_d + 0.004), body_ao_lo, body_ao_hi, true)
 	b.box("top_glass_black", Transform3D(Basis.IDENTITY, Vector3(cab_cx, 0.960, cab_cz)), Vector3(cab_w - 0.016, 0.008, cab_d - 0.016), AO_TOP_GLASS, AO_TOP_GLASS, true)
 
 	# 4. Khay hứng nước inox gọn, thấp, tương phản rõ trên nền kính đen mặt nóc (y = 0.964 .. 0.973)
@@ -502,7 +512,7 @@ func _build_purifier_cabinet(b: Variant, sx: float) -> void:
 		b.box("drain_dark", Transform3D(Basis.IDENTITY, Vector3(fx + s_dir * 0.0005, 0.835, cab_cz - 0.02)), Vector3(0.0025, 0.086, 0.118), AO_DEEP, AO_DARK, true)
 		for slat: int in range(6):
 			var sy: float = 0.799 + float(slat) * 0.0145
-			b.box("body_cream", Transform3D(Basis.IDENTITY, Vector3(fx + s_dir * 0.0016, sy, cab_cz - 0.02)), Vector3(0.0024, 0.0055, 0.112), AO_CREAM_LO, AO_CREAM_HI, true)
+			b.box(body_mat, Transform3D(Basis.IDENTITY, Vector3(fx + s_dir * 0.0016, sy, cab_cz - 0.02)), Vector3(0.0024, 0.0055, 0.112), body_ao_lo, body_ao_hi, true)
 
 	_add_side_round_fan_grille(b, inner_face_x, 0.340, cab_cz - 0.032, inner_side_dir, 0.048)
 
@@ -510,11 +520,11 @@ func _build_purifier_cabinet(b: Variant, sx: float) -> void:
 	b.box("drain_dark", Transform3D(Basis.IDENTITY, Vector3(outer_face_x - inner_side_dir * 0.0005, 0.620, cab_cz)), Vector3(0.0025, 0.032, 0.082), AO_DEEP, AO_DARK, true)
 
 	# 7. Mặt lưng tủ (view_back.png): tấm lưng tôn xám + 2 cửa gió + cút đấu nước sau + hộp cầu đấu dây nguồn (giữ gọn >= -0.190)
-	b.box("back_steel", Transform3D(Basis.IDENTITY, Vector3(cab_cx, body_cy, z_back - 0.0015)), Vector3(cab_w - 0.032, body_h - 0.040, 0.003), AO_DARK, AO_MID, true)
+	b.box(back_mat, Transform3D(Basis.IDENTITY, Vector3(cab_cx, body_cy, z_back - 0.0015)), Vector3(cab_w - 0.032, body_h - 0.040, 0.003), AO_DARK, AO_MID, true)
 	for vy: float in [0.78, 0.24]:
 		b.box("drain_dark", Transform3D(Basis.IDENTITY, Vector3(cab_cx, vy, z_back - 0.0032)), Vector3(0.24, 0.068, 0.003), AO_DEEP, AO_DARK, true)
 		for sl: int in range(4):
-			b.box("back_steel", Transform3D(Basis.IDENTITY, Vector3(cab_cx, vy - 0.022 + float(sl) * 0.015, z_back - 0.0046)), Vector3(0.23, 0.005, 0.0022), AO_DARK, AO_MID, true)
+			b.box(back_mat, Transform3D(Basis.IDENTITY, Vector3(cab_cx, vy - 0.022 + float(sl) * 0.015, z_back - 0.0046)), Vector3(0.23, 0.005, 0.0022), AO_DARK, AO_MID, true)
 	# Hai thanh đệm tường chạm chính xác biên z = -0.190
 	for py_b: float in [0.14, 0.88]:
 		b.box("rubber_hose_black", Transform3D(Basis.IDENTITY, Vector3(cab_cx, py_b, -0.1865)), Vector3(0.32, 0.020, 0.007), AO_DEEP, AO_DARK, true)
@@ -754,6 +764,7 @@ func _build(root: Node3D) -> void:
 
 	# Bảng vật liệu 4-tone hoàn thiện V2: tách ấm/lạnh rõ giữa vỏ tủ kem ngà - kính đen sâu - chậu/vòi inox - xô xanh lá non (0 static var)
 	mats["body_cream"] = FloraPalette._smat(11, ["#7a746b", "#9e978b", "#c2baa9", "#e2dac9"], {"rough": 0.62, "spec": 0.18, "bump": 0.02})
+	mats["body_dark"] = FloraPalette._smat(11, ["#161c26", "#1e2634", "#283142", "#323c4e"], {"rough": 0.42, "spec": 0.34, "bump": 0.02})
 	mats["glass_black"] = FloraPalette._smat(11, ["#070a10", "#0e1420", "#172133", "#23324a"], {"rough": 0.30, "spec": 0.38, "bump": 0.01})
 	mats["top_glass_black"] = FloraPalette._smat(11, ["#030508", "#070b12", "#0c121d", "#141e2e"], {"rough": 0.48, "spec": 0.16, "bump": 0.01})
 	mats["bucket_lime"] = FloraPalette._smat(11, ["#18421b", "#276625", "#3b8c32", "#59b043"], {"rough": 0.52, "spec": 0.28, "bump": 0.02})

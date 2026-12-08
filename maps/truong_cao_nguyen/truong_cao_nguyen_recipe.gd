@@ -185,6 +185,9 @@ func _is_inside_planter(x: float, z: float) -> bool:
 func _is_inside_foundation_or_paved(x: float, z: float) -> bool:
 	if _is_inside_planter(x, z):
 		return false
+	# Vườn Tây-Bắc (NW garden plot): giữ cỏ, không sơn PAINT_FOUNDATION_PAD
+	if x >= -8.20 and x <= 3.50 and z >= -29.15 and z <= -23.40:
+		return false
 	# 1. Tòa chữ U ngược 3 lầu + Sân gạch đỏ lòng U (X=[+7.5..+59.4], Z=[-26.2..+3.3] & sân Z=[-15.2..+13.4])
 	if x >= 7.5 and x <= 59.4 and z >= -25.95 and z <= 3.3:
 		return true

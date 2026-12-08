@@ -898,8 +898,32 @@ func _build_perimeter_fence(b: Builder) -> void:
 	_post_at(b, V_SE, Vector2(-1.0, 0.0), corner_sz, corner_h)
 	_post_at(b, V_SW, Vector2(0.0, -1.0), corner_sz, corner_h)
 
-	# 1. Cạnh Bắc: NW -> NE
-	_fence_segment(b, V_NW, V_NE, false, false, false)
+	# 1. Cạnh Bắc: NW -> NE (đoạn sau nhà xe phía Bắc là tường xây đặc tối, che kín nền trời)
+	var p_north_shed_w := Vector2(-11.0, V_NW.y)
+	var p_north_shed_e := Vector2(V_NE.x - 0.24, V_NE.y)
+	_fence_segment(b, V_NW, p_north_shed_w, false, true, false)
+	var wall_z: float = V_NW.y
+	var wall_x0: float = p_north_shed_w.x
+	var wall_x1: float = p_north_shed_e.x
+	var wall_len: float = wall_x1 - wall_x0
+	if wall_len > 0.001:
+		var wall_cx: float = (wall_x0 + wall_x1) * 0.5
+		# Bó vỉa rêu tối sát đất
+		b.box("tuong_kem", Transform3D(Basis(), Vector3(wall_cx, 0.16, wall_z)), Vector3(wall_len, 0.32, fence_curb_thick + 0.028), Color(0.15, 0.17, 0.14), Color(0.23, 0.25, 0.20), false)
+		# Thân tường xây xám tối (không hứng sáng)
+		b.box("xi_mang_xam", Transform3D(Basis(), Vector3(wall_cx, 1.0, wall_z)), Vector3(wall_len, 1.36, fence_curb_thick), Color(0.20, 0.21, 0.22), Color(0.32, 0.34, 0.35), false)
+		# Gờ đỉnh bê tông
+		b.box("xi_mang_xam", Transform3D(Basis(), Vector3(wall_cx, 1.705, wall_z)), Vector3(wall_len, 0.05, fence_curb_thick + 0.05), Color(0.18, 0.19, 0.20), Color(0.28, 0.29, 0.31), true)
+		# Vách tôn tối phía trên
+		b.box("gam_ton_xam", Transform3D(Basis(), Vector3(wall_cx, 2.065, wall_z)), Vector3(wall_len, 0.67, 0.06), Color(0.17, 0.19, 0.22), Color(0.27, 0.30, 0.34), false)
+		# Thanh thép hộp đỉnh
+		b.box("hang_rao_sat", Transform3D(Basis(), Vector3(wall_cx, 2.425, wall_z)), Vector3(wall_len, 0.05, 0.08), Color(0.16, 0.18, 0.21), Color(0.26, 0.29, 0.33), true)
+		# Trụ liền ốp nổi chia nhịp tường
+		var pil_x: float = wall_x0 + 0.20
+		var pil_x_end: float = wall_x1 - 0.20
+		while pil_x <= pil_x_end:
+			b.box("xi_mang_xam", Transform3D(Basis(), Vector3(pil_x, 1.21, wall_z)), Vector3(0.26, 2.42, fence_curb_thick + 0.07), Color(0.18, 0.19, 0.20), Color(0.29, 0.31, 0.32), false)
+			pil_x += 3.8
 
 	# 2. Cạnh Đông Bắc vát xiên (tường xây đặc 1.58 u sau lưng nhà xe): NE -> E_bend
 	_fence_segment(b, V_NE, V_EBEND, false, false, true)

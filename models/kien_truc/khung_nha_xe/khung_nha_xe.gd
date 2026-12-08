@@ -31,7 +31,7 @@ const EAST_END_WORLD := Vector2(67.35, 1.80)
 
 # Tọa độ tiếp giáp bồn đất Tây dãy Đông khớp khít `khung_san_duong.gd`
 const PLANTER_X_WEST_WORLD := 62.20
-const PLANTER_Z_NORTH_WORLD := -19.49
+const PLANTER_Z_NORTH_WORLD := -24.80
 
 const SHED_METAL_CODE := """shader_type spatial;
 render_mode cull_back;
@@ -217,10 +217,10 @@ render_mode cull_back;
 #include "res://hd2d/shaders/common.gdshaderinc"
 
 uniform vec2 bed_size = vec2(2.32, 21.03);
-uniform vec3 s0 : source_color = vec3(0.306, 0.227, 0.157);
-uniform vec3 s1 : source_color = vec3(0.384, 0.290, 0.204);
-uniform vec3 s2 : source_color = vec3(0.463, 0.357, 0.255);
-uniform vec3 s3 : source_color = vec3(0.541, 0.427, 0.314);
+uniform vec3 s0 : source_color = vec3(0.23, 0.16, 0.11);
+uniform vec3 s1 : source_color = vec3(0.33, 0.23, 0.15);
+uniform vec3 s2 : source_color = vec3(0.45, 0.31, 0.20);
+uniform vec3 s3 : source_color = vec3(0.57, 0.40, 0.26);
 uniform vec3 g0 : source_color = vec3(0.196, 0.235, 0.137);
 uniform vec3 g1 : source_color = vec3(0.247, 0.294, 0.169);
 uniform vec3 g2 : source_color = vec3(0.302, 0.353, 0.204);
@@ -238,37 +238,41 @@ void fragment() {
 	if (CAMERA_POSITION_WORLD.y < water_level && wpos.y < water_level) {
 		discard;
 	}
-	vec2 t = floor(wpos.xz * 32.0);
-	float d_w = UV.x * bed_size.x;
-	float d_e = (1.0 - UV.x) * bed_size.x;
-	float d_n = UV.y;
-	float d_s = bed_size.y - UV.y;
-	float d_min = min(min(d_w, d_e), min(d_n, d_s));
 
-	float edge_n = (fbm(t * 0.055) - 0.5) * 0.08 + (hash12(t) - 0.5) * 0.025;
-	float edge_mask = d_min + edge_n;
+	float d_min = clamp(UV.x, 0.0, 2.0);
+	float wall_ao = mix(0.80, 1.0, smoothstep(0.0, 0.18, d_min));
+
+	vec2 t = floor(wpos.xz * 32.0);
 
 	float v_tex = 0.52 + (vnoise(t * 0.16) - 0.5) * 0.34 + (hash12(t) - 0.5) * 0.12;
 	float big = (vnoise(wpos.xz * 0.14) - 0.5) * 0.12;
 	float leaf_fleck = hash12(t + vec2(31.0, 17.0));
 
 	vec3 soil_col = ramp4(clamp(v_tex + big, 0.0, 0.99), s0, s1, s2, s3);
-	if (leaf_fleck > 0.84) {
-		soil_col = mix(soil_col, s3 * 1.08, 0.60);
-	} else if (leaf_fleck < 0.12) {
-		soil_col = mix(soil_col, s0 * 0.78, 0.55);
+
+	float leaf_n = vnoise(t * 0.26);
+	float leaf_h = hash12(floor(t * 0.5));
+	float leaf_gate = smoothstep(0.44, 0.66, leaf_n + (leaf_h - 0.5) * 0.22);
+	vec3 leaf_warm = vec3(0.62, 0.43, 0.25);
+	vec3 leaf_damp = vec3(0.17, 0.12, 0.08);
+	vec3 leaf_col = mix(leaf_damp, leaf_warm, clamp(leaf_h * 0.62 + v_tex * 0.48, 0.0, 1.0));
+	soil_col = mix(soil_col, leaf_col, leaf_gate * 0.72);
+
+	if (leaf_fleck > 0.88) {
+		soil_col = mix(soil_col, leaf_warm * 1.06, 0.55);
+	} else if (leaf_fleck < 0.10) {
+		soil_col = mix(soil_col, leaf_damp, 0.50);
 	}
-	vec3 grass_col = ramp4(clamp(v_tex + big, 0.0, 0.99), g0, g1, g2, g3);
 
 	vec3 col = soil_col;
-	if (edge_mask < 0.045) {
-		col = grass_col;
-	} else if (edge_mask < 0.095) {
-		float prob = (0.095 - edge_mask) / 0.05;
-		col = hash12(t + vec2(13.0, 7.0)) < prob ? grass_col : soil_col;
+
+	float moss_gate = step(0.28, UV.x) * step(0.74, vnoise(wpos.xz * 0.65));
+	float moss_n = hash12(t + vec2(13.0, 7.0));
+	if (moss_gate > 0.5 && moss_n > 0.86) {
+		vec3 moss_col = ramp4(clamp(v_tex + big, 0.0, 0.99), g0, g1, g2, g3);
+		col = mix(col, moss_col, 0.30);
 	}
 
-	float wall_ao = mix(0.83, 1.0, smoothstep(0.0, 0.14, d_min));
 	float wet = wetness * (0.5 + 0.5 * clamp(wnrm.y, 0.0, 1.0));
 	ALBEDO = col * COLOR.rgb * wall_ao * (1.0 - wet * 0.30);
 	ROUGHNESS = mix(0.92, 0.24, wet);
@@ -304,11 +308,11 @@ static func clear_caches() -> void:
 	set(v):
 		width_east = clampf(v, 2.40, 10.0)
 		_queue()
-@export var y_in: float = 3.05:
+@export var y_in: float = 3.12:
 	set(v):
 		y_in = clampf(v, 2.20, 5.00)
 		_queue()
-@export var y_out: float = 2.68:
+@export var y_out: float = 2.52:
 	set(v):
 		y_out = clampf(v, 2.00, 4.50)
 		_queue()
@@ -320,15 +324,15 @@ static func clear_caches() -> void:
 	set(v):
 		roof_overhang = clampf(v, 0.05, 0.80)
 		_queue()
-@export var fascia_height: float = 0.20:
+@export var fascia_height: float = 0.15:
 	set(v):
 		fascia_height = clampf(v, 0.06, 0.35)
 		_queue()
-@export var fascia_thickness: float = 0.048:
+@export var fascia_thickness: float = 0.045:
 	set(v):
 		fascia_thickness = clampf(v, 0.02, 0.10)
 		_queue()
-@export var column_radius: float = 0.056:
+@export var column_radius: float = 0.043:
 	set(v):
 		column_radius = clampf(v, 0.03, 0.15)
 		_queue()
@@ -386,23 +390,25 @@ func _build_shed_materials() -> Dictionary:
 	var mats: Dictionary = base_mats.duplicate()
 
 	mats["bo_via_son_vang"] = Palette._cmat(["#5d5a54", "#726e67", "#87837a", "#9c978d"], {"joint_step": 0.0, "agg_strength": 0.02, "rough": 0.89, "spec": 0.14, "bump": 0.10})
-	mats["bo_via_bon_dong"] = Palette._cmat(["#5a3b30", "#724d3f", "#8a6150", "#a37864"], {"joint_step": 0.0, "agg_strength": 0.022, "rough": 0.88, "spec": 0.15, "bump": 0.14})
+	mats["bo_via_bon_dong"] = Palette._cmat(["#4c4843", "#615c56", "#77716a", "#8d867e"], {"joint_step": 0.0, "agg_strength": 0.024, "rough": 0.89, "spec": 0.14, "bump": 0.14})
 	mats["nen_be_tong_nha_xe"] = Palette._cmat(["#78736b", "#8e887f", "#a39d93", "#b8b2a7"], {"joint_step": 0.0, "agg_strength": 0.018, "rough": 0.89, "spec": 0.14, "bump": 0.08})
 	mats["khe_co_gian_san"] = Palette._smat(11, ["#4b4945", "#5a5752", "#68655f", "#77746d"], {"rough": 0.92, "spec": 0.08, "bump": 0.02})
 
-	# Thép ống cột & giàn kèo dùng `pattern = 11` sơn kim loại mịn ấm sáng (0% vết loang đen)
-	mats["cot_thep_son_kem"] = Palette._smat(11, ["#746d63", "#968e82", "#b9b1a3", "#dcd4c5"], {"rough": 0.45, "spec": 0.53, "bump": 0.02})
-	mats["thep_xam_am"] = Palette._smat(11, ["#665f57", "#867e74", "#a8a095", "#cbc2b6"], {"rough": 0.46, "spec": 0.52, "bump": 0.02})
-	mats["thep_gi_am"] = Palette._smat(11, ["#684935", "#896348", "#aa8060", "#c79e7c"], {"rough": 0.58, "spec": 0.36, "bump": 0.03})
+	# Thép ống cột & giàn kèo dùng `pattern = 11` sơn kim loại mịn, xám nguội (0% vết loang đen)
+	mats["cot_thep_son_kem"] = Palette._smat(11, ["#5c6066", "#71767d", "#878c93", "#9da2a8"], {"rough": 0.44, "spec": 0.54, "bump": 0.02})
+	mats["thep_xam_am"] = Palette._smat(11, ["#54585e", "#696e75", "#7f848c", "#969ba3"], {"rough": 0.45, "spec": 0.52, "bump": 0.02})
+	mats["thep_gi_am"] = Palette._smat(11, ["#4d4a48", "#63605d", "#7a7774", "#918e8a"], {"rough": 0.56, "spec": 0.38, "bump": 0.03})
 	mats["thep_xa_go"] = Palette._smat(11, ["#626870", "#7d848d", "#99a1ab", "#b7bfc9"], {"rough": 0.40, "spec": 0.60, "bump": 0.02})
+	mats["thep_luoi_b40_toi"] = Palette._smat(11, ["#1c2024", "#272c32", "#343a42", "#424952"], {"rough": 0.42, "spec": 0.54, "bump": 0.02})
+
 	var led_sh := Shader.new()
 	led_sh.code = SHED_LED_CODE
 	var sm_led := ShaderMaterial.new()
 	sm_led.shader = led_sh
 	mats["den_tuyp_trang"] = sm_led
 
-	mats["tuong_gach_thap"] = Palette._smat(11, ["#7c4f41", "#966352", "#ae7865", "#c58f7b"], {"rough": 0.88, "spec": 0.14, "bump": 0.05})
-	mats["ngoi_coping_do"] = Palette._smat(11, ["#6e2b24", "#8a382e", "#a6483b", "#bf594a"], {"rough": 0.72, "spec": 0.24, "bump": 0.03})
+	mats["tuong_gach_thap"] = Palette._smat(11, ["#4a2c24", "#5b372d", "#6c4235", "#7c4d3e"], {"rough": 0.88, "spec": 0.14, "bump": 0.06})
+	mats["ngoi_coping_do"] = Palette._smat(11, ["#481b16", "#63261f", "#7f332a", "#9c4237"], {"rough": 0.26, "spec": 0.65, "bump": 0.03})
 
 	var wall_sh := Shader.new()
 	wall_sh.code = SHED_WALL_CODE
@@ -414,9 +420,16 @@ func _build_shed_materials() -> Dictionary:
 	sm_wall.set_shader_parameter("c3", Color("#aeaaa0"))
 	mats["tuong_xay_kem_xam"] = sm_wall
 
-	mats["be_tong_tru_xam"] = Palette._cmat(["#585c62", "#6d7279", "#838890", "#999ea6"], {"joint_step": 0.0, "agg_strength": 0.024, "rough": 0.90, "spec": 0.12, "bump": 0.12})
+	mats["be_tong_tru_xam"] = Palette._cmat(["#52555a", "#666a70", "#7b7f86", "#90949b"], {"joint_step": 0.0, "agg_strength": 0.024, "rough": 0.90, "spec": 0.12, "bump": 0.12})
 	mats["tu_dien_xam_toi"] = Palette._smat(11, ["#36393f", "#484c52", "#595e66", "#6c727b"], {"rough": 0.70, "spec": 0.30, "bump": 0.04})
 	mats["thep_song_toi"] = Palette._smat(11, ["#24282e", "#333840", "#444a54", "#565d68"], {"rough": 0.44, "spec": 0.52, "bump": 0.02})
+
+	mats["tu_soat_ve_xam_sang"] = Palette._smat(11, ["#8b9198", "#999fa7", "#a8aeb6", "#b6bcc4"], {"rough": 0.50, "spec": 0.44, "bump": 0.02})
+	mats["bang_noi_quy_trang"] = Palette._smat(11, ["#cfcdc6", "#dedcd5", "#eceae4", "#f7f5f0"], {"rough": 0.65, "spec": 0.18, "bump": 0.01})
+	mats["bien_nha_xe_xanh"] = Palette._smat(11, ["#14365e", "#1c497d", "#255d9c", "#3172ba"], {"rough": 0.46, "spec": 0.42, "bump": 0.01})
+	mats["bat_xanh_la"] = Palette._smat(11, ["#1c5428", "#266e35", "#338744", "#439e55"], {"rough": 0.68, "spec": 0.24, "bump": 0.04})
+	# mats["bat_trang_xam"] — ĐÃ BỎ: bạt mép Đông đã xóa khỏi `_add_south_entrance_details`, không còn hình học nào tham chiếu.
+	mats["go_ban_bao_ve"] = Palette._smat(11, ["#472b19", "#5e3a22", "#754a2d", "#8d5b39"], {"rough": 0.74, "spec": 0.20, "bump": 0.04})
 
 	mats["dat_la_bon_dong"] = Palette._smat(10, ["#735940", "#8f7352", "#ab8c66", "#c4a67d"], {"rough": 0.92, "spec": 0.08, "bump": 0.14})
 	mats["co_dat_chuyen_tiep"] = Palette._smat(10, ["#3d4a2c", "#546636", "#6e8244", "#889c56"], {"rough": 0.92, "spec": 0.12, "bump": 0.16})
@@ -427,10 +440,10 @@ func _build_shed_materials() -> Dictionary:
 
 	var sm_ceil := ShaderMaterial.new()
 	sm_ceil.shader = metal_sh
-	sm_ceil.set_shader_parameter("c0", Color("#1e2126"))
-	sm_ceil.set_shader_parameter("c1", Color("#2a2e35"))
-	sm_ceil.set_shader_parameter("c2", Color("#363b44"))
-	sm_ceil.set_shader_parameter("c3", Color("#444a54"))
+	sm_ceil.set_shader_parameter("c0", Color("#1c1f24"))
+	sm_ceil.set_shader_parameter("c1", Color("#282c33"))
+	sm_ceil.set_shader_parameter("c2", Color("#353a43"))
+	sm_ceil.set_shader_parameter("c3", Color("#434954"))
 	sm_ceil.set_shader_parameter("rough", 0.48)
 	sm_ceil.set_shader_parameter("spec", 0.45)
 	sm_ceil.set_shader_parameter("bump", 0.26)
@@ -440,9 +453,9 @@ func _build_shed_materials() -> Dictionary:
 	var sm_roof := ShaderMaterial.new()
 	sm_roof.shader = metal_sh
 	sm_roof.set_shader_parameter("c0", Color("#341215"))
-	sm_roof.set_shader_parameter("c1", Color("#4d1b1e"))
-	sm_roof.set_shader_parameter("c2", Color("#692629"))
-	sm_roof.set_shader_parameter("c3", Color("#823336"))
+	sm_roof.set_shader_parameter("c1", Color("#46191c"))
+	sm_roof.set_shader_parameter("c2", Color("#582023"))
+	sm_roof.set_shader_parameter("c3", Color("#692629"))
 	sm_roof.set_shader_parameter("rough", 0.48)
 	sm_roof.set_shader_parameter("spec", 0.40)
 	sm_roof.set_shader_parameter("bump", 0.28)
@@ -1068,180 +1081,221 @@ func _build(root: Node3D) -> void:
 	var m_grass_out: Array[Vector2] = _compute_miter_chain(pts, dirs, n_outs, off_g_out)
 	var m_grass_in: Array[Vector2] = _compute_miter_chain(pts, dirs, n_outs, off_g_in)
 
-	var east_in_x: float = m_slab_in[3].x
-	var plan_x_w: float = PLANTER_X_WEST_WORLD - ORIGIN_WORLD_XZ.x
 	var plan_z_n: float = PLANTER_Z_NORTH_WORLD - ORIGIN_WORLD_XZ.y
-	var plan_z_s: float = m_slab_in[3].y
 
 	for i in 3:
 		b_ao.quad("ao_vien_bon", _v3(m_slab_out[i], y_ao_grass), _v3(m_slab_out[i + 1], y_ao_grass), _v3(m_grass_out[i + 1], y_ao_grass), _v3(m_grass_out[i], y_ao_grass), Vector3.UP, c_gao_in, c_gao_out)
-		if i < 2:
-			b_ao.quad("ao_vien_bon", _v3(m_slab_in[i], y_ao_grass), _v3(m_slab_in[i + 1], y_ao_grass), _v3(m_grass_in[i + 1], y_ao_grass), _v3(m_grass_in[i], y_ao_grass), Vector3.UP, c_gao_in, c_gao_out)
-		elif plan_z_n > m_slab_in[2].y + 0.05:
-			var g2_end := Vector2(m_slab_in[2].x, plan_z_n)
-			var g2_out_end := Vector2(m_grass_in[2].x, plan_z_n)
-			b_ao.quad("ao_vien_bon", _v3(m_slab_in[2], y_ao_grass), _v3(g2_end, y_ao_grass), _v3(g2_out_end, y_ao_grass), _v3(m_grass_in[2], y_ao_grass), Vector3.UP, c_gao_in, c_gao_out)
+		if i == 0:
+			b_ao.quad("ao_vien_bon", _v3(m_slab_in[0], y_ao_grass), _v3(m_slab_in[1], y_ao_grass), _v3(m_grass_in[1], y_ao_grass), _v3(m_grass_in[0], y_ao_grass), Vector3.UP, c_gao_in, c_gao_out)
+		elif i == 1:
+			var t1_trim: float = clampf((plan_z_n - m_slab_in[1].y) / maxf(0.01, m_slab_in[2].y - m_slab_in[1].y), 0.0, 1.0)
+			var slab_in_1_end: Vector2 = m_slab_in[1].lerp(m_slab_in[2], t1_trim)
+			var grass_in_1_end: Vector2 = m_grass_in[1].lerp(m_grass_in[2], t1_trim)
+			b_ao.quad("ao_vien_bon", _v3(m_slab_in[1], y_ao_grass), _v3(slab_in_1_end, y_ao_grass), _v3(grass_in_1_end, y_ao_grass), _v3(m_grass_in[1], y_ao_grass), Vector3.UP, c_gao_in, c_gao_out)
 
-	# Bồn đất/cỏ Tây dãy Đông dùng shader hữu cơ `nen_bon_dat_co_dong` không đốm đen Voronoi
-	_add_east_planter(b, b_ao, mats, plan_x_w, east_in_x, plan_z_n, plan_z_s)
-	_add_south_entrance_details(b, key_curb, key_joint, key_steel, key_rust, pts[3], dirs[2], n_outs[2], half_ws[2], slab_height, c_curb_lo, c_curb_mid, c_curb_top)
-	_add_boundary_screens(b, key_curb, key_steel, key_purlin, pts, dirs, n_outs, half_ws)
+	_add_east_planter(b, b_ao, mats, key_slab)
+	_add_south_entrance_details(b, slab_height)
+	_add_boundary_screens(b)
 
 	# -------------------------------------------------------------------------
-	# 3. Mái tôn sóng sạch không đốm Morse (`mai_nha_xe_hong`), gầm tôn kem ấm (`gam_ton_xam`) & diềm đầu hồi liền 1 nhịp
+	# 3. Mái 2 dốc tam giác đối xứng, miter sạch tại P1, P2
 	# -------------------------------------------------------------------------
-	var c_roof_lo := Color(0.91, 0.89, 0.88)
-	var c_roof_hi := Color(0.99, 0.97, 0.96)
-	var c_ceil_lo := Color(0.55, 0.57, 0.62)
-	var c_ceil_hi := Color(0.55, 0.57, 0.62)
-	var c_fascia_lo := Color(0.86, 0.83, 0.82)
-	var c_fascia_hi := Color(0.98, 0.96, 0.95)
+	var c_roof_lo := Color(0.90, 0.88, 0.88)
+	var c_roof_hi := Color(1.0, 0.98, 0.98)
+	var c_ceil_lo := Color(0.74, 0.76, 0.80)
+	var c_ceil_hi := Color(0.88, 0.90, 0.94)
+	var c_fascia_lo := Color(0.88, 0.85, 0.85)
+	var c_fascia_hi := Color(1.0, 0.97, 0.97)
 
-	var y_deck_in_top: float = lerpf(y_in, y_out, 0.0075)
-	var y_deck_out_top: float = lerpf(y_in, y_out, 0.9925)
-	var y_deck_in_bot: float = y_deck_in_top - roof_thickness
-	var y_deck_out_bot: float = y_deck_out_top - roof_thickness
+	var y_ridge: float = maxf(y_in, y_out + 0.10)
+	var y_eave: float = y_out
+	var dy_half_slope: float = y_ridge - y_eave
 
-	var dy_slope: float = y_in - y_out
+	var y_deck_eave_top: float = y_eave
+	var y_deck_ridge_top: float = y_ridge
+	var y_deck_eave_bot: float = y_deck_eave_top - roof_thickness
+	var y_deck_ridge_bot: float = y_deck_ridge_top - roof_thickness
+
 	var fh: float = fascia_height
-	var y_lip_in_top: float = y_in + 0.006
-	var y_lip_in_bot: float = y_in - fh
-	var y_lip_out_top: float = y_out + 0.006
-	var y_lip_out_bot: float = y_out - fh
+	var y_lip_eave_top: float = y_eave + 0.006
+	var y_lip_eave_bot: float = y_eave - fh
+	var y_lip_ridge_top: float = y_ridge + 0.006
+	var y_lip_ridge_bot: float = y_ridge - fh
 
 	var d_deck_in_0: Vector2 = m_deck_in[0] + dirs[0] * ft
 	var d_deck_out_0: Vector2 = m_deck_out[0] + dirs[0] * ft
+	var d_deck_mid_0: Vector2 = pts[0] + dirs[0] * ft
 	var d_deck_in_3: Vector2 = m_deck_in[3] - dirs[2] * ft
 	var d_deck_out_3: Vector2 = m_deck_out[3] - dirs[2] * ft
+	var d_deck_mid_3: Vector2 = pts[3] - dirs[2] * ft
 
 	var d_lip_in_0: Vector2 = m_lip_in[0] + dirs[0] * (ft + lip_return)
 	var d_lip_out_0: Vector2 = m_lip_out[0] + dirs[0] * (ft + lip_return)
+	var d_lip_mid_0: Vector2 = pts[0] + dirs[0] * (ft + lip_return)
 	var d_lip_in_3: Vector2 = m_lip_in[3] - dirs[2] * (ft + lip_return)
 	var d_lip_out_3: Vector2 = m_lip_out[3] - dirs[2] * (ft + lip_return)
+	var d_lip_mid_3: Vector2 = pts[3] - dirs[2] * (ft + lip_return)
 
 	var deck_in_pts: Array[Vector2] = [d_deck_in_0, m_deck_in[1], m_deck_in[2], d_deck_in_3]
 	var deck_out_pts: Array[Vector2] = [d_deck_out_0, m_deck_out[1], m_deck_out[2], d_deck_out_3]
+	var deck_mid_pts: Array[Vector2] = [d_deck_mid_0, pts[1], pts[2], d_deck_mid_3]
 	var lip_in_pts: Array[Vector2] = [d_lip_in_0, m_lip_in[1], m_lip_in[2], d_lip_in_3]
 	var lip_out_pts: Array[Vector2] = [d_lip_out_0, m_lip_out[1], m_lip_out[2], d_lip_out_3]
 
-	var roof_normals_top: Array[Vector3] = []
+	var roof_normals_in: Array[Vector3] = []
+	var roof_normals_out: Array[Vector3] = []
+
 	for i in 3:
 		var nL: Vector3 = n_outs_3d[i]
 		var nR: Vector3 = -nL
-		var span_w: float = maxf(2.0 * roof_offs[i], 0.01)
-		var n_roof_top: Vector3 = (nL * dy_slope + Vector3.UP * span_w).normalized()
-		var n_roof_bot: Vector3 = -n_roof_top
-		roof_normals_top.append(n_roof_top)
+		var half_span: float = maxf(deck_offs[i], 0.01)
+		var n_top_out: Vector3 = (nL * dy_half_slope + Vector3.UP * half_span).normalized()
+		var n_bot_out: Vector3 = -n_top_out
+		var n_top_in: Vector3 = (nR * dy_half_slope + Vector3.UP * half_span).normalized()
+		var n_bot_in: Vector3 = -n_top_in
+		roof_normals_in.append(n_top_in)
+		roof_normals_out.append(n_top_out)
 
-		var d_in_a: Vector2 = deck_in_pts[i]
-		var d_in_b: Vector2 = deck_in_pts[i + 1]
 		var d_out_a: Vector2 = deck_out_pts[i]
 		var d_out_b: Vector2 = deck_out_pts[i + 1]
+		var d_mid_a: Vector2 = deck_mid_pts[i]
+		var d_mid_b: Vector2 = deck_mid_pts[i + 1]
+		var d_in_a: Vector2 = deck_in_pts[i]
+		var d_in_b: Vector2 = deck_in_pts[i + 1]
 
 		var uv_out_a: Vector2 = _roof_uv_at(d_out_a, i, pts, dirs, n_outs)
 		var uv_out_b: Vector2 = _roof_uv_at(d_out_b, i, pts, dirs, n_outs)
-		var uv_in_b: Vector2 = _roof_uv_at(d_in_b, i, pts, dirs, n_outs)
+		var uv_mid_a: Vector2 = _roof_uv_at(d_mid_a, i, pts, dirs, n_outs)
+		var uv_mid_b: Vector2 = _roof_uv_at(d_mid_b, i, pts, dirs, n_outs)
 		var uv_in_a: Vector2 = _roof_uv_at(d_in_a, i, pts, dirs, n_outs)
+		var uv_in_b: Vector2 = _roof_uv_at(d_in_b, i, pts, dirs, n_outs)
 
 		_quad_uv(b, key_roof,
-			_v3(d_out_a, y_deck_out_top), _v3(d_out_b, y_deck_out_top),
-			_v3(d_in_b, y_deck_in_top), _v3(d_in_a, y_deck_in_top),
-			n_roof_top, uv_out_a, uv_out_b, uv_in_b, uv_in_a,
+			_v3(d_out_a, y_deck_eave_top), _v3(d_out_b, y_deck_eave_top),
+			_v3(d_mid_b, y_deck_ridge_top), _v3(d_mid_a, y_deck_ridge_top),
+			n_top_out, uv_out_a, uv_out_b, uv_mid_b, uv_mid_a,
 			c_roof_lo, c_roof_hi, Vector2.ZERO)
 		_quad_uv(b, key_ceil,
-			_v3(d_out_b, y_deck_out_bot), _v3(d_out_a, y_deck_out_bot),
-			_v3(d_in_a, y_deck_in_bot), _v3(d_in_b, y_deck_in_bot),
-			n_roof_bot, uv_out_b, uv_out_a, uv_in_a, uv_in_b,
+			_v3(d_out_b, y_deck_eave_bot), _v3(d_out_a, y_deck_eave_bot),
+			_v3(d_mid_a, y_deck_ridge_bot), _v3(d_mid_b, y_deck_ridge_bot),
+			n_bot_out, uv_out_b, uv_out_a, uv_mid_a, uv_mid_b,
+			c_ceil_lo, c_ceil_hi, Vector2.ZERO)
+
+		_quad_uv(b, key_roof,
+			_v3(d_mid_a, y_deck_ridge_top), _v3(d_mid_b, y_deck_ridge_top),
+			_v3(d_in_b, y_deck_eave_top), _v3(d_in_a, y_deck_eave_top),
+			n_top_in, uv_mid_a, uv_mid_b, uv_in_b, uv_in_a,
+			c_roof_lo, c_roof_hi, Vector2.ZERO)
+		_quad_uv(b, key_ceil,
+			_v3(d_mid_b, y_deck_ridge_bot), _v3(d_mid_a, y_deck_ridge_bot),
+			_v3(d_in_a, y_deck_eave_bot), _v3(d_in_b, y_deck_eave_bot),
+			n_bot_in, uv_mid_b, uv_mid_a, uv_in_a, uv_in_b,
 			c_ceil_lo, c_ceil_hi, Vector2.ZERO)
 
 		_add_fascia_strip(b, key_roof,
 			m_roof_out[i], m_roof_out[i + 1], d_out_a, d_out_b, lip_out_pts[i], lip_out_pts[i + 1],
-			y_lip_out_bot, y_lip_out_top, y_lip_out_bot, y_lip_out_top,
-			nL, n_roof_top, c_fascia_lo, c_fascia_hi)
+			y_lip_eave_bot, y_lip_eave_top, y_lip_eave_bot, y_lip_eave_top,
+			nL, n_top_out, c_fascia_lo, c_fascia_hi)
 		_add_fascia_strip(b, key_roof,
 			m_roof_in[i + 1], m_roof_in[i], d_in_b, d_in_a, lip_in_pts[i + 1], lip_in_pts[i],
-			y_lip_in_bot, y_lip_in_top, y_lip_in_bot, y_lip_in_top,
-			nR, n_roof_top, c_fascia_lo, c_fascia_hi)
+			y_lip_eave_bot, y_lip_eave_top, y_lip_eave_bot, y_lip_eave_top,
+			nR, n_top_in, c_fascia_lo, c_fascia_hi)
 
-	# 2 nắp diềm tôn đầu hồi ở P0 (Tây) và P3 (Nam) dựng liền 1 dải duy nhất (0% vạch chia 1/4 giả)
+	# 2 diềm đầu hồi chữ V ngược (`^`) đối xứng tại P0 (Tây) và P3 (Nam)
 	var n_cap0 := Vector3(-dirs[0].x, 0.0, -dirs[0].y)
 	var n_cap3 := Vector3(dirs[2].x, 0.0, dirs[2].y)
 	_add_fascia_strip(b, key_roof,
-		m_roof_out[0], m_roof_in[0], d_deck_out_0, d_deck_in_0, d_lip_out_0, d_lip_in_0,
-		y_lip_out_bot, y_lip_out_top, y_lip_in_bot, y_lip_in_top,
-		n_cap0, roof_normals_top[0], c_fascia_lo, c_fascia_hi)
+		m_roof_out[0], pts[0], d_deck_out_0, d_deck_mid_0, d_lip_out_0, d_lip_mid_0,
+		y_lip_eave_bot, y_lip_eave_top, y_lip_ridge_bot, y_lip_ridge_top,
+		n_cap0, roof_normals_out[0], c_fascia_lo, c_fascia_hi)
 	_add_fascia_strip(b, key_roof,
-		m_roof_in[3], m_roof_out[3], d_deck_in_3, d_deck_out_3, d_lip_in_3, d_lip_out_3,
-		y_lip_in_bot, y_lip_in_top, y_lip_out_bot, y_lip_out_top,
-		n_cap3, roof_normals_top[2], c_fascia_lo, c_fascia_hi)
+		pts[0], m_roof_in[0], d_deck_mid_0, d_deck_in_0, d_lip_mid_0, d_lip_in_0,
+		y_lip_ridge_bot, y_lip_ridge_top, y_lip_eave_bot, y_lip_eave_top,
+		n_cap0, roof_normals_in[0], c_fascia_lo, c_fascia_hi)
+	_add_fascia_strip(b, key_roof,
+		m_roof_in[3], pts[3], d_deck_in_3, d_deck_mid_3, d_lip_in_3, d_lip_mid_3,
+		y_lip_eave_bot, y_lip_eave_top, y_lip_ridge_bot, y_lip_ridge_top,
+		n_cap3, roof_normals_in[2], c_fascia_lo, c_fascia_hi)
+	_add_fascia_strip(b, key_roof,
+		pts[3], m_roof_out[3], d_deck_mid_3, d_deck_out_3, d_lip_mid_3, d_lip_out_3,
+		y_lip_ridge_bot, y_lip_ridge_top, y_lip_eave_bot, y_lip_eave_top,
+		n_cap3, roof_normals_out[2], c_fascia_lo, c_fascia_hi)
 
-	# Nẹp úp sống miter trên mái & nẹp tôn mạ kẽm mỏng dưới gầm mái P1, P2 (`h = 0.008 m`, tách rời đỉnh xà gồ 2.5 mm)
-	for k_mit in [1, 2]:
-		var top_a: Vector2 = m_roof_in[k_mit].lerp(m_roof_out[k_mit], 0.012)
-		var top_b: Vector2 = m_roof_in[k_mit].lerp(m_roof_out[k_mit], 0.988)
+	# Nẹp úp sống liên tục trên đỉnh mái `pts[0] -> pts[1] -> pts[2] -> pts[3]`
+	for k_ridge in 3:
 		_add_beam_uv2(b, key_roof,
-			_v3(top_a, y_deck_in_top + 0.009), _v3(top_b, y_deck_out_top + 0.009),
-			0.11, 0.016, c_fascia_lo, c_fascia_hi, Vector2(1.0, 0.0))
-		var bot_a: Vector2 = m_deck_in[k_mit].lerp(m_deck_out[k_mit], 0.018)
-		var bot_b: Vector2 = m_deck_in[k_mit].lerp(m_deck_out[k_mit], 0.982)
+			_v3(pts[k_ridge], y_deck_ridge_top + 0.010), _v3(pts[k_ridge + 1], y_deck_ridge_top + 0.010),
+			0.14, 0.018, c_fascia_lo, c_fascia_hi, Vector2(1.0, 0.0))
+
+	# Nẹp miter 2 dốc tại P1, P2 & tôn mạ kẽm mỏng dưới gầm mái (`h = 0.008 m`, tách rời đỉnh xà gồ 2.5 mm)
+	for k_mit in [1, 2]:
+		_add_beam_uv2(b, key_roof,
+			_v3(m_roof_in[k_mit], y_deck_eave_top + 0.010), _v3(pts[k_mit], y_deck_ridge_top + 0.010),
+			0.14, 0.018, c_fascia_lo, c_fascia_hi, Vector2(1.0, 0.0))
+		_add_beam_uv2(b, key_roof,
+			_v3(pts[k_mit], y_deck_ridge_top + 0.010), _v3(m_roof_out[k_mit], y_deck_eave_top + 0.010),
+			0.14, 0.018, c_fascia_lo, c_fascia_hi, Vector2(1.0, 0.0))
 		_add_beam(b, key_purlin,
-			_v3(bot_a, y_deck_in_bot - 0.0045), _v3(bot_b, y_deck_out_bot - 0.0045),
+			_v3(m_deck_in[k_mit], y_deck_eave_bot - 0.0045), _v3(pts[k_mit], y_deck_ridge_bot - 0.0045),
+			0.086, 0.008, Color(0.86, 0.88, 0.90), Color(0.97, 0.98, 0.99), true)
+		_add_beam(b, key_purlin,
+			_v3(pts[k_mit], y_deck_ridge_bot - 0.0045), _v3(m_deck_out[k_mit], y_deck_eave_bot - 0.0045),
 			0.086, 0.008, Color(0.86, 0.88, 0.90), Color(0.97, 0.98, 0.99), true)
 
 	# -------------------------------------------------------------------------
-	# 4. Hệ kết cấu thép thực địa (`s015, s018, s029, s030, s031, s032, s037, s041, s042`):
-	#    - 7 dải xà gồ dọc cắt vát miter (`pur_gap = 0.011`, chạm khít xà gồ biên đầu hồi P0, P3) + 7 bát chữ L đỡ xà gồ
-	#    - Bệ đế trụ vuông `0.285×0.285×0.215 m` chạm đất `y = 0.0` ôm hai bên bó vỉa + bản mã tròn + 4 gân + 4 bu lông góc chéo
-	#    - Ống cột 12 cạnh `cot_thep_son_kem` xuyên suốt lên đỡ thanh kèo mái (4 khúc chuyển màu mượt 0% ngấn cắt ngang)
-	#    - Giàn dọc Warren: hàng trong sâu `0.27 m` có thanh đứng mọi nút `\|/|\|/`, hàng ngoài sâu `0.225 m` chữ V thoáng `/\/\/\`
-	#    - Vì kèo ngang 4 khoang `/|\`, chạc chữ V trên đỉnh cột trong & hệ thanh giằng gió chéo chữ X dưới mái
+	# 4. Hệ kết cấu thép thực địa: xà gồ dọc cắt vát miter, cột 12 cạnh trên
+	#    bệ đế bê tông xám, giàn dọc Warren, vì kèo ngang + giằng gió chữ X.
 	# -------------------------------------------------------------------------
-	var c_steel_lo := Color(0.86, 0.84, 0.81)
-	var c_steel_hi := Color(0.99, 0.98, 0.96)
-	var c_pur_lo := Color(0.84, 0.86, 0.88)
-	var c_pur_hi := Color(0.97, 0.98, 0.99)
-	var c_rust_lo := Color(0.82, 0.75, 0.68)
-	var c_rust_hi := Color(0.98, 0.94, 0.89)
+	var c_steel_lo := Color(0.86, 0.88, 0.90)
+	var c_steel_hi := Color(0.99, 0.99, 1.0)
+	var c_pur_lo := Color(0.84, 0.86, 0.89)
+	var c_pur_hi := Color(0.98, 0.99, 1.0)
+	var c_rust_lo := Color(0.82, 0.83, 0.85)
+	var c_rust_hi := Color(0.96, 0.97, 0.98)
 
 	var pur_w: float = 0.046
 	var pur_h: float = 0.054
 	var pur_gap: float = 0.011
 	var raf_h: float = 0.070
-	var rafter_drop: float = pur_gap + pur_h + raf_h * 0.5 # 0.100 m: mặt đỉnh vì kèo đỡ KHÍT 100% mặt đáy cả 7 xà gồ
-
+	var rafter_drop: float = pur_gap + pur_h + raf_h * 0.5
 	var g_off: float = ft + 0.030
 	var pur_end_trim: float = g_off + 0.023
-	var purlin_fracs: Array[float] = [0.035, 0.190, 0.345, 0.500, 0.655, 0.810, 0.965]
+
+	var purlin_fracs: Array[float] = [0.04, 0.185, 0.33, 0.465, 0.535, 0.67, 0.815, 0.96]
 	for u_frac: float in purlin_fracs:
-		_add_mitered_purlin_chain(b, key_purlin, pts, dirs, n_outs, n_outs_3d, roof_normals_top,
-			deck_offs, u_frac, y_deck_in_bot, y_deck_out_bot, pur_w, pur_h, pur_gap, pur_end_trim,
-			c_pur_lo, c_pur_hi)
+		var slope_nrms: Array[Vector3] = roof_normals_in if u_frac < 0.5 else roof_normals_out
+		_add_mitered_purlin_chain(b, key_purlin, pts, dirs, n_outs, n_outs_3d, slope_nrms,
+			deck_offs, u_frac, y_deck_eave_bot, y_deck_ridge_bot, pur_w, pur_h, pur_gap,
+			pur_end_trim, c_pur_lo, c_pur_hi)
 
-	# 2 thanh xà gồ khóa biên đầu hồi sát sau diềm P0, P3
-	var p0_ga: Vector2 = (m_deck_in[0] + dirs[0] * g_off).lerp(m_deck_out[0] + dirs[0] * g_off, 0.03)
-	var p0_gb: Vector2 = (m_deck_in[0] + dirs[0] * g_off).lerp(m_deck_out[0] + dirs[0] * g_off, 0.97)
-	var p3_ga: Vector2 = (m_deck_in[3] - dirs[2] * g_off).lerp(m_deck_out[3] - dirs[2] * g_off, 0.03)
-	var p3_gb: Vector2 = (m_deck_in[3] - dirs[2] * g_off).lerp(m_deck_out[3] - dirs[2] * g_off, 0.97)
-	var y_gb_in: float = lerpf(y_deck_in_bot, y_deck_out_bot, 0.03) - pur_gap - 0.025
-	var y_gb_out: float = lerpf(y_deck_in_bot, y_deck_out_bot, 0.97) - pur_gap - 0.025
-	_add_beam(b, key_purlin, _v3(p0_ga, y_gb_in), _v3(p0_gb, y_gb_out), 0.042, 0.050, c_pur_lo, c_pur_hi, true)
-	_add_beam(b, key_purlin, _v3(p3_ga, y_gb_in), _v3(p3_gb, y_gb_out), 0.042, 0.050, c_pur_lo, c_pur_hi, true)
+	# 2 thanh xà gồ khóa biên đầu hồi P0, P3 (2 dốc mái đối xứng)
+	var y_gb_eave: float = y_deck_eave_bot - pur_gap - 0.025
+	var y_gb_ridge: float = y_deck_ridge_bot - pur_gap - 0.025
+	var p0_in: Vector2 = d_deck_in_0 + dirs[0] * g_off
+	var p0_mid: Vector2 = d_deck_mid_0 + dirs[0] * g_off
+	var p0_out: Vector2 = d_deck_out_0 + dirs[0] * g_off
+	_add_beam(b, key_purlin, _v3(p0_in, y_gb_eave), _v3(p0_mid, y_gb_ridge), 0.042, 0.050, c_pur_lo, c_pur_hi, true)
+	_add_beam(b, key_purlin, _v3(p0_mid, y_gb_ridge), _v3(p0_out, y_gb_eave), 0.042, 0.050, c_pur_lo, c_pur_hi, true)
+	var p3_in: Vector2 = d_deck_in_3 - dirs[2] * g_off
+	var p3_mid: Vector2 = d_deck_mid_3 - dirs[2] * g_off
+	var p3_out: Vector2 = d_deck_out_3 - dirs[2] * g_off
+	_add_beam(b, key_purlin, _v3(p3_in, y_gb_eave), _v3(p3_mid, y_gb_ridge), 0.042, 0.050, c_pur_lo, c_pur_hi, true)
+	_add_beam(b, key_purlin, _v3(p3_mid, y_gb_ridge), _v3(p3_out, y_gb_eave), 0.042, 0.050, c_pur_lo, c_pur_hi, true)
 
-	var y_raf_in: float = y_deck_in_bot - rafter_drop
-	var y_raf_out: float = y_deck_out_bot - rafter_drop
-	var y_raf_out_col: float = lerpf(y_raf_in, y_raf_out, 0.925)
-	var y_tie: float = y_raf_out_col - 0.076 # ~2.495 m
+	var y_raf_eave: float = y_deck_eave_bot - rafter_drop
+	var y_raf_ridge: float = y_deck_ridge_bot - rafter_drop
+	var y_tie: float = 2.42
 	var y_girder_in_top: float = y_tie - 0.024
-	var y_girder_in_bot: float = y_girder_in_top - 0.27 # Hàng trong sâu 0.27 m (`\|/|\|/`)
+	var y_girder_in_bot: float = y_girder_in_top - 0.25
 	var y_girder_out_top: float = y_tie - 0.024
-	var y_girder_out_bot: float = y_girder_out_top - 0.225 # Hàng ngoài sâu 0.225 m (`/\/\/\`)
+	var y_girder_out_bot: float = y_girder_out_top - 0.22
 
-	var pad_sz: float = 0.285
+	var pad_sz: float = 0.26
 	var pad_h: float = 0.26
-	var key_pad_conc: String = "be_tong_tru_xam" if mats.has("be_tong_tru_xam") else key_curb
+	var key_pad_conc: String = "be_tong_tru_xam"
 	var c_pad_conc_lo := Color(0.84, 0.85, 0.87)
 	var c_pad_conc_mid := Color(0.93, 0.94, 0.95)
-	var c_pad_conc_top := Color(1.00, 1.00, 1.00)
+	var c_pad_conc_top := Color(1.0, 1.0, 1.0)
 
 	# 4.1. Cột & Vì kèo tại 4 trạm chính P0, P1, P2, P3
 	for k in 4:
@@ -1262,24 +1316,27 @@ func _build(root: Node3D) -> void:
 		var tot_sp_k: float = maxf(r_in_pt.distance_to(r_out_pt), 0.01)
 		var u_ci_k: float = clampf(r_in_pt.distance_to(p_ci) / tot_sp_k, 0.0, 0.45)
 		var u_co_k: float = clampf(1.0 - r_out_pt.distance_to(p_co) / tot_sp_k, 0.55, 1.0)
-		var y_r_ci_k: float = lerpf(y_raf_in, y_raf_out, u_ci_k)
-		var y_r_co_k: float = lerpf(y_raf_in, y_raf_out, u_co_k)
+		var y_r_ci_k: float = lerpf(y_raf_eave, y_raf_ridge, 1.0 - absf(2.0 * u_ci_k - 1.0))
+		var y_r_co_k: float = lerpf(y_raf_eave, y_raf_ridge, 1.0 - absf(2.0 * u_co_k - 1.0))
 
-		var ci_in_planter_k: bool = (k == 3)
-		var pad_k_key: String = key_pad_conc if ci_in_planter_k else key_curb
-		var pad_k_sz: float = 0.32 if ci_in_planter_k else pad_sz
-		var pad_k_h: float = 0.28 if ci_in_planter_k else pad_h
-		var pk_lo: Color = c_pad_conc_lo if ci_in_planter_k else c_curb_lo
-		var pk_mid: Color = c_pad_conc_mid if ci_in_planter_k else c_curb_mid
-		var pk_top: Color = c_pad_conc_top if ci_in_planter_k else c_curb_top
+		_add_column_unit(b, b_ao, key_pad_conc, key_col, key_rust, p_ci, orient_dir, n_inward_ci,
+			y_girder_in_bot, y_girder_in_top, y_tie, y_r_ci_k, pad_sz, pad_h,
+			c_rust_lo, c_rust_hi, c_pad_conc_lo, c_pad_conc_mid, c_pad_conc_top)
+		_add_column_unit(b, b_ao, key_pad_conc, key_col, key_rust, p_co, orient_dir, -n_inward_ci,
+			y_girder_out_bot, y_girder_out_top, y_tie, y_r_co_k, pad_sz, pad_h,
+			c_rust_lo, c_rust_hi, c_pad_conc_lo, c_pad_conc_mid, c_pad_conc_top)
 
-		_add_column_unit(b, b_ao, pad_k_key, key_col, key_rust, p_ci, orient_dir, n_inward_ci, y_girder_in_bot, y_girder_in_top, y_tie, y_r_ci_k, pad_k_sz, pad_k_h, c_rust_lo, c_rust_hi, pk_lo, pk_mid, pk_top)
-		_add_column_unit(b, b_ao, key_curb, key_col, key_rust, p_co, orient_dir, -n_inward_ci, y_girder_out_bot, y_girder_out_top, y_tie, y_r_co_k, pad_sz, pad_h, c_rust_lo, c_rust_hi, c_curb_lo, c_curb_mid, c_curb_top)
+		if k == 2:
+			_add_column_unit(b, b_ao, key_pad_conc, key_col, key_rust, pts[2], dirs[2], -n_outs[2],
+				y_tie - 0.04, y_tie, y_tie, y_raf_ridge, pad_sz, pad_h,
+				c_rust_lo, c_rust_hi, c_pad_conc_lo, c_pad_conc_mid, c_pad_conc_top)
 
-		var lower_knee_k: bool = k <= 1
-		_add_transverse_truss(b, key_steel, key_rust, p_ci, p_co, r_in_pt, r_out_pt, y_deck_in_bot, y_deck_out_bot, rafter_drop, raf_h, y_tie, y_girder_in_bot, y_girder_out_bot, purlin_fracs, lower_knee_k, c_steel_lo, c_steel_hi, c_rust_lo, c_rust_hi)
+		_add_transverse_truss(b, key_steel, key_rust, p_ci, p_co, r_in_pt, r_out_pt,
+			y_deck_eave_bot, y_deck_ridge_bot, rafter_drop, raf_h, y_tie,
+			y_girder_in_bot, y_girder_out_bot, purlin_fracs, k <= 1, false,
+			c_steel_lo, c_steel_hi, c_rust_lo, c_rust_hi)
 
-	# 4.2. Cột & Vì kèo vuông góc trung gian + Dàn giàn dọc Warren + Hệ giằng gió chữ X dưới mái
+	# 4.2. Cột & Vì kèo trung gian + Dàn dọc Warren + Giằng gió chữ X dưới mái
 	for i in 3:
 		var dir_i: Vector2 = dirs[i]
 		var n_out_i: Vector2 = n_outs[i]
@@ -1290,9 +1347,8 @@ func _build(root: Node3D) -> void:
 
 		var u_ci_i: float = clampf((deck_offs[i] - col_offs[i]) / maxf(2.0 * deck_offs[i], 0.01), 0.0, 0.45)
 		var u_co_i: float = 1.0 - u_ci_i
-		var y_r_ci_i: float = lerpf(y_raf_in, y_raf_out, u_ci_i)
-		var y_r_co_i: float = lerpf(y_raf_in, y_raf_out, u_co_i)
-		var lower_knee_i: bool = i < 2
+		var y_r_ci_i: float = lerpf(y_raf_eave, y_raf_ridge, 1.0 - absf(2.0 * u_ci_i - 1.0))
+		var y_r_co_i: float = lerpf(y_raf_eave, y_raf_ridge, 1.0 - absf(2.0 * u_co_i - 1.0))
 
 		for s_val_v in s_list:
 			var s_val: float = float(s_val_v)
@@ -1302,17 +1358,22 @@ func _build(root: Node3D) -> void:
 			var r_in_pt: Vector2 = p_c - n_out_i * deck_offs[i]
 			var r_out_pt: Vector2 = p_c + n_out_i * deck_offs[i]
 
-			var ci_in_planter: bool = (i == 2 and p_ci.y >= plan_z_n - 0.15)
-			var pad_i_key: String = key_pad_conc if ci_in_planter else key_curb
-			var pad_i_sz: float = 0.32 if ci_in_planter else pad_sz
-			var pad_i_h: float = 0.28 if ci_in_planter else pad_h
-			var pi_lo: Color = c_pad_conc_lo if ci_in_planter else c_curb_lo
-			var pi_mid: Color = c_pad_conc_mid if ci_in_planter else c_curb_mid
-			var pi_top: Color = c_pad_conc_top if ci_in_planter else c_curb_top
+			_add_column_unit(b, b_ao, key_pad_conc, key_col, key_rust, p_ci, dir_i, n_out_i,
+				y_girder_in_bot, y_girder_in_top, y_tie, y_r_ci_i, pad_sz, pad_h,
+				c_rust_lo, c_rust_hi, c_pad_conc_lo, c_pad_conc_mid, c_pad_conc_top)
+			_add_column_unit(b, b_ao, key_pad_conc, key_col, key_rust, p_co, dir_i, -n_out_i,
+				y_girder_out_bot, y_girder_out_top, y_tie, y_r_co_i, pad_sz, pad_h,
+				c_rust_lo, c_rust_hi, c_pad_conc_lo, c_pad_conc_mid, c_pad_conc_top)
 
-			_add_column_unit(b, b_ao, pad_i_key, key_col, key_rust, p_ci, dir_i, n_out_i, y_girder_in_bot, y_girder_in_top, y_tie, y_r_ci_i, pad_i_sz, pad_i_h, c_rust_lo, c_rust_hi, pi_lo, pi_mid, pi_top)
-			_add_column_unit(b, b_ao, key_curb, key_col, key_rust, p_co, dir_i, -n_out_i, y_girder_out_bot, y_girder_out_top, y_tie, y_r_co_i, pad_sz, pad_h, c_rust_lo, c_rust_hi, c_curb_lo, c_curb_mid, c_curb_top)
-			_add_transverse_truss(b, key_steel, key_rust, p_ci, p_co, r_in_pt, r_out_pt, y_deck_in_bot, y_deck_out_bot, rafter_drop, raf_h, y_tie, y_girder_in_bot, y_girder_out_bot, purlin_fracs, lower_knee_i, c_steel_lo, c_steel_hi, c_rust_lo, c_rust_hi)
+			if i == 2:
+				_add_column_unit(b, b_ao, key_pad_conc, key_col, key_rust, p_c, dir_i, -n_out_i,
+					y_tie - 0.04, y_tie, y_tie, y_raf_ridge, pad_sz, pad_h,
+					c_rust_lo, c_rust_hi, c_pad_conc_lo, c_pad_conc_mid, c_pad_conc_top)
+
+			_add_transverse_truss(b, key_steel, key_rust, p_ci, p_co, r_in_pt, r_out_pt,
+				y_deck_eave_bot, y_deck_ridge_bot, rafter_drop, raf_h, y_tie,
+				y_girder_in_bot, y_girder_out_bot, purlin_fracs, i < 2, i < 2,
+				c_steel_lo, c_steel_hi, c_rust_lo, c_rust_hi)
 
 			in_chain.append(p_ci)
 			out_chain.append(p_co)
@@ -1322,11 +1383,13 @@ func _build(root: Node3D) -> void:
 
 		var n_bays_seg: int = in_chain.size() - 1
 		for idx in range(n_bays_seg):
-			_add_warren_girder_bay(b, key_steel, in_chain[idx], in_chain[idx + 1], y_girder_in_bot, y_girder_in_top, true, c_steel_lo, c_steel_hi)
+			_add_warren_girder_bay(b, key_steel, in_chain[idx], in_chain[idx + 1],
+				y_girder_in_bot, y_girder_in_top, true, c_steel_lo, c_steel_hi)
 		for idx in range(out_chain.size() - 1):
-			_add_warren_girder_bay(b, key_steel, out_chain[idx], out_chain[idx + 1], y_girder_out_bot, y_girder_out_top, false, c_steel_lo, c_steel_hi)
+			_add_warren_girder_bay(b, key_steel, out_chain[idx], out_chain[idx + 1],
+				y_girder_out_bot, y_girder_out_top, false, c_steel_lo, c_steel_hi)
 
-		# Hệ thanh giằng gió chéo chữ X dưới mái tại các khoang giằng định kỳ (`s037`)
+		# Hệ thanh giằng gió chéo chữ X dưới mái (2 nửa dốc đối xứng)
 		var x_bays: Array[int] = []
 		if i == 0:
 			x_bays = [1, 5, 9, 13]
@@ -1336,11 +1399,40 @@ func _build(root: Node3D) -> void:
 			x_bays = [0, maxi(0, n_bays_seg - 1)]
 		for xb_idx: int in x_bays:
 			if xb_idx >= 0 and xb_idx < n_bays_seg:
+				var mid_a: Vector2 = (in_chain[xb_idx] + out_chain[xb_idx]) * 0.5
+				var mid_b: Vector2 = (in_chain[xb_idx + 1] + out_chain[xb_idx + 1]) * 0.5
 				_add_roof_wind_x_brace(b, key_steel, key_rust,
-					in_chain[xb_idx], in_chain[xb_idx + 1],
-					out_chain[xb_idx], out_chain[xb_idx + 1],
-					y_r_ci_i + 0.004, y_r_co_i + 0.004,
+					in_chain[xb_idx], in_chain[xb_idx + 1], mid_a, mid_b,
+					y_r_ci_i + 0.004, y_raf_ridge - 0.008,
 					c_steel_lo, c_steel_hi, c_rust_lo, c_rust_hi)
+				_add_roof_wind_x_brace(b, key_steel, key_rust,
+					mid_a, mid_b, out_chain[xb_idx], out_chain[xb_idx + 1],
+					y_raf_ridge - 0.008, y_r_ci_i + 0.004,
+					c_steel_lo, c_steel_hi, c_rust_lo, c_rust_hi)
+
+		# 4.3. Trục tim nhà seg 2: dầm thép dọc + đèn tuýp LED giữa nhịp
+		if i == 2:
+			var p3_truss_c: Vector2 = pts[3] - dir_i * end_inset
+			_add_beam(b, key_steel, _v3(pts[2], y_tie + 0.022), _v3(p3_truss_c, y_tie + 0.022),
+				0.042, 0.042, c_steel_lo, c_steel_hi, true)
+			_add_beam(b, key_steel, _v3(pts[2], y_raf_ridge - 0.016), _v3(p3_truss_c, y_raf_ridge - 0.016),
+				0.040, 0.040, c_steel_lo, c_steel_hi, true)
+
+			var mid_chain: Array[Vector2] = [pts[2]]
+			for s_val_v in s_list:
+				mid_chain.append(pts[2] + dir_i * float(s_val_v))
+			mid_chain.append(p3_truss_c)
+
+			for bi in range(mid_chain.size() - 1):
+				var bay_mid: Vector2 = (mid_chain[bi] + mid_chain[bi + 1]) * 0.5
+				_add_beam(b, key_steel,
+					_v3(bay_mid - dir_i * 0.675, y_tie - 0.012),
+					_v3(bay_mid + dir_i * 0.675, y_tie - 0.012),
+					0.12, 0.014, c_steel_lo, c_steel_hi, true)
+				_add_beam(b, "den_tuyp_trang",
+					_v3(bay_mid - dir_i * 0.66, y_tie - 0.036),
+					_v3(bay_mid + dir_i * 0.66, y_tie - 0.036),
+					0.105, 0.042, Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), true)
 
 	root.add_child(b.commit("KhungNhaXeMesh"))
 	root.add_child(b_ao.commit("KhungNhaXeAOMesh", false))
@@ -1388,11 +1480,11 @@ func _add_mitered_purlin_chain(
 	dirs: Array[Vector2],
 	n_outs: Array[Vector2],
 	n_outs_3d: Array[Vector3],
-	roof_normals_top: Array[Vector3],
+	roof_normals_slope: Array[Vector3],
 	deck_offs: Array[float],
 	u_frac: float,
-	y_ceil_in: float,
-	y_ceil_out: float,
+	y_ceil_eave: float,
+	y_ceil_ridge: float,
 	pur_w: float,
 	pur_h: float,
 	pur_gap: float,
@@ -1411,15 +1503,19 @@ func _add_mitered_purlin_chain(
 	var ch_in: Array[Vector2] = _trim_chain_ends(_compute_miter_chain(pts, dirs, n_outs, off_in_arr), dirs, end_trim, end_trim)
 	var ch_out: Array[Vector2] = _trim_chain_ends(_compute_miter_chain(pts, dirs, n_outs, off_out_arr), dirs, end_trim, end_trim)
 
-	var y_c_top: float = lerpf(y_ceil_in, y_ceil_out, u_frac) - pur_gap
-	var dy_half: float = (y_ceil_in - y_ceil_out) * (hw_p / maxf(2.0 * deck_offs[0], 1.0))
-	var yt_in: float = y_c_top + dy_half
-	var yt_out: float = y_c_top - dy_half
+	var u_slope: float = 1.0 - absf(2.0 * u_frac - 1.0)
+	var y_c_top: float = lerpf(y_ceil_eave, y_ceil_ridge, u_slope) - pur_gap
+	var slope_dy: float = (y_ceil_ridge - y_ceil_eave) * (hw_p / maxf(deck_offs[0], 0.5))
+	var yt_in: float = y_c_top - slope_dy
+	var yt_out: float = y_c_top + slope_dy
+	if u_frac >= 0.5:
+		yt_in = y_c_top + slope_dy
+		yt_out = y_c_top - slope_dy
 	var yb_in: float = yt_in - pur_h
 	var yb_out: float = yt_out - pur_h
 
 	for i in 3:
-		var n_top: Vector3 = roof_normals_top[i]
+		var n_top: Vector3 = roof_normals_slope[i]
 		var n_bot: Vector3 = -n_top
 		var n_out_s: Vector3 = n_outs_3d[i]
 		var n_in_s: Vector3 = -n_out_s
@@ -1579,11 +1675,11 @@ func _add_column_unit(
 	b_ao.quad("ao_vien_bon", _v3(pi1, y_pao), _v3(pi2, y_pao), _v3(po2, y_pao), _v3(po1, y_pao), Vector3.UP, c_pao_in, c_pao_out)
 	b_ao.quad("ao_vien_bon", _v3(pi2, y_pao), _v3(pi3, y_pao), _v3(po3, y_pao), _v3(po2, y_pao), Vector3.UP, c_pao_in, c_pao_out)
 
-	# 2. Bản mã thép TRÒN 12 cạnh + 4 gân tam giác chữ thập + 4 đai ốc bu lông góc chéo 45° (`s041, s042`)
+	# 2. Bản mã thép TRÒN 12 cạnh + 4 gân tam giác chữ thập + 4 đai ốc bu lông góc chéo 45°
 	var y_base: float = pad_h
 	var bp_h: float = 0.018
 	var y_bp_top: float = y_base + bp_h
-	var r_bp: float = minf(0.105, pad_top_sz * 0.5 - 0.008)
+	var r_bp: float = minf(0.092, pad_top_sz * 0.5 - 0.008)
 	_add_capped_cylinder(b, key_rust, xz, y_base, y_bp_top, r_bp, 12, c_rust_lo, c_rust_hi, true, false)
 
 	var bolt_r: float = r_bp * 0.72
@@ -1602,17 +1698,17 @@ func _add_column_unit(
 	_add_gusset_fin(b, key_rust, fin_center, z_ax, -x_ax, r_fin_in, r_fin_out, 0.020, 0.098, 0.014, c_rust_lo, c_rust_hi)
 	_add_gusset_fin(b, key_rust, fin_center, -z_ax, x_ax, r_fin_in, r_fin_out, 0.020, 0.098, 0.014, c_rust_lo, c_rust_hi)
 
-	# 3. Thân cột ống 12 cạnh dùng CÙNG MỘT vật liệu `key_col` xuyên suốt lên đỡ thanh kèo mái (0% ngấn cắt ngang)
+	# 3. Thân cột ống 12 cạnh dùng CÙNG MỘT vật liệu `key_col` xuyên suốt lên đỡ thanh kèo mái (AO xám thép nguội)
 	var y_col_top: float = maxf(y_tie + 0.04, y_rafter_here - 0.022)
 	var y_s1: float = minf(y_col_top - 0.30, 0.48)
 	var y_s2: float = minf(y_col_top - 0.20, 0.92)
 	var y_s3: float = minf(y_col_top - 0.10, 1.62)
 
-	var col_c0 := Color(0.73, 0.54, 0.39)
-	var col_c1 := Color(0.85, 0.72, 0.60)
-	var col_c2 := Color(0.93, 0.88, 0.82)
-	var col_c3 := Color(0.97, 0.95, 0.92)
-	var col_c4 := Color(1.00, 0.99, 0.97)
+	var col_c0 := Color(0.72, 0.74, 0.77)
+	var col_c1 := Color(0.82, 0.84, 0.87)
+	var col_c2 := Color(0.90, 0.92, 0.94)
+	var col_c3 := Color(0.96, 0.97, 0.99)
+	var col_c4 := Color(1.0, 1.0, 1.0)
 
 	_add_capped_cylinder(b, key_col, xz, y_bp_top, y_s1, column_radius, 12, col_c0, col_c1, false, false)
 	_add_capped_cylinder(b, key_col, xz, y_s1, y_s2, column_radius, 12, col_c1, col_c2, false, false)
@@ -1620,9 +1716,9 @@ func _add_column_unit(
 	_add_capped_cylinder(b, key_col, xz, y_s3, y_col_top, column_radius, 12, col_c3, col_c4, false, false)
 
 	# 4. Đai bích gọn tại `y_tie`, bản mã đỡ thanh kèo tại `y_col_top` & 2 đai hàn kín đáy (`bottom = true`)
-	var c_ring_lo := Color(0.86, 0.83, 0.79)
-	b.box(key_col, Transform3D(basis, Vector3(xz.x, y_tie - 0.008, xz.y)), Vector3(0.128, 0.016, 0.128), c_ring_lo, col_c4, true)
-	b.box(key_col, Transform3D(basis, Vector3(xz.x, y_col_top, xz.y)), Vector3(0.118, 0.016, 0.118), c_ring_lo, col_c4, true)
+	var c_ring_lo := Color(0.82, 0.84, 0.87)
+	b.box(key_col, Transform3D(basis, Vector3(xz.x, y_tie - 0.008, xz.y)), Vector3(0.108, 0.016, 0.108), c_ring_lo, col_c4, true)
+	b.box(key_col, Transform3D(basis, Vector3(xz.x, y_col_top, xz.y)), Vector3(0.102, 0.016, 0.102), c_ring_lo, col_c4, true)
 	_add_capped_cylinder(b, key_col, xz, y_girder_top - 0.013, y_girder_top + 0.013, column_radius + 0.009, 12, c_ring_lo, col_c4, true, true)
 	_add_capped_cylinder(b, key_col, xz, y_girder_bot - 0.013, y_girder_bot + 0.013, column_radius + 0.009, 12, c_ring_lo, col_c4, true, true)
 
@@ -1694,8 +1790,8 @@ func _add_transverse_truss(
 	p_out: Vector2,
 	r_in: Vector2,
 	r_out: Vector2,
-	y_ceil_in: float,
-	y_ceil_out: float,
+	y_ceil_eave: float,
+	y_ceil_ridge: float,
 	raf_drop: float,
 	raf_h: float,
 	y_tie: float,
@@ -1703,73 +1799,88 @@ func _add_transverse_truss(
 	y_girder_out_bot: float,
 	purlin_fracs: Array[float],
 	has_lower_knee: bool,
+	emit_truss_led: bool,
 	c_lo: Color,
 	c_hi: Color,
 	c_rust_lo: Color,
 	c_rust_hi: Color
 ) -> void:
-	var y_raf_in: float = y_ceil_in - raf_drop
-	var y_raf_out: float = y_ceil_out - raf_drop
-
-	# 1. Thanh cánh trên dốc 1 chiều đỡ khít mặt đáy 7 thanh xà gồ
-	var raf_a: Vector2 = r_in.lerp(r_out, 0.012)
-	var raf_b: Vector2 = r_in.lerp(r_out, 0.988)
-	var y_raf_a: float = lerpf(y_raf_in, y_raf_out, 0.012)
-	var y_raf_b: float = lerpf(y_raf_in, y_raf_out, 0.988)
-	_add_beam(b, key_steel, _v3(raf_a, y_raf_a), _v3(raf_b, y_raf_b), 0.056, raf_h, c_lo, c_hi, true)
-
-	# 2. Thanh cánh dưới ngang đặt trên bích cột `y_tie`
-	var y_tie_chord: float = y_tie + 0.022
-	_add_beam(b, key_steel, _v3(p_in, y_tie_chord), _v3(p_out, y_tie_chord), 0.044, 0.044, c_lo, c_hi, true)
-
+	var y_raf_eave: float = y_ceil_eave - raf_drop
+	var y_raf_ridge: float = y_ceil_ridge - raf_drop
+	var r_mid: Vector2 = (r_in + r_out) * 0.5
+	var p_mid: Vector2 = (p_in + p_out) * 0.5
 	var span_cols: float = p_in.distance_to(p_out)
-	var total_roof_span: float = maxf(r_in.distance_to(r_out), 0.01)
-	var u_col_in: float = clampf(r_in.distance_to(p_in) / total_roof_span, 0.0, 0.45)
-	var u_col_out: float = clampf(1.0 - r_out.distance_to(p_out) / total_roof_span, 0.55, 1.0)
-	var y_r_at_in: float = lerpf(y_raf_in, y_raf_out, u_col_in)
-	var y_r_at_out: float = lerpf(y_raf_in, y_raf_out, u_col_out)
+	var y_tie_chord: float = y_tie + 0.022
 
 	var tr_dir: Vector2 = (p_out - p_in) / maxf(span_cols, 0.01)
 	var tr_z := Vector3(tr_dir.x, 0.0, tr_dir.y).normalized()
 	var tr_x := Vector3.UP.cross(tr_z).normalized()
 	var tr_basis := Basis(tr_x, Vector3.UP, tr_z)
 
-	# 3. 7 bát thép chữ L đỡ 7 thanh xà gồ dọc trên lưng thanh vì kèo (`s041`, đặt kề sườn xà gồ 0% Z-fighting)
+	var c_web_lo := Color(0.76, 0.79, 0.83)
+	var c_plate_lo := Color(0.80, 0.82, 0.86)
+
+	var total_roof_span: float = maxf(r_in.distance_to(r_out), 0.01)
+	var u_col_in: float = clampf(r_in.distance_to(p_in) / total_roof_span, 0.0, 0.45)
+	var u_col_out: float = clampf(1.0 - r_out.distance_to(p_out) / total_roof_span, 0.55, 1.0)
+	var y_top_at := func(t: float) -> float:
+		var u_t: float = lerpf(u_col_in, u_col_out, t)
+		return lerpf(y_raf_eave, y_raf_ridge, 1.0 - absf(2.0 * u_t - 1.0))
+
+	# 1. Hai thanh cánh trên dốc đối xứng 2 mái, đỉnh chạm `r_mid` tại `y_raf_ridge`
+	var raf_a: Vector2 = r_in.lerp(r_out, 0.012)
+	var raf_b: Vector2 = r_in.lerp(r_out, 0.988)
+	var y_raf_eave_lo: float = lerpf(y_raf_eave, y_raf_ridge, 0.024)
+	_add_beam(b, key_steel, _v3(raf_a, y_raf_eave_lo), _v3(r_mid, y_raf_ridge), 0.052, raf_h, c_lo, c_hi, true)
+	_add_beam(b, key_steel, _v3(r_mid, y_raf_ridge), _v3(raf_b, y_raf_eave_lo), 0.052, raf_h, c_lo, c_hi, true)
+
+	b.box(key_steel, Transform3D(tr_basis, _v3(r_mid, y_raf_ridge - 0.012)), Vector3(0.018, 0.068, 0.140), c_plate_lo, c_hi, true)
+
+	# 2. Thanh cánh dưới ngang đặt trên bích cột `y_tie`
+	_add_beam(b, key_steel, _v3(p_in, y_tie_chord), _v3(p_out, y_tie_chord), 0.044, 0.044, c_lo, c_hi, true)
+
+	# 3. Bát thép chữ L đỡ xà gồ dọc trên lưng kèo, cao độ theo đường dốc 2 mái đối xứng
 	for u_f: float in purlin_fracs:
 		var p_pur: Vector2 = r_in.lerp(r_out, u_f) + tr_dir * 0.030
-		var y_seat: float = lerpf(y_raf_in, y_raf_out, u_f) + raf_h * 0.5 + 0.016
-		b.box(key_rust, Transform3D(tr_basis, _v3(p_pur, y_seat)), Vector3(0.044, 0.030, 0.014), c_rust_lo, c_rust_hi, true)
+		var y_raf_at: float = lerpf(y_raf_eave, y_raf_ridge, 1.0 - absf(2.0 * u_f - 1.0))
+		b.box(key_rust, Transform3D(tr_basis, _v3(p_pur, y_raf_at + raf_h * 0.5 + 0.015)), Vector3(0.044, 0.030, 0.014), c_rust_lo, c_rust_hi, true)
 
-	# 4. Hệ bụng vì kèo 4 khoang chuẩn `/|\` (`[0.0, 0.20, 0.44, 0.68, 0.88]`), mũi nhọn `0.88..1.0` thoáng sạch không bẹt thanh
-	var t_nodes: Array[float] = [0.0, 0.20, 0.44, 0.68, 0.88]
-	var c_web_lo := Color(0.80, 0.72, 0.63)
-	var c_plate_lo := Color(0.83, 0.79, 0.75)
-	for w_i in range(t_nodes.size() - 1):
-		var t0: float = t_nodes[w_i]
-		var t1: float = t_nodes[w_i + 1]
+	# 4. Hệ bụng vì kèo đối xứng `/|\`: trụ đứng giữa nhịp + 2 thanh đứng 1/4 + 4 thanh chéo
+	_add_beam(b, key_steel, _v3(p_mid, y_tie_chord), _v3(p_mid, y_raf_ridge), 0.034, 0.034, c_lo, c_hi, true)
+
+	for t_q: float in [0.25, 0.75]:
+		var p_q: Vector2 = p_in.lerp(p_out, t_q)
+		var y_q: float = y_top_at.call(t_q)
+		if y_q - y_tie_chord > 0.045:
+			_add_beam(b, key_steel, _v3(p_q, y_tie_chord), _v3(p_q, y_q), 0.028, 0.028, c_lo, c_hi, true)
+
+	var t_diag: Array[float] = [0.0, 0.25, 0.50, 0.75, 1.0]
+	for i in range(t_diag.size() - 1):
+		var t0: float = t_diag[i]
+		var t1: float = t_diag[i + 1]
 		var xz0: Vector2 = p_in.lerp(p_out, t0)
 		var xz1: Vector2 = p_in.lerp(p_out, t1)
-		var y_top0: float = lerpf(y_r_at_in, y_r_at_out, t0)
-		var y_top1: float = lerpf(y_r_at_in, y_r_at_out, t1)
-		var ya: float = y_tie_chord if (w_i % 2) == 0 else y_top0
-		var yb: float = y_top1 if (w_i % 2) == 0 else y_tie_chord
-		_add_beam(b, key_steel, _v3(xz0, ya), _v3(xz1, yb), 0.032, 0.032, c_web_lo, c_hi, true)
+		var y_top0: float = y_top_at.call(t0)
+		var y_top1: float = y_top_at.call(t1)
+		if i < 2:
+			_add_beam(b, key_steel, _v3(xz0, y_tie_chord), _v3(xz1, y_top1), 0.030, 0.030, c_web_lo, c_hi, true)
+		else:
+			_add_beam(b, key_steel, _v3(xz0, y_top0), _v3(xz1, y_tie_chord), 0.030, 0.030, c_web_lo, c_hi, true)
 
-		if w_i > 0:
-			if y_top0 - y_tie_chord > 0.045:
-				_add_beam(b, key_steel, _v3(xz0, y_tie_chord), _v3(xz0, y_top0), 0.028, 0.028, c_lo, c_hi, true)
-			b.box(key_steel, Transform3D(tr_basis, _v3(xz0, ya)), Vector3(0.018, 0.038, 0.052), c_plate_lo, c_hi, true)
+	for t_n: float in [0.25, 0.50, 0.75]:
+		var p_n: Vector2 = p_in.lerp(p_out, t_n)
+		var y_n: float = y_top_at.call(t_n)
+		b.box(key_steel, Transform3D(tr_basis, _v3(p_n, y_n - 0.018)), Vector3(0.016, 0.036, 0.050), c_plate_lo, c_hi, true)
 
-	# 5. Tay chống xiên đỡ đầu mái đua trước (kết hợp với trụ cột & thanh chéo `w_i = 0` tạo đúng chạc chữ V / chữ Y trên đỉnh cột trong) & tay chống mái đua ngoài
-	var p_in_eave: Vector2 = r_in.lerp(r_out, 0.016)
-	var y_in_eave: float = lerpf(y_raf_in, y_raf_out, 0.016) - 0.024
+	# 5. Tay chống xiên đỡ đầu mái đua trước / sau, đối xứng qua đỉnh
+	var p_in_eave: Vector2 = r_in.lerp(r_out, 0.018)
+	var y_in_eave: float = lerpf(y_raf_eave, y_raf_ridge, 0.036) - 0.022
 	_add_beam(b, key_steel, _v3(p_in, y_tie + 0.012), _v3(p_in_eave, y_in_eave), 0.036, 0.036, c_web_lo, c_hi, true)
 
-	var p_out_eave: Vector2 = r_out.lerp(r_in, 0.020)
-	var y_out_eave: float = lerpf(y_raf_out, y_raf_in, 0.020) - 0.022
+	var p_out_eave: Vector2 = r_out.lerp(r_in, 0.018)
+	var y_out_eave: float = lerpf(y_raf_eave, y_raf_ridge, 0.036) - 0.022
 	_add_beam(b, key_steel, _v3(p_out, y_tie - 0.012), _v3(p_out_eave, y_out_eave), 0.034, 0.034, c_web_lo, c_hi, true)
 
-	# Tay chống góc đồng bộ màu sơn thép `key_steel` trong phạm vi giàn dọc cho dãy Bắc / Xiên ĐB (`Góc 22`)
 	if has_lower_knee and span_cols > 1.0:
 		var p_in_knee: Vector2 = p_in.lerp(p_out, 0.105)
 		_add_beam(b, key_steel, _v3(p_in, y_girder_in_bot + 0.022), _v3(p_in_knee, y_tie_chord), 0.034, 0.034, c_web_lo, c_hi, true)
@@ -1777,69 +1888,95 @@ func _add_transverse_truss(
 		var p_out_knee: Vector2 = p_out.lerp(p_in, 0.105)
 		_add_beam(b, key_steel, _v3(p_out, y_girder_out_bot + 0.022), _v3(p_out_knee, y_tie_chord), 0.034, 0.034, c_web_lo, c_hi, true)
 
-	# 6. Đèn tuýp huỳnh quang/LED 1.25 m gắn dưới thanh cánh dưới giữa nhịp (`#17, #18`)
-	if p_in.distance_to(p_out) >= 1.50:
-		var p_light: Vector2 = p_in.lerp(p_out, 0.48)
+	# 6. Đèn tuýp LED 1.25 m gắn dưới thanh cánh dưới giữa nhịp
+	if emit_truss_led and span_cols >= 1.50:
 		var y_light: float = y_tie_chord - 0.048
-		b.box(key_steel, Transform3D(tr_basis, _v3(p_light, y_tie_chord - 0.024)), Vector3(0.12, 0.012, 1.41), c_lo, c_hi, true)
-		b.box("den_tuyp_trang", Transform3D(tr_basis, _v3(p_light, y_light)), Vector3(0.11, 0.045, 1.38), Color(0.96, 0.99, 1.0), Color(1.0, 1.0, 1.0), true)
+		b.box(key_steel, Transform3D(tr_basis, _v3(p_mid, y_tie_chord - 0.024)), Vector3(0.12, 0.012, 1.41), c_lo, c_hi, true)
+		b.box("den_tuyp_trang", Transform3D(tr_basis, _v3(p_mid, y_light)), Vector3(0.11, 0.045, 1.38), Color(0.96, 0.99, 1.0), Color(1.0, 1.0, 1.0), true)
 
 
-## Bồn đất/cỏ Tây dãy Đông (`X_world [62.20..64.65]`, `Z_world [-19.49..+1.80]`):
-## - Bó vỉa chữ C 3 cạnh (`bo_via_bon_dong`, `0.13 × 0.105 m`) vát mép 45° + viền AO ngoài lối đi tinh tế (`alpha = 0.25`).
-## - Mặt lòng bồn vồng nhẹ dùng 1 `ShaderMaterial` `nen_bon_dat_co_dong` chuyển tiếp hữu cơ đất lá khô ấm -> cỏ xanh ô-liu.
-func _add_east_planter(b: Builder, b_ao: Builder, mats: Dictionary, x_w: float, x_e: float, z_n: float, z_s: float) -> void:
-	var cw_p: float = 0.13
-	var ch_p: float = 0.105
-	var bev_p: float = 0.016
-	if x_e - x_w <= cw_p + 0.35 or z_s - z_n <= cw_p * 2.0 + 0.35:
-		return
+func _w2l(wx: float, wz: float) -> Vector2:
+	return Vector2(wx - ORIGIN_WORLD_XZ.x, wz - ORIGIN_WORLD_XZ.y)
+
+
+## Bồn đất lá khô nâng cao khúc cua trong Đông-Bắc (`X_world [62.20..64.56]`, `Z_world [-24.80..+1.80]`):
+## - Bó vỉa bê tông xám cũ 5 cạnh kín (`bo_via_bon_dong`, `0.14 × 0.16 m`) vát mép 45° + viền AO ngoài lối đi (`alpha = 0.25`).
+## - Dải bê tông nối liền (`key_slab`, `y = 0.0345`) khử khe cỏ 0 mm giữa sàn nhà xe và bó vỉa, né mọi bệ cột ra sàn bê tông.
+## - Mặt lòng bồn đất lá khô nâu dày (`nen_bon_dat_co_dong`, `y = 0.104..0.118 m`).
+func _add_east_planter(b: Builder, b_ao: Builder, mats: Dictionary, key_slab: String) -> void:
+	var cw_p: float = 0.14
+	var ch_p: float = 0.16
+	var bev_p: float = 0.018
+	var y_psh: float = ch_p - bev_p
 
 	var c_pc_lo := Color(0.78, 0.76, 0.74)
 	var c_pc_mid := Color(0.93, 0.92, 0.90)
 	var c_pc_top := Color(1.00, 0.99, 0.97)
-	var y_psh: float = ch_p - bev_p
 
 	var p_out: Array[Vector2] = [
-		Vector2(x_e, z_n),
-		Vector2(x_w, z_n),
-		Vector2(x_w, z_s),
-		Vector2(x_e, z_s),
+		_w2l(62.65, -24.80),
+		_w2l(62.20, -24.80),
+		_w2l(62.20, 1.80),
+		_w2l(64.56, 1.80),
+		_w2l(64.56, -21.10),
 	]
-	var p_ob: Array[Vector2] = [
-		Vector2(x_e, z_n + bev_p),
-		Vector2(x_w + bev_p, z_n + bev_p),
-		Vector2(x_w + bev_p, z_s - bev_p),
-		Vector2(x_e, z_s - bev_p),
-	]
-	var p_ib: Array[Vector2] = [
-		Vector2(x_e, z_n + cw_p - bev_p),
-		Vector2(x_w + cw_p - bev_p, z_n + cw_p - bev_p),
-		Vector2(x_w + cw_p - bev_p, z_s - cw_p + bev_p),
-		Vector2(x_e, z_s - cw_p + bev_p),
-	]
-	var p_in: Array[Vector2] = [
-		Vector2(x_e, z_n + cw_p),
-		Vector2(x_w + cw_p, z_n + cw_p),
-		Vector2(x_w + cw_p, z_s - cw_p),
-		Vector2(x_e, z_s - cw_p),
-	]
-	var c_normals: Array[Vector3] = [Vector3.FORWARD, Vector3.LEFT, Vector3.BACK]
 
-	for seg in 3:
-		var n_out_c: Vector3 = c_normals[seg]
+	var center_p := Vector2.ZERO
+	for k in 5:
+		center_p += p_out[k]
+	center_p /= 5.0
+
+	var n2_out: Array[Vector2] = []
+	for e in 5:
+		var a: Vector2 = p_out[e]
+		var b_pt: Vector2 = p_out[(e + 1) % 5]
+		var d: Vector2 = b_pt - a
+		var n2 := Vector2(d.y, -d.x).normalized()
+		if n2.dot(a - center_p) < 0.0:
+			n2 = -n2
+		n2_out.append(n2)
+
+	var p_ob: Array[Vector2] = []
+	var p_ib: Array[Vector2] = []
+	var p_in: Array[Vector2] = []
+	for k in 5:
+		var kp: int = (k + 4) % 5
+		var a_prev: Vector2 = p_out[kp]
+		var b_prev: Vector2 = p_out[k]
+		var a_cur: Vector2 = p_out[k]
+		var b_cur: Vector2 = p_out[(k + 1) % 5]
+		var d_prev: Vector2 = (b_prev - a_prev).normalized()
+		var d_cur: Vector2 = (b_cur - a_cur).normalized()
+		var n_prev: Vector2 = n2_out[kp]
+		var n_cur: Vector2 = n2_out[k]
+		p_ob.append(_intersect_lines_2d(a_prev - n_prev * bev_p, d_prev, a_cur - n_cur * bev_p, d_cur))
+		p_ib.append(_intersect_lines_2d(a_prev - n_prev * (cw_p - bev_p), d_prev, a_cur - n_cur * (cw_p - bev_p), d_cur))
+		p_in.append(_intersect_lines_2d(a_prev - n_prev * cw_p, d_prev, a_cur - n_cur * cw_p, d_cur))
+
+	var y_ap: float = 0.0345
+	var c_ap := Color(0.84, 0.82, 0.79)
+	var ap_a0: Vector2 = p_out[0]
+	var ap_a1: Vector2 = p_out[4]
+	var ap_b0: Vector2 = _w2l(62.76, -24.80)
+	var ap_b1: Vector2 = _w2l(64.67, -21.104)
+	var ap_c0: Vector2 = _w2l(64.67, 1.80)
+	b.quad(key_slab, _v3(ap_a0, y_ap), _v3(ap_b0, y_ap), _v3(ap_b1, y_ap), _v3(ap_a1, y_ap), Vector3.UP, c_ap, c_ap)
+	b.quad(key_slab, _v3(ap_a1, y_ap), _v3(ap_b1, y_ap), _v3(ap_c0, y_ap), _v3(p_out[3], y_ap), Vector3.UP, c_ap, c_ap)
+
+	for seg in 5:
+		var n_out_c := Vector3(n2_out[seg].x, 0.0, n2_out[seg].y)
 		var n_in_c: Vector3 = -n_out_c
 		var nb_out: Vector3 = (n_out_c + Vector3.UP).normalized()
 		var nb_in: Vector3 = (n_in_c + Vector3.UP).normalized()
 
 		var oa: Vector2 = p_out[seg]
-		var ob: Vector2 = p_out[seg + 1]
+		var ob: Vector2 = p_out[(seg + 1) % 5]
 		var oba: Vector2 = p_ob[seg]
-		var obb: Vector2 = p_ob[seg + 1]
+		var obb: Vector2 = p_ob[(seg + 1) % 5]
 		var iba: Vector2 = p_ib[seg]
-		var ibb: Vector2 = p_ib[seg + 1]
+		var ibb: Vector2 = p_ib[(seg + 1) % 5]
 		var ia: Vector2 = p_in[seg]
-		var ib: Vector2 = p_in[seg + 1]
+		var ib: Vector2 = p_in[(seg + 1) % 5]
 
 		b.quad("bo_via_bon_dong", _v3(oa, 0.0), _v3(ob, 0.0), _v3(ob, y_psh), _v3(oa, y_psh), n_out_c, c_pc_lo, c_pc_mid)
 		b.quad("bo_via_bon_dong", _v3(oa, y_psh), _v3(ob, y_psh), _v3(obb, ch_p), _v3(oba, ch_p), nb_out, c_pc_mid, c_pc_top)
@@ -1847,70 +1984,108 @@ func _add_east_planter(b: Builder, b_ao: Builder, mats: Dictionary, x_w: float, 
 		b.quad("bo_via_bon_dong", _v3(ia, y_psh), _v3(ib, y_psh), _v3(ibb, ch_p), _v3(iba, ch_p), nb_in, c_pc_mid, c_pc_top)
 		b.quad("bo_via_bon_dong", _v3(ia, 0.068), _v3(ib, 0.068), _v3(ib, y_psh), _v3(ia, y_psh), n_in_c, c_pc_lo, c_pc_mid)
 
-	var x0: float = x_w + cw_p
-	var x1: float = x_e
-	var z0: float = z_n + cw_p
-	var z1: float = z_s - cw_p
-	var bw: float = maxf(0.1, x1 - x0)
+	var z0: float = p_in[0].y
+	var z1: float = p_in[0].y
+	for k in 5:
+		z0 = minf(z0, p_in[k].y)
+		z1 = maxf(z1, p_in[k].y)
+	var bw: float = maxf(0.1, 64.56 - 62.20 - cw_p * 2.0)
 	var bl: float = maxf(0.1, z1 - z0)
 
 	if mats.has("nen_bon_dat_co_dong"):
 		var sm_p: ShaderMaterial = mats["nen_bon_dat_co_dong"]
 		sm_p.set_shader_parameter("bed_size", Vector2(bw, bl))
 
-	# Lưới mặt bồn vồng nhẹ tự nhiên (6 cột × 20 hàng, `UV = Vector2(ux, z - z0)`) dùng chung `nen_bon_dat_co_dong`
 	var nx_grid: int = 6
-	var nz_grid: int = 20
-	var h_edge: float = 0.076
-	var h_crown: float = 0.092
+	var nz_grid: int = 24
 	var c_bed := Color(0.99, 0.99, 0.97)
+
 	for iz in nz_grid:
 		var vz0: float = float(iz) / float(nz_grid)
 		var vz1: float = float(iz + 1) / float(nz_grid)
 		var za: float = lerpf(z0, z1, vz0)
 		var zb: float = lerpf(z0, z1, vz1)
-		var dome_z0: float = sin(vz0 * PI)
-		var dome_z1: float = sin(vz1 * PI)
+
+		var xa_l: float = INF
+		var xa_r: float = -INF
+		var xb_l: float = INF
+		var xb_r: float = -INF
+		for k in 5:
+			var a: Vector2 = p_in[k]
+			var b_pt: Vector2 = p_in[(k + 1) % 5]
+			if absf(b_pt.y - a.y) > 1e-6:
+				var ta: float = (za - a.y) / (b_pt.y - a.y)
+				if ta >= 0.0 and ta <= 1.0:
+					var xa_hit: float = a.x + (b_pt.x - a.x) * ta
+					xa_l = minf(xa_l, xa_hit)
+					xa_r = maxf(xa_r, xa_hit)
+				var tb: float = (zb - a.y) / (b_pt.y - a.y)
+				if tb >= 0.0 and tb <= 1.0:
+					var xb_hit: float = a.x + (b_pt.x - a.x) * tb
+					xb_l = minf(xb_l, xb_hit)
+					xb_r = maxf(xb_r, xb_hit)
+		if xa_l > xa_r or xb_l > xb_r:
+			continue
+
 		for ix in nx_grid:
 			var ux0: float = float(ix) / float(nx_grid)
 			var ux1: float = float(ix + 1) / float(nx_grid)
-			var xa: float = lerpf(x0, x1, ux0)
-			var xb: float = lerpf(x0, x1, ux1)
-			var dome_x0: float = sin(ux0 * PI)
-			var dome_x1: float = sin(ux1 * PI)
+			var xa0: float = lerpf(xa_l, xa_r, ux0)
+			var xa1: float = lerpf(xa_l, xa_r, ux1)
+			var xb0: float = lerpf(xb_l, xb_r, ux0)
+			var xb1: float = lerpf(xb_l, xb_r, ux1)
 
-			var y00: float = lerpf(h_edge, h_crown, minf(1.0, dome_x0 * minf(1.0, dome_z0 * 2.5)))
-			var y10: float = lerpf(h_edge, h_crown, minf(1.0, dome_x1 * minf(1.0, dome_z0 * 2.5)))
-			var y11: float = lerpf(h_edge, h_crown, minf(1.0, dome_x1 * minf(1.0, dome_z1 * 2.5)))
-			var y01: float = lerpf(h_edge, h_crown, minf(1.0, dome_x0 * minf(1.0, dome_z1 * 2.5)))
+			var d00: float = _d_min_ring(Vector2(xa0, za), p_in)
+			var d10: float = _d_min_ring(Vector2(xa1, za), p_in)
+			var d11: float = _d_min_ring(Vector2(xb1, zb), p_in)
+			var d01: float = _d_min_ring(Vector2(xb0, zb), p_in)
 
-			var p00 := Vector3(xa, y00, za)
-			var p10 := Vector3(xb, y10, za)
-			var p11 := Vector3(xb, y11, zb)
-			var p01 := Vector3(xa, y01, zb)
-			var uv00 := Vector2(ux0, za - z0)
-			var uv10 := Vector2(ux1, za - z0)
-			var uv11 := Vector2(ux1, zb - z0)
-			var uv01 := Vector2(ux0, zb - z0)
+			var y00: float = lerpf(0.104, 0.118, clampf(d00 / 0.60, 0.0, 1.0))
+			var y10: float = lerpf(0.104, 0.118, clampf(d10 / 0.60, 0.0, 1.0))
+			var y11: float = lerpf(0.104, 0.118, clampf(d11 / 0.60, 0.0, 1.0))
+			var y01: float = lerpf(0.104, 0.118, clampf(d01 / 0.60, 0.0, 1.0))
+
+			var p00 := Vector3(xa0, y00, za)
+			var p10 := Vector3(xa1, y10, za)
+			var p11 := Vector3(xb1, y11, zb)
+			var p01 := Vector3(xb0, y01, zb)
+			var uv00 := Vector2(d00, 0.0)
+			var uv10 := Vector2(d10, 0.0)
+			var uv11 := Vector2(d11, 0.0)
+			var uv01 := Vector2(d01, 0.0)
 
 			_quad_uv(b, "nen_bon_dat_co_dong", p00, p10, p11, p01, Vector3.UP, uv00, uv10, uv11, uv01, c_bed, c_bed, Vector2.ZERO)
 
-	# Dải viền AO ngoài lối đi bê tông hẻm Đông tinh tế (`ao_w = 0.18`, `alpha = 0.25 -> 0.0`, `y = 0.0305`)
 	var ao_w: float = 0.18
 	var y_ao: float = 0.0305
 	var c_ao_in := Color(0.16, 0.15, 0.13, 0.25)
 	var c_ao_out := Color(0.16, 0.15, 0.13, 0.0)
-	var ao_outer: Array[Vector2] = [
-		Vector2(x_e, z_n - ao_w),
-		Vector2(x_w - ao_w, z_n - ao_w),
-		Vector2(x_w - ao_w, z_s + ao_w),
-		Vector2(x_e, z_s + ao_w),
-	]
 	for seg in 3:
+		var oa: Vector2 = p_out[seg]
+		var ob: Vector2 = p_out[seg + 1]
+		var n2: Vector2 = n2_out[seg]
+		var oa_o: Vector2 = oa + n2 * ao_w
+		var ob_o: Vector2 = ob + n2 * ao_w
 		b_ao.quad("ao_vien_bon",
-			_v3(p_out[seg], y_ao), _v3(p_out[seg + 1], y_ao),
-			_v3(ao_outer[seg + 1], y_ao), _v3(ao_outer[seg], y_ao),
+			_v3(oa, y_ao), _v3(ob, y_ao),
+			_v3(ob_o, y_ao), _v3(oa_o, y_ao),
 			Vector3.UP, c_ao_in, c_ao_out)
+
+
+func _d_min_ring(pt: Vector2, ring: Array[Vector2]) -> float:
+	var d_min: float = INF
+	var n: int = ring.size()
+	for k in n:
+		var a: Vector2 = ring[k]
+		var b_pt: Vector2 = ring[(k + 1) % n]
+		var ab: Vector2 = b_pt - a
+		var len2: float = ab.length_squared()
+		var t: float = 0.0
+		if len2 > 1e-9:
+			t = clampf((pt - a).dot(ab) / len2, 0.0, 1.0)
+		var proj: Vector2 = a + ab * t
+		d_min = minf(d_min, pt.distance_to(proj))
+	return d_min
 
 
 ## Dựng dải diềm tôn chấn phẳng đỏ cam ("mai_nha_xe_hong", `UV2.x = 1.0`) có gờ mép gập chữ C quay vào trong ở đáy (`bottom = true`).
@@ -1987,248 +2162,340 @@ func _add_fascia_strip(
 		c_lo, c_lo, uv2_flat)
 
 
-## Rãnh thoát nước khe thép cắt ngang cửa Nam P3 (`0.26 m`, mặt trên `slab_height + 0.002 = 0.037 m`) & trụ tủ điện xám bên trong cửa Nam (`#18`).
-func _add_south_entrance_details(
-	b: Builder,
-	key_curb: String,
-	key_joint: String,
-	key_steel: String,
-	key_rust: String,
-	p3: Vector2,
-	dir_s: Vector2,
-	n_out_s: Vector2,
-	half_w: float,
-	y_slab: float,
-	c_curb_lo: Color,
-	c_curb_mid: Color,
-	c_curb_hi: Color
-) -> void:
-	var z_s := Vector3(dir_s.x, 0.0, dir_s.y).normalized()
-	var x_s := Vector3.UP.cross(z_s).normalized()
-	var s_basis := Basis(x_s, Vector3.UP, z_s)
+## Chi tiết cửa Nam (`#18`): tủ/bục soát vé lùi sâu trục giữa (Z_world = -3.85) để đầu lối vào thoáng đúng phối cảnh `p18`, biển treo "NHÀ XE", góc trực bảo vệ bên trái. Mép Đông để thoáng 100% (chỉ còn hàng cột thép mảnh + hàng cây xanh + xe máy đen).
+func _add_south_entrance_details(b: Builder, y_slab: float) -> void:
+	var c_ao_lo := Color(0.82, 0.84, 0.86)
+	var c_ao_hi := Color.WHITE
+	var c_ao_wood_lo := Color(0.74, 0.72, 0.70)
+	var c_ao_wood_hi := Color(0.94, 0.92, 0.90)
 
-	# 1. Rãnh thoát nước khe thép tối cắt ngang cửa P3 (đặt gọn giữa 2 bó vỉa, mặt trên `y_slab + 0.002 = 0.037 m`)
-	var p_grate: Vector2 = p3 - dir_s * 0.14
-	var y_top: float = y_slab + 0.002
-	var full_w: float = maxf(0.60, half_w * 2.0 - 0.36)
-	var inner_w: float = maxf(0.40, full_w - 0.124)
-	var c_st_lo := Color(0.76, 0.78, 0.81)
-	var c_st_hi := Color(0.94, 0.96, 0.98)
-	var c_dk_lo := Color(0.74, 0.77, 0.81)
-	var c_dk_hi := Color(0.92, 0.95, 0.98)
-	var c_trough := Color(0.55, 0.56, 0.58)
+	# 1) Không còn rãnh thoát nước cắt ngang P3 — đã xóa hoàn toàn.
 
-	b.box(key_curb, Transform3D(s_basis, _v3(p_grate, y_top * 0.5) - z_s * 0.109), Vector3(full_w, y_top, 0.042), c_curb_lo, c_curb_hi, true)
-	b.box(key_curb, Transform3D(s_basis, _v3(p_grate, y_top * 0.5) + z_s * 0.109), Vector3(full_w, y_top, 0.042), c_curb_lo, c_curb_hi, true)
-	b.box(key_curb, Transform3D(s_basis, _v3(p_grate, y_top * 0.5) - x_s * (full_w * 0.5 - 0.03)), Vector3(0.06, y_top, 0.176), c_curb_lo, c_curb_mid, true)
-	b.box(key_curb, Transform3D(s_basis, _v3(p_grate, y_top * 0.5) + x_s * (full_w * 0.5 - 0.03)), Vector3(0.06, y_top, 0.176), c_curb_lo, c_curb_mid, true)
-	b.box("thep_song_toi", Transform3D(s_basis, _v3(p_grate, 0.012)), Vector3(inner_w, 0.024, 0.176), c_trough, c_trough, true)
+	# 2) Bục/tủ soát vé đặt lùi sâu vào trong trên trục giữa (Z_world = -3.85), không có hộp đồng hồ trên nóc
+	var p_cab: Vector2 = _w2l(67.35, -3.85)
 
-	b.box("thep_song_toi", Transform3D(s_basis, _v3(p_grate, y_top - 0.0085) - z_s * 0.079), Vector3(inner_w, 0.017, 0.015), c_dk_lo, c_dk_hi, true)
-	b.box("thep_song_toi", Transform3D(s_basis, _v3(p_grate, y_top - 0.0085) + z_s * 0.079), Vector3(inner_w, 0.017, 0.015), c_dk_lo, c_dk_hi, true)
-	b.box("thep_song_toi", Transform3D(s_basis, _v3(p_grate, y_top - 0.009) - z_s * 0.036), Vector3(inner_w, 0.012, 0.012), c_dk_lo, c_dk_hi, true)
-	b.box("thep_song_toi", Transform3D(s_basis, _v3(p_grate, y_top - 0.009) + z_s * 0.036), Vector3(inner_w, 0.012, 0.012), c_dk_lo, c_dk_hi, true)
+	b.box("thep_song_toi", Transform3D(Basis.IDENTITY, _v3(p_cab, y_slab + 0.02)), Vector3(0.50, 0.04, 0.34), c_ao_lo, c_ao_hi, true)
+	b.box("tu_soat_ve_xam_sang", Transform3D(Basis.IDENTITY, _v3(p_cab, y_slab + 0.58)), Vector3(0.54, 1.08, 0.38), c_ao_lo, c_ao_hi, true)
+	b.box("tu_soat_ve_xam_sang", Transform3D(Basis.IDENTITY, _v3(p_cab, y_slab + 1.131)), Vector3(0.56, 0.022, 0.40), c_ao_lo, c_ao_hi, true)
 
-	var n_slats: int = 34
-	var span_slat: float = maxf(0.20, inner_w - 0.08)
-	for s_i in n_slats:
-		var u_s: float = -0.5 + (float(s_i) + 0.5) / float(n_slats)
-		var x_pos: float = u_s * span_slat
-		b.box("thep_song_toi", Transform3D(s_basis, _v3(p_grate, y_top - 0.007) + x_s * x_pos), Vector3(0.026, 0.010, 0.140), c_dk_lo, c_dk_hi, true)
+	# Bảng nội quy trắng trên mặt +Z
+	var z_plac: float = p_cab.y + 0.194
+	var y_plac: float = y_slab + 0.66
+	b.box("thep_song_toi", Transform3D(Basis.IDENTITY, Vector3(p_cab.x, y_plac, z_plac + 0.001)), Vector3(0.436, 0.696, 0.006), c_ao_lo, c_ao_hi, true)
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(p_cab.x, y_plac, z_plac + 0.008)), Vector3(0.42, 0.68, 0.008), c_ao_lo, c_ao_hi, true)
+	b.box("bien_nha_xe_xanh", Transform3D(Basis.IDENTITY, Vector3(p_cab.x, y_slab + 0.93, z_plac + 0.013)), Vector3(0.36, 0.06, 0.004), c_ao_lo, c_ao_hi, true)
+	var y_line0: float = y_slab + 0.845
+	for i_line in 8:
+		var y_ln: float = y_line0 - float(i_line) * 0.045
+		b.box("thep_luoi_b40_toi", Transform3D(Basis.IDENTITY, Vector3(p_cab.x, y_ln, z_plac + 0.013)), Vector3(0.34, 0.013, 0.003), c_ao_lo, c_ao_hi, true)
 
-	# 2. Tủ điện/kỹ thuật xám đậm phong hóa rộng hơn (`0.64 × 1.42 × 0.44 m`, `#484c52`) kèm hộp đồng hồ mái che phía trên (`#18`)
-	var p_cab: Vector2 = p3 - dir_s * 0.65 + n_out_s * (-0.38)
-	var c_cab_lo := Color(0.86, 0.87, 0.89)
-	var c_cab_hi := Color(1.00, 1.00, 1.00)
-	b.box("tu_dien_xam_toi", Transform3D(s_basis, _v3(p_cab, y_slab + 0.71)), Vector3(0.64, 1.42, 0.44), c_cab_lo, c_cab_hi, true)
-	b.box("thep_song_toi", Transform3D(s_basis, _v3(p_cab, y_slab + 1.42 + 0.016)), Vector3(0.66, 0.032, 0.46), c_dk_lo, c_dk_hi, true)
-	b.box("tu_dien_xam_toi", Transform3D(s_basis, _v3(p_cab, y_slab + 0.44) + z_s * 0.226), Vector3(0.50, 0.72, 0.014), c_cab_lo, c_cab_hi, true)
-	b.box(key_rust, Transform3D(s_basis, _v3(p_cab, y_slab + 0.46) + z_s * 0.238 + x_s * 0.17), Vector3(0.026, 0.095, 0.018), Color(0.75, 0.68, 0.62), Color(0.92, 0.86, 0.80), true)
+	# 3) Biển treo "NHÀ XE" (0.50 × 0.16 × 0.025 m) tại world (67.35, 2.30, 1.46)
+	var p_sign: Vector2 = _w2l(67.35, 1.46)
+	var y_sign: float = 2.30
 
-	# Hộp công tơ/đồng hồ trên mặt trước tủ kèm mái che mưa
-	b.box("tu_dien_xam_toi", Transform3D(s_basis, _v3(p_cab, y_slab + 1.12) + z_s * 0.275), Vector3(0.40, 0.42, 0.13), c_cab_lo, c_cab_hi, true)
-	b.box("thep_song_toi", Transform3D(s_basis, _v3(p_cab, y_slab + 1.345) + z_s * 0.295), Vector3(0.44, 0.036, 0.18), c_dk_lo, c_dk_hi, true)
-	b.box("thep_song_toi", Transform3D(s_basis, _v3(p_cab, y_slab + 1.15) + z_s * 0.344), Vector3(0.24, 0.16, 0.012), c_st_lo, c_st_hi, true)
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(p_sign.x, y_sign, p_sign.y)), Vector3(0.50, 0.16, 0.022), c_ao_lo, c_ao_hi, true)
+	b.box("bien_nha_xe_xanh", Transform3D(Basis.IDENTITY, Vector3(p_sign.x, y_sign, p_sign.y)), Vector3(0.474, 0.134, 0.026), c_ao_lo, c_ao_hi, true)
+	b.box("cot_thep_son_kem", Transform3D(Basis.IDENTITY, Vector3(p_sign.x - 0.18, 2.405, p_sign.y)), Vector3(0.016, 0.055, 0.016), c_ao_lo, c_ao_hi, true)
+	b.box("cot_thep_son_kem", Transform3D(Basis.IDENTITY, Vector3(p_sign.x + 0.18, 2.405, p_sign.y)), Vector3(0.016, 0.055, 0.016), c_ao_lo, c_ao_hi, true)
+
+	# Chữ nổi khối trắng 3D "NHÀ XE"
+	var z_txt: float = p_sign.y + 0.015
+	var d_txt: float = 0.004
+	var th_txt: float = 0.010
+	var hh_txt: float = 0.034
+	var x_cur: float = p_sign.x - 0.185
+
+	# N
+	var n0: float = x_cur + 0.014
+	var n1: float = x_cur + 0.042
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(n0, y_sign, z_txt)), Vector3(th_txt, hh_txt * 2.0, d_txt), c_ao_lo, c_ao_hi, true)
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(n1, y_sign, z_txt)), Vector3(th_txt, hh_txt * 2.0, d_txt), c_ao_lo, c_ao_hi, true)
+	_add_beam(b, "bang_noi_quy_trang", Vector3(n0, y_sign + hh_txt, z_txt), Vector3(n1, y_sign - hh_txt, z_txt), th_txt, d_txt, c_ao_lo, c_ao_hi, true)
+	x_cur += 0.056
+
+	# H
+	var h0: float = x_cur + 0.014
+	var h1: float = x_cur + 0.042
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(h0, y_sign, z_txt)), Vector3(th_txt, hh_txt * 2.0, d_txt), c_ao_lo, c_ao_hi, true)
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(h1, y_sign, z_txt)), Vector3(th_txt, hh_txt * 2.0, d_txt), c_ao_lo, c_ao_hi, true)
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(x_cur + 0.028, y_sign, z_txt)), Vector3(0.028, th_txt, d_txt), c_ao_lo, c_ao_hi, true)
+	x_cur += 0.056
+
+	# A
+	var a0: float = x_cur + 0.014
+	var a1: float = x_cur + 0.042
+	var a_mid: float = x_cur + 0.028
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(a0, y_sign - hh_txt * 0.5, z_txt)), Vector3(th_txt, hh_txt, d_txt), c_ao_lo, c_ao_hi, true)
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(a1, y_sign - hh_txt * 0.5, z_txt)), Vector3(th_txt, hh_txt, d_txt), c_ao_lo, c_ao_hi, true)
+	_add_beam(b, "bang_noi_quy_trang", Vector3(a0, y_sign - hh_txt, z_txt), Vector3(a_mid, y_sign + hh_txt, z_txt), th_txt, d_txt, c_ao_lo, c_ao_hi, true)
+	_add_beam(b, "bang_noi_quy_trang", Vector3(a1, y_sign - hh_txt, z_txt), Vector3(a_mid, y_sign + hh_txt, z_txt), th_txt, d_txt, c_ao_lo, c_ao_hi, true)
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(a_mid, y_sign - hh_txt * 0.35, z_txt)), Vector3(0.028, th_txt, d_txt), c_ao_lo, c_ao_hi, true)
+	x_cur += 0.056
+
+	# Huyền (\)
+	_add_beam(b, "bang_noi_quy_trang", Vector3(x_cur + 0.002, y_sign + hh_txt * 0.75, z_txt), Vector3(x_cur + 0.022, y_sign + hh_txt * 1.15, z_txt), th_txt, d_txt, c_ao_lo, c_ao_hi, true)
+	x_cur += 0.052
+
+	# X
+	var x0: float = x_cur + 0.014
+	var x1: float = x_cur + 0.042
+	_add_beam(b, "bang_noi_quy_trang", Vector3(x0, y_sign - hh_txt, z_txt), Vector3(x1, y_sign + hh_txt, z_txt), th_txt, d_txt, c_ao_lo, c_ao_hi, true)
+	_add_beam(b, "bang_noi_quy_trang", Vector3(x1, y_sign - hh_txt, z_txt), Vector3(x0, y_sign + hh_txt, z_txt), th_txt, d_txt, c_ao_lo, c_ao_hi, true)
+	x_cur += 0.056
+
+	# E
+	var e0: float = x_cur + 0.014
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(e0, y_sign, z_txt)), Vector3(th_txt, hh_txt * 2.0, d_txt), c_ao_lo, c_ao_hi, true)
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(x_cur + 0.028, y_sign + hh_txt, z_txt)), Vector3(0.028, th_txt, d_txt), c_ao_lo, c_ao_hi, true)
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(x_cur + 0.028, y_sign, z_txt)), Vector3(0.028, th_txt, d_txt), c_ao_lo, c_ao_hi, true)
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(x_cur + 0.028, y_sign - hh_txt, z_txt)), Vector3(0.028, th_txt, d_txt), c_ao_lo, c_ao_hi, true)
+
+	# 4) Góc trực bảo vệ phía Tây
+	var z_t0: float = _w2l(64.86, -1.60).y
+	var z_t1: float = _w2l(64.86, 0.35).y
+	var x_tarp: float = _w2l(64.86, 0.0).x
+	var z_tc: float = (z_t0 + z_t1) * 0.5
+	var len_tarp: float = absf(z_t1 - z_t0)
+	var y_tc: float = (0.15 + 1.32) * 0.5
+
+	b.box("bat_xanh_la", Transform3D(Basis.IDENTITY, Vector3(x_tarp, y_tc, z_tc)), Vector3(0.020, 1.17, len_tarp), c_ao_lo, c_ao_hi, true)
+	for i_f in 4:
+		var t_f: float = (float(i_f) + 0.5) / 4.0
+		var z_f: float = z_t0 + (z_t1 - z_t0) * t_f
+		b.box("bat_xanh_la", Transform3D(Basis.IDENTITY, Vector3(x_tarp + 0.013, y_tc, z_f)), Vector3(0.026, 1.17, 0.026), c_ao_lo, c_ao_hi, true)
+	_add_beam(b, "cot_thep_son_kem", Vector3(x_tarp, 1.32, z_t0), Vector3(x_tarp, 1.32, z_t1), 0.022, 0.022, c_ao_lo, c_ao_hi, true)
+	_add_beam(b, "cot_thep_son_kem", Vector3(x_tarp, 0.15, z_t0), Vector3(x_tarp, 0.15, z_t1), 0.022, 0.022, c_ao_lo, c_ao_hi, true)
+
+	var p_desk: Vector2 = _w2l(65.42, 0.45)
+	b.box("go_ban_bao_ve", Transform3D(Basis.IDENTITY, _v3(p_desk, y_slab + 0.725)), Vector3(0.56, 0.030, 0.86), c_ao_wood_lo, c_ao_wood_hi, true)
+	b.box("go_ban_bao_ve", Transform3D(Basis.IDENTITY, _v3(p_desk, y_slab + 0.635)), Vector3(0.49, 0.15, 0.78), c_ao_wood_lo, c_ao_wood_hi, true)
+	b.box("go_ban_bao_ve", Transform3D(Basis.IDENTITY, _v3(p_desk, y_slab + 0.42) + Vector3(0.0, 0.0, 0.36)), Vector3(0.47, 0.30, 0.018), c_ao_wood_lo, c_ao_wood_hi, true)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			b.box("go_ban_bao_ve", Transform3D(Basis.IDENTITY, Vector3(p_desk.x + 0.24 * sx, y_slab + 0.355, p_desk.y + 0.39 * sz)), Vector3(0.040, 0.71, 0.040), c_ao_wood_lo, c_ao_wood_hi, true)
+	b.box("go_ban_bao_ve", Transform3D(Basis.IDENTITY, Vector3(p_desk.x, y_slab + 0.14, p_desk.y - 0.39)), Vector3(0.44, 0.028, 0.026), c_ao_wood_lo, c_ao_wood_hi, true)
+	b.box("go_ban_bao_ve", Transform3D(Basis.IDENTITY, Vector3(p_desk.x, y_slab + 0.14, p_desk.y + 0.39)), Vector3(0.44, 0.028, 0.026), c_ao_wood_lo, c_ao_wood_hi, true)
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, _v3(p_desk, y_slab + 0.752)), Vector3(0.24, 0.024, 0.17), c_ao_lo, c_ao_hi, true)
+	b.box("thep_song_toi", Transform3D(Basis.IDENTITY, _v3(p_desk, y_slab + 0.750)), Vector3(0.25, 0.020, 0.18), c_ao_lo, c_ao_hi, true)
+
+	var p_stool: Vector2 = _w2l(65.01, 0.15)
+	b.box("go_ban_bao_ve", Transform3D(Basis.IDENTITY, _v3(p_stool, y_slab + 0.43)), Vector3(0.24, 0.030, 0.24), c_ao_wood_lo, c_ao_wood_hi, true)
+	for sx2 in [-1.0, 1.0]:
+		for sz2 in [-1.0, 1.0]:
+			b.box("go_ban_bao_ve", Transform3D(Basis.IDENTITY, Vector3(p_stool.x + 0.095 * sx2, y_slab + 0.2075, p_stool.y + 0.095 * sz2)), Vector3(0.026, 0.415, 0.026), c_ao_wood_lo, c_ao_wood_hi, true)
+	b.box("go_ban_bao_ve", Transform3D(Basis.IDENTITY, Vector3(p_stool.x, y_slab + 0.13, p_stool.y - 0.095)), Vector3(0.20, 0.020, 0.020), c_ao_wood_lo, c_ao_wood_hi, true)
+	b.box("go_ban_bao_ve", Transform3D(Basis.IDENTITY, Vector3(p_stool.x, y_slab + 0.13, p_stool.y + 0.095)), Vector3(0.20, 0.020, 0.020), c_ao_wood_lo, c_ao_wood_hi, true)
+
+	var p_aframe: Vector2 = _w2l(65.85, 0.52)
+	var h_af: float = 0.64
+	var ang: float = 0.19
+	for sgn in [-1.0, 1.0]:
+		var bas_af := Basis().rotated(Vector3.RIGHT, ang * sgn)
+		var ctr_af := Vector3(p_aframe.x, y_slab + h_af * 0.5, p_aframe.y + 0.055 * sgn)
+		b.box("tu_soat_ve_xam_sang", Transform3D(bas_af, ctr_af), Vector3(0.40, h_af, 0.022), c_ao_lo, c_ao_hi, true)
+		b.box("bang_noi_quy_trang", Transform3D(bas_af, ctr_af + bas_af * Vector3(0.0, 0.0, 0.013 * sgn)), Vector3(0.34, h_af - 0.09, 0.010), c_ao_lo, c_ao_hi, true)
+		for i_b in 4:
+			var y_off: float = 0.18 - float(i_b) * 0.10
+			b.box("thep_luoi_b40_toi", Transform3D(bas_af, ctr_af + bas_af * Vector3(0.0, y_off, 0.019 * sgn)), Vector3(0.26, 0.014, 0.003), c_ao_lo, c_ao_hi, true)
+	_add_beam(b, "tu_soat_ve_xam_sang", Vector3(p_aframe.x, y_slab + h_af, p_aframe.y - 0.055), Vector3(p_aframe.x, y_slab + h_af, p_aframe.y + 0.055), 0.030, 0.030, c_ao_lo, c_ao_hi, true)
+
+	var x_ban: float = _w2l(64.79, 0.0).x
+	var z_b0: float = _w2l(64.79, -2.20).y
+	var z_b1: float = _w2l(64.79, 1.25).y
+	var z_bc: float = (z_b0 + z_b1) * 0.5
+	var len_ban: float = absf(z_b1 - z_b0)
+	var y_bc: float = (1.40 + 2.30) * 0.5
+	var h_ban: float = 0.90
+
+	b.box("bang_noi_quy_trang", Transform3D(Basis.IDENTITY, Vector3(x_ban, y_bc, z_bc)), Vector3(0.014, h_ban, len_ban), c_ao_lo, c_ao_hi, true)
+	_add_beam(b, "cot_thep_son_kem", Vector3(x_ban, 2.30, z_b0), Vector3(x_ban, 2.30, z_b1), 0.018, 0.018, c_ao_lo, c_ao_hi, true)
+	_add_beam(b, "cot_thep_son_kem", Vector3(x_ban, 1.40, z_b0), Vector3(x_ban, 1.40, z_b1), 0.018, 0.018, c_ao_lo, c_ao_hi, true)
+	_add_beam(b, "cot_thep_son_kem", Vector3(x_ban, 2.30, z_b1), Vector3(x_ban, 2.44, _w2l(64.79, 1.46).y), 0.010, 0.010, c_ao_lo, c_ao_hi, true)
+	_add_beam(b, "cot_thep_son_kem", Vector3(x_ban, 2.30, z_b0), Vector3(x_ban, 2.44, _w2l(64.79, -2.92).y), 0.010, 0.010, c_ao_lo, c_ao_hi, true)
+
+	for sface in [-1.0, 1.0]:
+		var x_f: float = x_ban + 0.007 * sface
+		var x_fg: float = x_ban + 0.0085 * sface
+		b.box("bien_nha_xe_xanh", Transform3D(Basis.IDENTITY, Vector3(x_f, 2.16, z_bc)), Vector3(0.003, 0.22, len_ban - 0.04), c_ao_lo, c_ao_hi, true)
+		b.box("ngoi_coping_do", Transform3D(Basis.IDENTITY, Vector3(x_f, 2.00, z_bc)), Vector3(0.003, 0.035, len_ban - 0.04), c_ao_lo, c_ao_hi, true)
+		b.box("bat_xanh_la", Transform3D(Basis.IDENTITY, Vector3(x_fg, 1.68, z_bc + len_ban * 0.22)), Vector3(0.003, 0.42, len_ban * 0.36), c_ao_lo, c_ao_hi, true)
+		for i_t in 3:
+			var y_t: float = 1.86 - float(i_t) * 0.075
+			b.box("thep_luoi_b40_toi", Transform3D(Basis.IDENTITY, Vector3(x_fg, y_t, z_bc - len_ban * 0.20)), Vector3(0.003, 0.020, len_ban * 0.38), c_ao_lo, c_ao_hi, true)
+
+	var x_r0: float = _w2l(63.80, 0.0).x
+	var x_r1: float = _w2l(64.55, 0.0).x
+	var z_r: float = _w2l(63.80, 1.35).y
+	b.box("cot_thep_son_kem", Transform3D(Basis.IDENTITY, Vector3(x_r0, 0.455, z_r)), Vector3(0.028, 0.59, 0.028), c_ao_lo, c_ao_hi, true)
+	b.box("cot_thep_son_kem", Transform3D(Basis.IDENTITY, Vector3(x_r1, 0.455, z_r)), Vector3(0.028, 0.59, 0.028), c_ao_lo, c_ao_hi, true)
+	_add_beam(b, "cot_thep_son_kem", Vector3(x_r0, 0.75, z_r), Vector3(x_r1, 0.75, z_r), 0.028, 0.028, c_ao_lo, c_ao_hi, true)
+	_add_beam(b, "cot_thep_son_kem", Vector3(x_r0, 0.46, z_r), Vector3(x_r1, 0.46, z_r), 0.028, 0.028, c_ao_lo, c_ao_hi, true)
+
+	# 5) Mép Đông để thoáng 100%: đã xóa hoàn toàn bạt trên cao (khớp `p18` — chỉ còn cột thép mảnh + cây xanh + xe máy đen).
 
 
-## Hàng rào ranh giới phía sau (`#16, #17, #18`):
-## - Tây Bắc (P0 dọc dãy Bắc 22 m, cách mép ngoài sàn `0.14 m`): tường gạch thấp `0.65 m` + mũ ngói đỏ dốc + lưới B40 mắt cáo chéo khít cao `1.85 m`.
-## - Đông Bắc + Đông (P1 -> P2 -> P3, cách mép ngoài sàn `0.16 m`): tường xây kem xám phong hóa có mạch vữa + trụ bê tông xám (`1.85 m`) + song thép tối & tôn sóng hậu tối (`1.35..1.85 m`).
-func _add_boundary_screens(
-	b: Builder,
-	key_curb: String,
-	key_steel: String,
-	key_purlin: String,
-	pts: Array[Vector2],
-	dirs: Array[Vector2],
-	n_outs: Array[Vector2],
-	half_ws: Array[float]
-) -> void:
-	# A. Hàng rào gạch thấp + mũ ngói đỏ + lưới B40 mắt cáo chéo khít Tây Bắc (P0 dọc dãy Bắc 22 m, offset +0.14 m ngoài `m_slab_out`)
-	var dir0: Vector2 = dirs[0]
-	var n_out0: Vector2 = n_outs[0]
-	var nw_len: float = minf(22.0, pts[0].distance_to(pts[1]) - 0.60)
-	if nw_len > 1.0:
-		var p_nw0: Vector2 = pts[0] + n_out0 * (half_ws[0] + 0.14)
-		var p_nw_mid: Vector2 = p_nw0 + dir0 * (nw_len * 0.5)
-		var z_nw := Vector3(dir0.x, 0.0, dir0.y).normalized()
-		var x_nw := Vector3.UP.cross(z_nw).normalized()
-		var nw_basis := Basis(x_nw, Vector3.UP, z_nw)
+## Hàng rào chắn thấp mép Nam giáp vườn Tây-Bắc (`#16`, `Z_world = -29.02, X_world = -7.90..+2.20`):
+## - Tường gạch đỏ phong hóa `0..0.58 m` + hàng ngói bò bán trụ cong đỏ nâu bóng (`rough = 0.26, spec = 0.65`)
+##   + lưới B40 thép tối mảnh xuyên thấu (`d = 0.005 m`, trụ tối `0.030 m`).
+## - Biên Đông & Đông-Bắc (`seg 1, 2`): ĐÃ XÓA 100% tường giả để mở thoáng thấy hàng cây & tường rào vàng đất phía sau (`#17, #18`).
+func _add_boundary_screens(b: Builder) -> void:
+	var p_a: Vector2 = _w2l(-7.90, -29.02)
+	var p_b: Vector2 = _w2l(2.20, -29.02)
+	var nw_len: float = p_b.x - p_a.x
+	if nw_len <= 0.5:
+		return
+	var x_mid: float = (p_a.x + p_b.x) * 0.5
+	var z_c: float = p_a.y
 
-		var c_br_lo := Color(0.84, 0.80, 0.77)
-		var c_br_hi := Color(0.99, 0.96, 0.94)
-		var c_tile_lo := Color(0.85, 0.81, 0.79)
-		var c_tile_hi := Color(1.00, 0.97, 0.95)
-		var c_b40_lo := Color(0.80, 0.82, 0.85)
-		var c_b40_hi := Color(0.96, 0.98, 1.00)
+	var c_plinth_lo := Color(0.55, 0.58, 0.50)
+	var c_plinth_hi := Color(0.72, 0.70, 0.66)
+	var c_brick_lo := Color(0.84, 0.80, 0.78)
+	var c_brick_hi := Color(1.0, 0.97, 0.95)
+	var c_panel_lo := Color(0.72, 0.70, 0.68)
+	var c_panel_hi := Color(0.88, 0.86, 0.83)
+	var c_tile_lo := Color(0.80, 0.76, 0.74)
+	var c_tile_hi := Color(0.95, 0.92, 0.90)
+	var c_b40_lo := Color(0.82, 0.84, 0.88)
+	var c_b40_hi := Color(0.98, 0.99, 1.0)
 
-		b.box("tuong_gach_thap", Transform3D(nw_basis, _v3(p_nw_mid, 0.325)), Vector3(0.12, 0.65, nw_len), c_br_lo, c_br_hi, false)
-		b.box("ngoi_coping_do", Transform3D(nw_basis, _v3(p_nw_mid, 0.658)), Vector3(0.18, 0.016, nw_len + 0.04), c_tile_lo, c_tile_hi, true)
-		_add_frustum_box(b, "ngoi_coping_do", Transform3D(nw_basis, _v3(p_nw_mid, 0.666)), Vector2(0.18, nw_len + 0.04), Vector2(0.04, nw_len), 0.062, c_tile_lo, c_tile_hi, true)
+	var xf_id := Basis.IDENTITY
 
-		var n_bays: int = 10
-		var bay_len: float = nw_len / float(n_bays)
-		var y_post_bot: float = 0.728
-		var y_post_top: float = 1.85
-		var post_h: float = y_post_top - y_post_bot
-		for k in range(n_bays + 1):
-			var p_post: Vector2 = p_nw0 + dir0 * (float(k) * bay_len)
-			b.box(key_purlin, Transform3D(nw_basis, _v3(p_post, y_post_bot + post_h * 0.5)), Vector3(0.038, post_h, 0.038), c_b40_lo, c_b40_hi, true)
+	b.box("tuong_gach_thap", Transform3D(xf_id, Vector3(x_mid, 0.055, z_c)), Vector3(nw_len, 0.11, 0.155), c_plinth_lo, c_plinth_hi, false)
+	b.box("tuong_gach_thap", Transform3D(xf_id, Vector3(x_mid, 0.345, z_c)), Vector3(nw_len, 0.47, 0.135), c_brick_lo, c_brick_hi, false)
 
-		_add_beam(b, key_purlin, _v3(p_nw0, 0.750), _v3(p_nw0 + dir0 * nw_len, 0.750), 0.030, 0.030, c_b40_lo, c_b40_hi, true)
-		_add_beam(b, key_purlin, _v3(p_nw0, 1.828), _v3(p_nw0 + dir0 * nw_len, 1.828), 0.030, 0.030, c_b40_lo, c_b40_hi, true)
+	var n_bays: int = 5
+	var bay_len: float = nw_len / 5.0
 
-		var y_m_lo: float = 0.764
-		var y_m_hi: float = 1.814
-		var mesh_h: float = y_m_hi - y_m_lo
-		var mesh_step: float = 0.13
-		for b_i in n_bays:
-			var bay_a: Vector2 = p_nw0 + dir0 * (float(b_i) * bay_len + 0.025)
-			var bay_b: Vector2 = p_nw0 + dir0 * (float(b_i + 1) * bay_len - 0.025)
-			var bay_w: float = bay_a.distance_to(bay_b)
-			var s_start: float = -mesh_h
-			while s_start < bay_w:
-				var s0: float = maxf(0.0, s_start)
-				var s1: float = minf(bay_w, s_start + mesh_h)
-				if s1 - s0 > 0.04:
-					var q0: Vector2 = bay_a + dir0 * s0
-					var q1: Vector2 = bay_a + dir0 * s1
-					var ya0: float = y_m_lo + (s0 - s_start)
-					var ya1: float = y_m_lo + (s1 - s_start)
-					var yb0: float = y_m_hi - (s0 - s_start)
-					var yb1: float = y_m_hi - (s1 - s_start)
-					_add_beam(b, key_purlin, _v3(q0, ya0), _v3(q1, ya1), 0.009, 0.009, c_b40_lo, c_b40_hi, true)
-					_add_beam(b, key_purlin, _v3(q0, yb0), _v3(q1, yb1), 0.009, 0.009, c_b40_lo, c_b40_hi, true)
-				s_start += mesh_step
+	for k in range(6):
+		var x_k: float = p_a.x + float(k) * bay_len
+		b.box("tuong_gach_thap", Transform3D(xf_id, Vector3(x_k, 0.29, z_c)), Vector3(0.18, 0.58, 0.162), c_brick_lo, c_brick_hi, false)
 
-	# B. Tường xây kem xám phong hóa (`0..1.35 m`, mạch vữa bẩn) + trụ bê tông xám (`1.85 m`) + song thép & tôn sóng hậu tối (`1.35..1.85 m`) dọc P1 -> P2 -> P3
-	var off_wc: Array[float] = [half_ws[0] + 0.16, half_ws[1] + 0.16, half_ws[2] + 0.16]
-	var off_win: Array[float] = [half_ws[0] + 0.09, half_ws[1] + 0.09, half_ws[2] + 0.09]
-	var off_wout: Array[float] = [half_ws[0] + 0.23, half_ws[1] + 0.23, half_ws[2] + 0.23]
-	var off_cin: Array[float] = [half_ws[0] + 0.075, half_ws[1] + 0.075, half_ws[2] + 0.075]
-	var off_cout: Array[float] = [half_ws[0] + 0.245, half_ws[1] + 0.245, half_ws[2] + 0.245]
+	for b_i in range(n_bays):
+		var x_pan: float = p_a.x + (float(b_i) + 0.5) * bay_len
+		b.box("bo_via_bon_dong", Transform3D(xf_id, Vector3(x_pan, 0.36, z_c + 0.070)), Vector3(bay_len - 0.30, 0.24, 0.010), c_panel_lo, c_panel_hi, true)
 
-	var m_wc: Array[Vector2] = _compute_miter_chain(pts, dirs, n_outs, off_wc)
-	var m_win: Array[Vector2] = _compute_miter_chain(pts, dirs, n_outs, off_win)
-	var m_wout: Array[Vector2] = _compute_miter_chain(pts, dirs, n_outs, off_wout)
-	var m_cin: Array[Vector2] = _compute_miter_chain(pts, dirs, n_outs, off_cin)
-	var m_cout: Array[Vector2] = _compute_miter_chain(pts, dirs, n_outs, off_cout)
+	b.box("ngoi_coping_do", Transform3D(xf_id, Vector3(x_mid, 0.586, z_c)), Vector3(nw_len + 0.06, 0.016, 0.188), c_tile_lo, c_tile_hi, true)
 
-	var c_mw_lo := Color(0.84, 0.83, 0.81)
-	var c_mw_hi := Color(0.98, 0.97, 0.95)
-	var c_pier_lo := Color(0.84, 0.85, 0.87)
-	var c_pier_hi := Color(0.98, 0.99, 1.00)
-	var c_dk_lo := Color(0.82, 0.84, 0.87)
-	var c_dk_hi := Color(0.96, 0.98, 1.00)
-	var y_wall_top: float = 1.31
-	var y_cop_top: float = 1.35
-	var y_gr_top: float = 1.85
+	var x0: float = p_a.x - 0.03
+	var x1: float = p_b.x + 0.03
+	var y_base: float = 0.592
+	var rz: float = 0.094
+	var ry: float = 0.066
+	var dx: float = x1 - x0
 
-	for seg in [1, 2]:
-		var n_out_3 := Vector3(n_outs[seg].x, 0.0, n_outs[seg].y)
-		var n_in_3: Vector3 = -n_out_3
-		var wa: Vector2 = m_wout[seg]
-		var wb: Vector2 = m_wout[seg + 1]
-		var ia: Vector2 = m_win[seg]
-		var ib: Vector2 = m_win[seg + 1]
+	var cap_lo := Vector3(x0, y_base, z_c)
+	var cap_hi := Vector3(x1, y_base, z_c)
+	for s_i in range(8):
+		var th0: float = PI * float(s_i) / 8.0
+		var th1: float = PI * float(s_i + 1) / 8.0
+		var y0: float = y_base + sin(th0) * ry
+		var z0: float = z_c - cos(th0) * rz
+		var y1: float = y_base + sin(th1) * ry
+		var z1: float = z_c - cos(th1) * rz
+		var th_m: float = (th0 + th1) * 0.5
+		var n_mid := Vector3(0.0, sin(th_m), -cos(th_m)).normalized()
+		var v0: float = th0 * rz
+		var v1: float = th1 * rz
+		_quad_uv(
+			b, "ngoi_coping_do",
+			Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1),
+			n_mid,
+			Vector2(0.0, v0), Vector2(dx, v0), Vector2(dx, v1), Vector2(0.0, v1),
+			c_tile_lo, c_tile_hi
+		)
+		b.tri(
+			"ngoi_coping_do",
+			[cap_lo, Vector3(x0, y0, z0), Vector3(x0, y1, z1)],
+			[Vector3.LEFT, Vector3.LEFT, Vector3.LEFT],
+			[Vector2.ZERO, Vector2.ZERO, Vector2.ZERO],
+			[c_tile_lo, c_tile_hi, c_tile_hi]
+		)
+		b.tri(
+			"ngoi_coping_do",
+			[cap_hi, Vector3(x1, y1, z1), Vector3(x1, y0, z0)],
+			[Vector3.RIGHT, Vector3.RIGHT, Vector3.RIGHT],
+			[Vector2.ZERO, Vector2.ZERO, Vector2.ZERO],
+			[c_tile_lo, c_tile_hi, c_tile_hi]
+		)
 
-		b.quad("tuong_xay_kem_xam", _v3(wa, 0.0), _v3(wb, 0.0), _v3(wb, y_wall_top), _v3(wa, y_wall_top), n_out_3, c_mw_lo, c_mw_hi)
-		b.quad("tuong_xay_kem_xam", _v3(ib, 0.0), _v3(ia, 0.0), _v3(ia, y_wall_top), _v3(ib, y_wall_top), n_in_3, c_mw_lo, c_mw_hi)
+	var rz_rib: float = rz + 0.005
+	var ry_rib: float = ry + 0.005
+	var rib_w: float = 0.026
+	var x_rib: float = x0 + 0.13
+	while x_rib < x1 - 0.05:
+		var rx0: float = x_rib - rib_w * 0.5
+		var rx1: float = x_rib + rib_w * 0.5
+		var rdx: float = rx1 - rx0
+		var arc: Array[Vector3] = []
+		for s_i in range(9):
+			var th_a: float = PI * float(s_i) / 8.0
+			arc.append(Vector3(0.0, y_base + sin(th_a) * ry_rib, z_c - cos(th_a) * rz_rib))
+		for s_i in range(8):
+			var th0: float = PI * float(s_i) / 8.0
+			var th1: float = PI * float(s_i + 1) / 8.0
+			var th_m: float = (th0 + th1) * 0.5
+			var n_mid := Vector3(0.0, sin(th_m), -cos(th_m)).normalized()
+			var pa0: Vector3 = arc[s_i]
+			var pa1: Vector3 = arc[s_i + 1]
+			var v0: float = th0 * rz_rib
+			var v1: float = th1 * rz_rib
+			_quad_uv(
+				b, "ngoi_coping_do",
+				Vector3(rx0, pa0.y, pa0.z), Vector3(rx1, pa0.y, pa0.z),
+				Vector3(rx1, pa1.y, pa1.z), Vector3(rx0, pa1.y, pa1.z),
+				n_mid,
+				Vector2(0.0, v0), Vector2(rdx, v0), Vector2(rdx, v1), Vector2(0.0, v1),
+				c_tile_lo, c_tile_hi
+			)
+		var c_lo := Vector3(rx0, y_base, z_c)
+		var c_hi := Vector3(rx1, y_base, z_c)
+		for s_i in range(8):
+			var pa0: Vector3 = arc[s_i]
+			var pa1: Vector3 = arc[s_i + 1]
+			b.tri(
+				"ngoi_coping_do",
+				[c_lo, Vector3(rx0, pa0.y, pa0.z), Vector3(rx0, pa1.y, pa1.z)],
+				[Vector3.LEFT, Vector3.LEFT, Vector3.LEFT],
+				[Vector2.ZERO, Vector2.ZERO, Vector2.ZERO],
+				[c_tile_lo, c_tile_hi, c_tile_hi]
+			)
+			b.tri(
+				"ngoi_coping_do",
+				[c_hi, Vector3(rx1, pa1.y, pa1.z), Vector3(rx1, pa0.y, pa0.z)],
+				[Vector3.RIGHT, Vector3.RIGHT, Vector3.RIGHT],
+				[Vector2.ZERO, Vector2.ZERO, Vector2.ZERO],
+				[c_tile_lo, c_tile_hi, c_tile_hi]
+			)
+		x_rib += 0.26
 
-		var coa: Vector2 = m_cout[seg]
-		var cob: Vector2 = m_cout[seg + 1]
-		var cia: Vector2 = m_cin[seg]
-		var cib: Vector2 = m_cin[seg + 1]
-		b.quad("be_tong_tru_xam", _v3(coa, y_wall_top), _v3(cob, y_wall_top), _v3(cob, y_cop_top), _v3(coa, y_cop_top), n_out_3, c_pier_lo, c_pier_hi)
-		b.quad("be_tong_tru_xam", _v3(cib, y_wall_top), _v3(cia, y_wall_top), _v3(cia, y_cop_top), _v3(cib, y_cop_top), n_in_3, c_pier_lo, c_pier_hi)
-		b.quad("be_tong_tru_xam", _v3(coa, y_cop_top), _v3(cob, y_cop_top), _v3(cib, y_cop_top), _v3(cia, y_cop_top), Vector3.UP, c_pier_hi, c_pier_hi)
-		b.quad("be_tong_tru_xam", _v3(cia, y_wall_top), _v3(cib, y_wall_top), _v3(cob, y_wall_top), _v3(coa, y_wall_top), Vector3.DOWN, c_pier_lo, c_pier_lo)
+	for k in range(6):
+		var x_k: float = p_a.x + float(k) * bay_len
+		b.box("thep_luoi_b40_toi", Transform3D(xf_id, Vector3(x_k, 1.215, z_c)), Vector3(0.030, 1.13, 0.030), c_b40_lo, c_b40_hi, true)
 
-	# Bịt 2 đầu tường tại P1 và P3
-	var n_cap_p1 := Vector3(-dirs[1].x, 0.0, -dirs[1].y)
-	var n_cap_p3 := Vector3(dirs[2].x, 0.0, dirs[2].y)
-	b.quad("tuong_xay_kem_xam", _v3(m_win[1], 0.0), _v3(m_wout[1], 0.0), _v3(m_wout[1], y_wall_top), _v3(m_win[1], y_wall_top), n_cap_p1, c_mw_lo, c_mw_hi)
-	b.quad("be_tong_tru_xam", _v3(m_cin[1], y_wall_top), _v3(m_cout[1], y_wall_top), _v3(m_cout[1], y_cop_top), _v3(m_cin[1], y_cop_top), n_cap_p1, c_pier_lo, c_pier_hi)
-	b.quad("tuong_xay_kem_xam", _v3(m_wout[3], 0.0), _v3(m_win[3], 0.0), _v3(m_win[3], y_wall_top), _v3(m_wout[3], y_wall_top), n_cap_p3, c_mw_lo, c_mw_hi)
-	b.quad("be_tong_tru_xam", _v3(m_cout[3], y_wall_top), _v3(m_cin[3], y_wall_top), _v3(m_cin[3], y_cop_top), _v3(m_cout[3], y_cop_top), n_cap_p3, c_pier_lo, c_pier_hi)
+	_add_beam(b, "thep_luoi_b40_toi", Vector3(p_a.x, 0.680, z_c), Vector3(p_b.x, 0.680, z_c), 0.022, 0.022, c_b40_lo, c_b40_hi, true)
+	_add_beam(b, "thep_luoi_b40_toi", Vector3(p_a.x, 1.565, z_c), Vector3(p_b.x, 1.565, z_c), 0.022, 0.022, c_b40_lo, c_b40_hi, true)
+	_add_beam(b, "thep_luoi_b40_toi", Vector3(p_a.x, 1.765, z_c), Vector3(p_b.x, 1.765, z_c), 0.022, 0.022, c_b40_lo, c_b40_hi, true)
 
-	# Trụ bê tông xám (`0..1.85 m`) & song thép tối + tôn sóng hậu tối (`1.35..1.85 m`)
-	for seg in [1, 2]:
-		var pa_w: Vector2 = m_wc[seg]
-		var pb_w: Vector2 = m_wc[seg + 1]
-		var seg_l: float = pa_w.distance_to(pb_w)
-		if seg_l < 0.40:
-			continue
-		var d_w: Vector2 = (pb_w - pa_w) / seg_l
-		var n_out_2: Vector2 = n_outs[seg]
-		var n_out_3 := Vector3(n_out_2.x, 0.0, n_out_2.y)
-		var n_in_3: Vector3 = -n_out_3
-		var z_w := Vector3(d_w.x, 0.0, d_w.y).normalized()
-		var x_w := Vector3.UP.cross(z_w).normalized()
-		var w_basis := Basis(x_w, Vector3.UP, z_w)
-
-		var n_spans: int = maxi(1, roundi(seg_l / 3.60))
-		for k in range(n_spans + 1):
-			if seg == 2 and k == 0:
-				continue
-			var pk: Vector2 = pa_w.lerp(pb_w, float(k) / float(n_spans))
-			b.box("be_tong_tru_xam", Transform3D(w_basis, _v3(pk, y_gr_top * 0.5)), Vector3(0.22, y_gr_top, 0.22), c_pier_lo, c_pier_hi, false)
-			b.box("be_tong_tru_xam", Transform3D(w_basis, _v3(pk, y_gr_top + 0.018)), Vector3(0.24, 0.036, 0.24), c_pier_lo, c_pier_hi, true)
-
-		var y_panel_bot: float = y_cop_top + 0.015
-		var y_panel_top: float = y_gr_top - 0.015
-		var panel_h: float = y_panel_top - y_panel_bot
-		for k in n_spans:
-			var bay_a: Vector2 = pa_w.lerp(pb_w, float(k) / float(n_spans)) + d_w * 0.11
-			var bay_b: Vector2 = pa_w.lerp(pb_w, float(k + 1) / float(n_spans)) - d_w * 0.11
-			var bay_l: float = bay_a.distance_to(bay_b)
-			if bay_l < 0.20:
-				continue
-
-			# Tôn sóng hậu tối mặt ngoài phía sau song thép (`1.365..1.835 m`)
-			var pa_sheet_out: Vector2 = bay_a + n_out_2 * 0.056
-			var pb_sheet_out: Vector2 = bay_b + n_out_2 * 0.056
-			var pa_sheet_in: Vector2 = bay_a + n_out_2 * 0.038
-			var pb_sheet_in: Vector2 = bay_b + n_out_2 * 0.038
-			_quad_uv(b, "ton_song_hau_toi",
-				_v3(pa_sheet_out, y_panel_bot), _v3(pb_sheet_out, y_panel_bot),
-				_v3(pb_sheet_out, y_panel_top), _v3(pa_sheet_out, y_panel_top),
-				n_out_3, Vector2(0.0, 0.0), Vector2(bay_l, 0.0), Vector2(bay_l, panel_h), Vector2(0.0, panel_h),
-				c_dk_lo, c_dk_hi, Vector2.ZERO)
-			_quad_uv(b, "ton_song_hau_toi",
-				_v3(pb_sheet_in, y_panel_bot), _v3(pa_sheet_in, y_panel_bot),
-				_v3(pa_sheet_in, y_panel_top), _v3(pb_sheet_in, y_panel_top),
-				n_in_3, Vector2(bay_l, 0.0), Vector2(0.0, 0.0), Vector2(0.0, panel_h), Vector2(bay_l, panel_h),
-				c_dk_lo, c_dk_hi, Vector2.ZERO)
-
-			# Khung song thép tối mặt trong (`1.35..1.85 m`)
-			_add_beam(b, "thep_song_toi", _v3(bay_a, y_cop_top + 0.020), _v3(bay_b, y_cop_top + 0.020), 0.032, 0.032, c_dk_lo, c_dk_hi, true)
-			_add_beam(b, "thep_song_toi", _v3(bay_a, (y_cop_top + y_gr_top) * 0.5), _v3(bay_b, (y_cop_top + y_gr_top) * 0.5), 0.026, 0.026, c_dk_lo, c_dk_hi, true)
-			_add_beam(b, "thep_song_toi", _v3(bay_a, y_gr_top - 0.020), _v3(bay_b, y_gr_top - 0.020), 0.032, 0.032, c_dk_lo, c_dk_hi, true)
-
-			var n_pickets: int = maxi(2, int(floor((bay_l - 0.10) / 0.18)))
-			for p_i in n_pickets:
-				var u_p: float = (float(p_i) + 1.0) / float(n_pickets + 1)
-				var pp: Vector2 = bay_a.lerp(bay_b, u_p)
-				b.box("thep_song_toi", Transform3D(w_basis, _v3(pp, (y_cop_top + y_gr_top) * 0.5)), Vector3(0.016, y_gr_top - y_cop_top - 0.02, 0.016), c_dk_lo, c_dk_hi, true)
+	var y_m_lo: float = 0.692
+	var y_m_hi: float = 1.753
+	var mesh_h: float = y_m_hi - y_m_lo
+	var mesh_step: float = 0.11
+	for b_i in range(n_bays):
+		var x_qa: float = p_a.x + float(b_i) * bay_len + 0.025
+		var x_qb: float = p_a.x + float(b_i + 1) * bay_len - 0.025
+		var bay_w: float = x_qb - x_qa
+		var s_start: float = -mesh_h
+		while s_start < bay_w:
+			var s0: float = maxf(0.0, s_start)
+			var s1: float = minf(bay_w, s_start + mesh_h)
+			if s1 - s0 > 0.04:
+				var x_q0: float = x_qa + s0
+				var x_q1: float = x_qa + s1
+				var ya0: float = y_m_lo + (s0 - s_start)
+				var ya1: float = y_m_lo + (s1 - s_start)
+				var yb0: float = y_m_hi - (s0 - s_start)
+				var yb1: float = y_m_hi - (s1 - s_start)
+				_add_beam(b, "thep_luoi_b40_toi", Vector3(x_q0, ya0, z_c), Vector3(x_q1, ya1, z_c), 0.005, 0.005, c_b40_lo, c_b40_hi, true)
+				_add_beam(b, "thep_luoi_b40_toi", Vector3(x_q0, yb0, z_c), Vector3(x_q1, yb1, z_c), 0.005, 0.005, c_b40_lo, c_b40_hi, true)
+			s_start += mesh_step
 
