@@ -73,7 +73,7 @@ Dự án HD-2D xây dựng nguyên bản 100% trên **Godot 4.7.2 (`gl_compatibi
 
 ## 7. Hợp Đồng Bước 1 — Khung Khối Sát Tỉ Lệ Thực `1:1,100` (`maps/truong_cao_nguyen/`)
 
-> **Giai đoạn hiện tại: Bước 3b-Fix (`S3b` đã sửa khu giữa Lầu 2–3 Tòa U, dựng sân thể dục chữ L 1 cam + 2 xám đúng tỉ lệ, lọc sạch đồ đặt ngẫu nhiên, bổ sung tính năng 36 góc cần chụp & tối ưu RAM; chưa thêm hoạt ảnh Bước 4).**
+> **Giai đoạn hiện tại: Bước 3b-Dot1 (`S3b` đã hiệu chỉnh thực địa Đợt 1 từ 18 ảnh chụp thật trên `KhungToaChuU`, `KhungToaThangTrai`, `KhungNhaXe`, `KhungBonCay`, bổ sung cụm cây/đạo cụ `truong_cao_nguyen.tscn` & lọc `"Chưa chụp (20)"` trong `photo_requests_36.json` / `app.js`; chưa thêm hoạt ảnh Bước 4).**
 > Tham chiếu gốc: Sơ đồ mặt bằng màu (`917 × 489 px`) + 18 ảnh thực địa trong `file 360 độ/` (đã khử trùng).
 > Hệ quy chiếu chuẩn: gốc sơ đồ `(px_0 = 490.0, py_0 = 240.0)`, tỉ lệ **`0.22 u/px`** (**`1.0 u = 1.0 m = 32 texels`**, khớp tỉ lệ thực tế `1 : 1,000 .. 1 : 1,200`), `+X` Đông, `-X` Tây, `+Z` Nam (về cổng chính), `-Z` Bắc.
 
@@ -130,3 +130,14 @@ Toàn bộ 16 item tĩnh (0 hoạt ảnh, mỗi item 1 folder riêng xem xoay 36
   - `inspector/ui/photo_requests_36.json` + `shots/photo_requests/g01..g36.jpg` (sinh 1 lần từ `scratch/render_36_photo_requests.gd`), phục vụ qua `GET /api/photo_requests` và `GET /shots/photo_requests/<file>`.
   - Trên `/` mặc định: không nạp `blueprint_editor.js`, không gọi `fetchCatalog()` / `setInterval` / `requestAnimationFrame` ngầm; bấm `☰ -> Tiện ích -> 📷 Cần chụp (36)` mở danh sách lazy-load có lọc 6 khu + nút **`📍 Tới góc này`** bay tới đúng góc trên sân khấu + đánh dấu `✅ Đã chụp`, đóng lại xóa rỗng DOM để giải phóng ngay RAM ảnh; kèm `TAT_CHAY_NGAM_GIAI_PHONG_RAM.bat` tắt hết tiến trình nền khi xong.
   - Bổ sung **`AGENTS.md` §9 (Quy Tắc Tiết Kiệm Token Đọc)**: ghép ảnh lưới `1280×720` cho subagent `flash` đọc, đọc code theo lát cắt `60–100` dòng, đẩy kiểm tra hàng loạt sang `0-Token Python`.
+
+### 8.6 Hiệu Chỉnh Thực Địa Đợt 1 — 18 Ảnh Chụp (`Dot-1`)
+
+| Thành phần / Tệp | Hiệu chỉnh thực địa Đợt 1 (`18` ảnh thực địa, `1 u = 1 m = 32 texels`) |
+| :--- | :--- |
+| `models/kien_truc/khung_toa_chu_u/` (`KhungToaChuU`) | Khớp chuẩn cầu thang giữa chữ Y, **đóng kín cửa sổ lồi (`bay windows`) SW/SE Tầng 2–3**, đồng bộ gạch lát nền **màu be** tại 2 cánh bên |
+| `models/kien_truc/khung_toa_thang_trai/` (`KhungToaThangTrai`) | Tầng 1 lát **gạch xám + viền đỏ `0.22 m`**, lắp **cổng/cửa đồng (`bronze gates`)** & **mái hiên ngói đỏ (`red-tile porch eaves`)** |
+| `models/kien_truc/khung_nha_xe/` (`KhungNhaXe`) | Diềm mái **đỏ rượu vang đậm (`deep maroon fascia`)**, **tuýp LED trần gắn trực tiếp khung kèo không chóa**, mép nền bê tông xám bằng phẳng + **rãnh thoát nước (`drain grate`)**, bao tường gạch + **lưới B40** & **bồn đất nâu** |
+| `models/san_bai/khung_bon_cay/` (`KhungBonCay`) | Bồn trung tâm bọc **cổ đá/sỏi xám-nâu**, bổ sung **viền đất mùn (`mulch border`)** tại bồn **G5/G6** |
+| `maps/truong_cao_nguyen/truong_cao_nguyen.tscn` | Bố trí tĩnh theo Đợt 1 (`87` node tĩnh ghi nhận / `100` node scene gồm `CongTrinh=6`, `CayXanhTruong=48`, `VatPhamNho=40`): **1 cột đèn chùm 4 cầu trung tâm**, cây tán cao **`1.95×` ở G2/G3**, ghế đá **G5/G6**, tủ **PCCC / máy lọc nước / thùng rác**, cùng **14 xe** trong khoang nhà xe |
+| `inspector/ui/photo_requests_36.json` & `inspector/ui/app.js` | Đánh dấu `captured_dot1: true` cho **16 góc đã phủ** (`g01, g02, g04, g06–g09, g14–g17, g21–g22, g33–g35`); thêm bộ lọc **`"Chưa chụp (20)"`** & huy hiệu **`Đợt 1`** trên giao diện |

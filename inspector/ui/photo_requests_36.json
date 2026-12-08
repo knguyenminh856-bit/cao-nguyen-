@@ -25,7 +25,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 0.45
+    "floor_y": 0.45,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#03: chân thang chữ Y tầng 1)"
   },
   {
     "id": "g02",
@@ -53,7 +55,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 2.15
+    "floor_y": 2.15,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#04: chiếu nghỉ 1.5 nhìn hai nhánh)"
   },
   {
     "id": "g03",
@@ -88,28 +92,30 @@
     "num": 4,
     "zone": "toa_u",
     "zone_label": "Tòa U & Thang giữa",
-    "title": "Chiếu nghỉ 2.5 & Hai nhánh lên Tầng 3",
-    "where_to_stand": "Đứng trên chiếu nghỉ giữa tầng 2.5 (cầu thang giữa Tòa U)",
-    "what_to_shoot": "Quay về hướng Nam chụp 2 vế thang lên tầng 3, gạch đá mài, lan can và mảng tường thông tầng",
+    "title": "Sảnh thang Tầng 2 nhìn chiếu nghỉ 2.5 & Cửa kính 5x4",
+    "where_to_stand": "Đứng tại sảnh cầu thang giữa tầng 2 Tòa U (y = 3.85, z = -17.4)",
+    "what_to_shoot": "Nhìn hướng Bắc (-Z) lên chiếu nghỉ 2.5 và mảng cửa sổ kính 5x4 thông tầng",
     "img": "/shots/photo_requests/g04.jpg",
     "cam": {
       "x": 33.45,
-      "y": 7.14,
-      "z": -24.8,
+      "y": 5.44,
+      "z": -17.4,
       "look_x": 33.45,
-      "look_y": 7.45,
-      "look_z": -20.2
+      "look_y": 6.065,
+      "look_z": -25.2
     },
     "tp": {
       "x": 33.45,
-      "y": 5.55,
-      "z": -24.8,
-      "yaw": -3.1416,
-      "pitch": 0.0673
+      "y": 3.85,
+      "z": -17.4,
+      "yaw": 0.0,
+      "pitch": 0.08
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 5.55
+    "floor_y": 3.85,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#05: sảnh tầng 2 nhìn chiếu nghỉ 2.5 & kính 5x4)"
   },
   {
     "id": "g05",
@@ -165,7 +171,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 7.25
+    "floor_y": 7.25,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#06: thông tầng 3 nhìn cửa kính 5x4 & lan can)"
   },
   {
     "id": "g07",
@@ -193,7 +201,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 0.055
+    "floor_y": 0.055,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#01, #02: mặt tiền sảnh chính & cửa xếp)"
   },
   {
     "id": "g08",
@@ -221,7 +231,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 0.45
+    "floor_y": 0.45,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#10: hành lang cánh Tây)"
   },
   {
     "id": "g09",
@@ -249,7 +261,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 0.45
+    "floor_y": 0.45,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#10, #11: đầu Nam hành lang cánh Tây)"
   },
   {
     "id": "g10",
@@ -389,7 +403,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 0.055
+    "floor_y": 0.055,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#01, #12: sân gạch đỏ & sảnh chính)"
   },
   {
     "id": "g15",
@@ -417,7 +433,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 0.028
+    "floor_y": 0.028,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#12: đảo tròn lễ đài & cột cờ đôi)"
   },
   {
     "id": "g16",
@@ -445,7 +463,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 0.028
+    "floor_y": 0.028,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#13, #14: bồn G5, ghế đá & hàng cây)"
   },
   {
     "id": "g17",
@@ -473,7 +493,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 0.028
+    "floor_y": 0.028,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#15: bồn G6, cây xanh & lối đi)"
   },
   {
     "id": "g18",
@@ -585,7 +607,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 0.45
+    "floor_y": 0.45,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#09: hành lang tầng 1 mặt Đông Tòa trái)"
   },
   {
     "id": "g22",
@@ -613,7 +637,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 0.45
+    "floor_y": 0.45,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#07, #08: cửa thang đầu Nam & Bắc Tòa trái)"
   },
   {
     "id": "g23",
@@ -921,7 +947,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 0.028
+    "floor_y": 0.028,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#16: ngoài nhà xe Tây-Bắc & tường B40)"
   },
   {
     "id": "g34",
@@ -949,7 +977,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 0.035
+    "floor_y": 0.035,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#17: góc cua Đông-Bắc nhìn dọc dãy Đông)"
   },
   {
     "id": "g35",
@@ -977,7 +1007,9 @@
     },
     "body_height_m": 1.7,
     "eye_height_m": 1.59,
-    "floor_y": 0.028
+    "floor_y": 0.028,
+    "captured_dot1": true,
+    "captured_note": "Đã chụp Đợt 1 (#17, #18: nhà xe dãy Đông & bồn đất)"
   },
   {
     "id": "g36",

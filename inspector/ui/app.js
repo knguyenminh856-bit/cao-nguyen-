@@ -542,7 +542,8 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   async function copyToClipboard(text, label = 'Đã sao chép') {
@@ -3143,12 +3144,18 @@
 
     const updatePhotoModalHeader = (items, doneSet) => {
       if (!dom.playPhotoTitle) return;
-      const total = items.length || 36;
-      let doneCount = 0;
-      items.forEach((item, idx) => {
-        if (doneSet.has(getPhotoItemId(item, idx))) doneCount += 1;
+      const list = Array.isArray(items) ? items : [];
+      const total = list.length;
+      const done = doneSet instanceof Set ? doneSet : new Set();
+      let dot1Count = 0;
+      let newDoneCount = 0;
+      list.forEach((item, idx) => {
+        const id = getPhotoItemId(item, idx);
+        const isDot1 = Boolean(item?.captured_dot1);
+        if (isDot1) dot1Count += 1;
+        if (done.has(id)) newDoneCount += 1;
       });
-      dom.playPhotoTitle.textContent = `📷 ${total} Góc Cần Chụp Thực Địa (${doneCount}/${total})`;
+      dom.playPhotoTitle.textContent = `📷 ${total} Góc Cần Chụp (${dot1Count} ảnh Đợt 1 + ${newDoneCount} mới)`;
     };
 
     const closePlayPhotoModal = () => {
@@ -3164,9 +3171,30 @@
       const doneSet = readPhotoDoneSet();
       updatePhotoModalHeader(items, doneSet);
 
+      let remainingCount = 0;
+      items.forEach((item, idx) => {
+        const id = getPhotoItemId(item, idx);
+        if (!item?.captured_dot1 && !doneSet.has(id)) {
+          remainingCount += 1;
+        }
+      });
+
       if (dom.playPhotoZones) {
         dom.playPhotoZones.querySelectorAll('.play-photo-zone-chip').forEach((chip) => {
-          chip.classList.toggle('active', chip.dataset.photoZone === state.play.photoZone);
+          const z = chip.dataset.photoZone;
+          chip.classList.toggle('active', z === state.play.photoZone);
+          if (z === 'Chưa chụp') {
+            let labelEl = chip.querySelector('.zone-label');
+            if (!labelEl && !chip.children.length) {
+              chip.textContent = '';
+              labelEl = document.createElement('span');
+              labelEl.className = 'zone-label';
+              chip.appendChild(labelEl);
+            }
+            if (labelEl) {
+              labelEl.textContent = `Chưa chụp (${remainingCount})`;
+            }
+          }
         });
       }
 
@@ -3175,7 +3203,7 @@
         .map((item, idx) => ({ item, idx, id: getPhotoItemId(item, idx) }))
         .filter(({ item, id }) => {
           if (activeZone === 'Tất cả') return true;
-          if (activeZone === 'Chưa chụp') return !doneSet.has(id);
+          if (activeZone === 'Chưa chụp') return !doneSet.has(id) && !item?.captured_dot1;
           const z = String(item?.zone || item?.area || item?.group || '').trim();
           const zLabel = String(item?.zone_label || '').trim();
           return z === activeZone || zLabel === activeZone;
@@ -3188,13 +3216,25 @@
 
       const html = filtered
         .map(({ item, idx, id }) => {
-          const isDone = doneSet.has(id);
+          const isManualDone = doneSet.has(id);
+          const isDot1 = Boolean(item?.captured_dot1);
+          const isDone = isManualDone || isDot1;
           const badge = id.startsWith('#') ? id : `#${id}`;
           const eyeY = Number(item?.eye_height_m ?? 1.59).toFixed(2);
           const title = String(item?.title || item?.name || `Góc ${idx + 1}`);
           const whereStand = String(item?.where_to_stand || item?.stand || '—');
           const whatShoot = String(item?.what_to_shoot || item?.shoot || '—');
+          const capturedNote = String(item?.captured_note || '').trim();
           const thumbUrl = getPhotoThumbUrl(item, id);
+          const dot1Badge = isDot1
+            ? `<span class="play-photo-dot1"${capturedNote ? ` title="${escapeHtml(capturedNote)}"` : ''}>✅ Đã có ảnh Đợt 1</span>`
+            : '';
+          const dot1Line = isDot1 && capturedNote
+            ? `<p class="play-photo-line"><strong>Đợt 1:</strong> ${escapeHtml(capturedNote)}</p>`
+            : '';
+          const doneBtnLabel = isManualDone
+            ? '✅ Đã chụp'
+            : (isDot1 ? '📷 Chụp thêm' : '⬜ Chưa chụp');
           return `
             <article class="play-photo-card${isDone ? ' is-done' : ''}" data-photo-idx="${idx}" data-photo-id="${escapeHtml(id)}">
               <div class="play-photo-thumb-wrap">
@@ -3204,13 +3244,15 @@
                 <div class="play-photo-head">
                   <span class="play-photo-badge">${escapeHtml(badge)}</span>
                   <span class="play-photo-eye">🧍 1m7 (+${escapeHtml(eyeY)}m)</span>
+                  ${dot1Badge}
                   <span class="play-photo-card-title">${escapeHtml(title)}</span>
                 </div>
                 <p class="play-photo-line"><strong>Đứng:</strong> ${escapeHtml(whereStand)}</p>
                 <p class="play-photo-line"><strong>Chụp:</strong> ${escapeHtml(whatShoot)}</p>
+                ${dot1Line}
                 <div class="play-photo-actions">
                   <button type="button" class="play-photo-btn primary" data-photo-go="${idx}">📍 Tới góc này</button>
-                  <button type="button" class="play-photo-btn done-toggle${isDone ? ' active' : ''}" data-photo-done="${escapeHtml(id)}">${isDone ? '✅ Đã chụp' : '⬜ Chưa chụp'}</button>
+                  <button type="button" class="play-photo-btn done-toggle${isManualDone ? ' active' : ''}" data-photo-done="${escapeHtml(id)}">${doneBtnLabel}</button>
                 </div>
               </div>
             </article>
