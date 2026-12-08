@@ -3190,6 +3190,7 @@
         .map(({ item, idx, id }) => {
           const isDone = doneSet.has(id);
           const badge = id.startsWith('#') ? id : `#${id}`;
+          const eyeY = Number(item?.eye_height_m ?? 1.59).toFixed(2);
           const title = String(item?.title || item?.name || `Góc ${idx + 1}`);
           const whereStand = String(item?.where_to_stand || item?.stand || '—');
           const whatShoot = String(item?.what_to_shoot || item?.shoot || '—');
@@ -3202,6 +3203,7 @@
               <div class="play-photo-body">
                 <div class="play-photo-head">
                   <span class="play-photo-badge">${escapeHtml(badge)}</span>
+                  <span class="play-photo-eye">🧍 1m7 (+${escapeHtml(eyeY)}m)</span>
                   <span class="play-photo-card-title">${escapeHtml(title)}</span>
                 </div>
                 <p class="play-photo-line"><strong>Đứng:</strong> ${escapeHtml(whereStand)}</p>
@@ -3303,13 +3305,11 @@
           if (currentlyInClassroom) {
             state.play.pendingTeleport = null;
             state.play.pendingTeleportXyz = pose;
-            state.play.pendingWalkMode = state.play.walkMode === 0 ? 1 : state.play.walkMode;
+            state.play.pendingWalkMode = 1;
             showPlayLoading('🏫 Đang tải Trường Cao Nguyên…');
             await loadAssetBundle(MAIN_CAMPUS_MAP_REL);
           } else {
-            if (state.play.walkMode === 0) {
-              setPlayWalkMode(1);
-            }
+            setPlayWalkMode(1);
             sendWalkCmd({ op: 'teleport_xyz', ...pose });
           }
         }
