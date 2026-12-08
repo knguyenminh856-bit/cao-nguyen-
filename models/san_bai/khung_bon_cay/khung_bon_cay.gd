@@ -17,27 +17,27 @@ const CURB_COL_TOP := Color(0.92, 0.92, 0.90)
 const CURB_COL_TOP_IN := Color(0.82, 0.82, 0.80)
 const CURB_COL_BEVEL_HI := Color(0.97, 0.97, 0.95)
 const CURB_COL_CHAMFER_LO := Color(0.84, 0.85, 0.84)
-const CURB_COL_SIDE_HI := Color(0.80, 0.80, 0.79)
-const CURB_COL_SIDE_MID := Color(0.64, 0.64, 0.63)
-const CURB_COL_LO := Color(0.46, 0.46, 0.45)
-const CURB_COL_FOOT_DARK := Color(0.30, 0.30, 0.29)
-const CURB_COL_TOE_DAMP := Color(0.28, 0.27, 0.26)
-const CURB_COL_WEEP_RIM := Color(0.48, 0.48, 0.47)
-const CURB_COL_IN_HI := Color(0.76, 0.76, 0.75)
-const CURB_COL_IN_LO := Color(0.45, 0.45, 0.44)
-const CURB_COL_BOT := Color(0.32, 0.32, 0.32)
-const CURB_COL_JOINT_TOP := Color(0.48, 0.47, 0.46)
-const CURB_COL_JOINT_MID := Color(0.39, 0.38, 0.37)
-const CURB_COL_JOINT_LO := Color(0.31, 0.30, 0.30)
+const CURB_COL_SIDE_HI := Color(0.78, 0.79, 0.78)
+const CURB_COL_SIDE_MID := Color(0.60, 0.61, 0.61)
+const CURB_COL_LO := Color(0.34, 0.34, 0.35)
+const CURB_COL_FOOT_DARK := Color(0.15, 0.15, 0.15)
+const CURB_COL_TOE_DAMP := Color(0.15, 0.14, 0.14)
+const CURB_COL_WEEP_RIM := Color(0.35, 0.35, 0.36)
+const CURB_COL_IN_HI := Color(0.74, 0.74, 0.73)
+const CURB_COL_IN_LO := Color(0.33, 0.34, 0.35)
+const CURB_COL_BOT := Color(0.24, 0.24, 0.26)
+const CURB_COL_JOINT_TOP := Color(0.26, 0.26, 0.28)
+const CURB_COL_JOINT_MID := Color(0.20, 0.20, 0.22)
+const CURB_COL_JOINT_LO := Color(0.14, 0.14, 0.16)
 
-# Bộ màu khấc âm 3D hốc lỗ thoát nước chữ nhật sát mặt đường (lộ rõ chiều dày thành bê tông, không đen đặc)
-const WEEP_COL_BACK := Color(0.18, 0.18, 0.19)
-const WEEP_COL_SILL_IN := Color(0.24, 0.24, 0.25)
-const WEEP_COL_SILL_OUT := Color(0.38, 0.37, 0.36)
-const WEEP_COL_SOFFIT_IN := Color(0.25, 0.25, 0.26)
-const WEEP_COL_SOFFIT_OUT := Color(0.36, 0.36, 0.37)
-const WEEP_COL_JAMB_IN := Color(0.24, 0.24, 0.25)
-const WEEP_COL_JAMB_OUT := Color(0.54, 0.54, 0.53)
+# Bộ màu khấc âm 3D hốc lỗ thoát nước chữ nhật sát mặt đường (lộ rõ chiều dày thành bê tông)
+const WEEP_COL_BACK := Color(0.06, 0.06, 0.07)
+const WEEP_COL_SILL_IN := Color(0.10, 0.10, 0.11)
+const WEEP_COL_SILL_OUT := Color(0.28, 0.27, 0.26)
+const WEEP_COL_SOFFIT_IN := Color(0.12, 0.12, 0.14)
+const WEEP_COL_SOFFIT_OUT := Color(0.25, 0.25, 0.27)
+const WEEP_COL_JAMB_IN := Color(0.11, 0.11, 0.13)
+const WEEP_COL_JAMB_OUT := Color(0.46, 0.46, 0.47)
 
 # Bộ màu & bề rộng 2 lớp Ring AO đất ẩm/lá khô -> đất rêu -> thảm cỏ cho G1..G9 (kèm giới hạn an toàn tuyệt đối ở cổ cánh cung G5/G6)
 const GRASS_AO_RING1 := 0.135
@@ -46,38 +46,38 @@ const ARC_AO_RING1 := 0.120
 const ARC_AO_RING2 := 0.155
 const PLANTER_SOIL_BAND := 0.135
 const PLANTER_AO_BAND := 0.320
-const SOIL_COL_EDGE := Color(0.46, 0.37, 0.28)
-const SOIL_COL_MID := Color(0.56, 0.54, 0.42)
-const PLANTER_SOIL_COL := Color(0.46, 0.37, 0.28)
-const PLANTER_GRASS_EDGE := Color(0.56, 0.54, 0.42)
-const PLANTER_GRASS_COL := Color(0.84, 0.87, 0.80)
-const GRASS_COL := Color(0.80, 0.85, 0.75)
+const SOIL_COL_EDGE := Color(0.25, 0.18, 0.14)
+const SOIL_COL_MID := Color(0.43, 0.42, 0.32)
+const PLANTER_SOIL_COL := Color(0.25, 0.18, 0.14)
+const PLANTER_GRASS_EDGE := Color(0.43, 0.42, 0.32)
+const PLANTER_GRASS_COL := Color(0.76, 0.80, 0.72)
+const GRASS_COL := Color(0.65, 0.72, 0.57)
 
 # Bộ màu bồn hoa tròn trung tâm 3 lớp tách bạch (chân đế vữa xám có AO tiếp giáp + gạch thẻ đỏ cam 4 dải + mũ đá chia 24 đốt hướng tâm)
-const PLINTH_COL_CONTACT := Color(0.38, 0.38, 0.39)
-const PLINTH_COL_LO := Color(0.58, 0.58, 0.59)
-const PLINTH_COL_HI := Color(0.80, 0.80, 0.80)
+const PLINTH_COL_CONTACT := Color(0.30, 0.30, 0.33)
+const PLINTH_COL_LO := Color(0.54, 0.54, 0.57)
+const PLINTH_COL_HI := Color(0.78, 0.79, 0.80)
 const PLINTH_COL_TOP := Color(0.92, 0.92, 0.90)
-const CENTER_BRICK_BASE_AO := Color(0.74, 0.67, 0.64)
-const CENTER_BRICK_LO := Color(0.92, 0.87, 0.84)
-const CENTER_BRICK_HI := Color(1.0, 0.96, 0.93)
-const CENTER_BRICK_UNDER_MID := Color(0.64, 0.56, 0.54)
-const CENTER_BRICK_UNDER_AO := Color(0.46, 0.39, 0.37)
-const CENTER_RIM_TOP := Color(0.90, 0.89, 0.86)
-const CENTER_RIM_BEVEL_HI := Color(0.95, 0.94, 0.91)
-const CENTER_RIM_SIDE_HI := Color(0.79, 0.78, 0.77)
-const CENTER_RIM_SIDE_LO := Color(0.60, 0.59, 0.59)
-const CENTER_RIM_IN_HI := Color(0.76, 0.75, 0.74)
-const CENTER_RIM_IN_LO := Color(0.45, 0.43, 0.42)
-const CENTER_RIM_SOFFIT_IN := Color(0.34, 0.34, 0.36)
-const CENTER_RIM_SOFFIT_OUT := Color(0.46, 0.46, 0.48)
-const CENTER_RIM_JOINT_TOP := Color(0.58, 0.57, 0.56)
-const CENTER_RIM_JOINT_SIDE := Color(0.48, 0.47, 0.46)
+const CENTER_BRICK_BASE_AO := Color(0.64, 0.58, 0.57)
+const CENTER_BRICK_LO := Color(0.90, 0.85, 0.82)
+const CENTER_BRICK_HI := Color(0.99, 0.95, 0.91)
+const CENTER_BRICK_UNDER_MID := Color(0.52, 0.45, 0.48)
+const CENTER_BRICK_UNDER_AO := Color(0.30, 0.25, 0.29)
+const CENTER_RIM_TOP := Color(0.88, 0.87, 0.84)
+const CENTER_RIM_BEVEL_HI := Color(0.93, 0.92, 0.89)
+const CENTER_RIM_SIDE_HI := Color(0.77, 0.76, 0.75)
+const CENTER_RIM_SIDE_LO := Color(0.56, 0.56, 0.59)
+const CENTER_RIM_IN_HI := Color(0.74, 0.73, 0.72)
+const CENTER_RIM_IN_LO := Color(0.36, 0.34, 0.34)
+const CENTER_RIM_SOFFIT_IN := Color(0.24, 0.25, 0.29)
+const CENTER_RIM_SOFFIT_OUT := Color(0.36, 0.37, 0.41)
+const CENTER_RIM_JOINT_TOP := Color(0.46, 0.45, 0.47)
+const CENTER_RIM_JOINT_SIDE := Color(0.36, 0.35, 0.38)
 const CENTER_AO_RING1 := 0.165
 const CENTER_AO_RING2 := 0.265
-const CENTER_SOIL_EDGE := Color(0.45, 0.36, 0.27)
-const CENTER_SOIL_MID := Color(0.56, 0.53, 0.40)
-const CENTER_GRASS_CROWN_COL := Color(0.86, 0.90, 0.82)
+const CENTER_SOIL_EDGE := Color(0.24, 0.16, 0.13)
+const CENTER_SOIL_MID := Color(0.41, 0.38, 0.28)
+const CENTER_GRASS_CROWN_COL := Color(0.70, 0.77, 0.61)
 
 @export var curb_width := 0.16:
 	set(v):
@@ -91,15 +91,15 @@ const CENTER_GRASS_CROWN_COL := Color(0.86, 0.90, 0.82)
 	set(v):
 		curb_chamfer = clampf(v, 0.0, 0.08)
 		_queue()
-@export var grass_height := 0.102:
+@export var grass_height := 0.108:
 	set(v):
 		grass_height = clampf(v, 0.04, 0.55)
 		_queue()
-@export var corner_segments := 16:
+@export var corner_segments := 14:
 	set(v):
 		corner_segments = clampi(v, 4, 32)
 		_queue()
-@export var arc_segments := 64:
+@export var arc_segments := 48:
 	set(v):
 		arc_segments = clampi(v, 12, 96)
 		_queue()
@@ -1773,28 +1773,30 @@ func _build(root: Node3D) -> void:
 	var pal: Dictionary = Palette.materials()
 	var b_curb := Builder.new()
 
-	# Mũ đá bồn tròn trung tâm: hạt cốt liệu bê tông đúc mịn không mạch ô vuông trục X/Z thế giới
-	var cap_mat: Material = Palette._cmat(
-		["#5a5651", "#706b65", "#87827b", "#9f9991"],
-		{"joint_step": 0.0, "agg_strength": 0.022, "rough": 0.84, "spec": 0.16, "bump": 0.14}
+	# Mũ đá bồn tròn trung tâm: dùng pattern = 11 tắt triệt để 100% đường kẻ lưới ô vuông trục X/Z thế giới (0% sọc xéo ở góc 6h/9h)
+	var cap_mat: Material = Palette._smat(
+		11,
+		["#4c4948", "#666260", "#847f7b", "#a39d97"],
+		{"rough": 0.82, "spec": 0.18, "bump": 0.16}
 	)
 	b_curb.mats["bo_via_da"] = cap_mat
 	b_curb.mats["gach_op_cam"] = pal["gach_op_cam"]
 	b_curb.mats["xi_mang_xam"] = pal.get("xi_mang_xam", cap_mat)
 
-	# Bó vỉa bê tông đúc sẵn G1..G9: hạt cốt liệu bê tông phong hóa thật (0% bóng nhựa pattern 11)
-	var curb_mat: Material = Palette._cmat(
-		["#585550", "#6e6a64", "#848079", "#9a958d"],
-		{"joint_step": 0.0, "agg_strength": 0.024, "rough": 0.88, "spec": 0.15, "bump": 0.15}
+	# Bó vỉa bê tông đúc sẵn G1..G9: pattern = 11 không có lưới course=24 2D, 4-tone xám xi măng phong hóa đầm đều không loang đốm
+	var curb_mat: Material = Palette._smat(
+		11,
+		["#484a4e", "#5d5f61", "#737472", "#80807c"],
+		{"rough": 0.87, "spec": 0.17, "bump": 0.16}
 	)
 	b_curb.mats["bo_via_bon_cay"] = curb_mat
 
 	var b_grass := Builder.new()
 	b_grass.mats["co_bon_cay"] = pal["co_bon_cay"]
 	var island_grass_mat: Material = Palette._smat(
-		27,
-		["#2a4f2d", "#3a6835", "#4f8140", "#66984d"],
-		{"rough": 0.92, "spec": 0.08, "bump": 0.07}
+		0,
+		["#224229", "#335c32", "#47763b", "#5c8f46"],
+		{"rough": 0.93, "spec": 0.12, "bump": 0.25}
 	)
 	b_grass.mats["co_dao_co"] = island_grass_mat
 

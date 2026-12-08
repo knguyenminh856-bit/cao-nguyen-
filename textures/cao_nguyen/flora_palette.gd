@@ -231,6 +231,56 @@ static func clear_caches() -> void:
 	pass
 
 
+static func _get_frame_cache() -> Dictionary:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		var st: SceneTree = ml as SceneTree
+		var rt: Window = st.root
+		if rt != null:
+			if rt.has_meta("_cn_flora_frame_cache"):
+				var existing_cache: Variant = rt.get_meta("_cn_flora_frame_cache")
+				if existing_cache is Dictionary:
+					return existing_cache as Dictionary
+			var cache: Dictionary = {"mats": null, "fol_sh": null, "fol_mats": {}}
+			rt.set_meta("_cn_flora_frame_cache", cache)
+			var wr: WeakRef = weakref(rt)
+			var cleanup_cb: Callable = func() -> void:
+				var ref_val: Variant = wr.get_ref()
+				if ref_val is Object:
+					var obj: Object = ref_val as Object
+					if is_instance_valid(obj) and obj.has_meta("_cn_flora_frame_cache"):
+						obj.remove_meta("_cn_flora_frame_cache")
+			st.process_frame.connect(cleanup_cb, Object.CONNECT_ONE_SHOT)
+			return cache
+	return {}
+
+
+static func _cached_foliage_shader(cache: Dictionary) -> Shader:
+	if not cache.is_empty():
+		var cached_sh: Variant = cache.get("fol_sh", null)
+		if cached_sh is Shader:
+			return cached_sh as Shader
+		var sh: Shader = _make_static_foliage_shader()
+		cache["fol_sh"] = sh
+		return sh
+	return _make_static_foliage_shader()
+
+
+static func _cached_foliage_mat(cache: Dictionary, fol_sh: Shader, kind: String) -> ShaderMaterial:
+	if not cache.is_empty():
+		var fol_mats_v: Variant = cache.get("fol_mats", null)
+		if fol_mats_v is Dictionary:
+			var fol_mats: Dictionary = fol_mats_v as Dictionary
+			if fol_mats.has(kind):
+				var existing: Variant = fol_mats[kind]
+				if existing is ShaderMaterial:
+					return existing as ShaderMaterial
+			var mt: ShaderMaterial = _foliage_mat_with_shader(fol_sh, kind)
+			fol_mats[kind] = mt
+			return mt
+	return _foliage_mat_with_shader(fol_sh, kind)
+
+
 static func _make_flora_surf_shader() -> Shader:
 	var sh := Shader.new()
 	sh.code = FLORA_SURFACE_SHADER_CODE
@@ -269,6 +319,11 @@ static func _smat(pattern: int, cols: Array, opts: Dictionary = {}) -> ShaderMat
 # =============================================================================
 
 static func materials() -> Dictionary:
+	var cache: Dictionary = _get_frame_cache()
+	if not cache.is_empty():
+		var cached_mats: Variant = cache.get("mats", null)
+		if cached_mats is Dictionary:
+			return (cached_mats as Dictionary).duplicate()
 	var fsh: Shader = _make_flora_surf_shader()
 	var out_mats: Dictionary = {
 		# --- 8 Bệ Showcase Đầu Tiên Khi Click `flora_palette.gd` Trên Web Inspector ---
@@ -321,6 +376,9 @@ static func materials() -> Dictionary:
 		"seat_leather_black": _smat_with(fsh, 10, ["#111318", "#1d2028", "#2c313c", "#414754"], {"rough": 0.62, "spec": 0.32, "bump": 0.06}),
 		"body_paint_navy": _smat_with(fsh, 11, ["#12203b", "#1c335e", "#2b4d87", "#456fb3"], {"rough": 0.26, "spec": 0.74, "bump": 0.02}),
 	}
+	if not cache.is_empty():
+		cache["mats"] = out_mats
+		return out_mats.duplicate()
 	return out_mats
 
 
@@ -330,8 +388,9 @@ func get_materials() -> Dictionary:
 
 ## Tiện ích nạp trọn bộ vật liệu bề mặt đặc + các họ tán lá vào `Builder.mats` chỉ bằng 1 dòng gọi.
 static func bind_all_materials(b: Variant, foliage_keys: Array = []) -> void:
+	var cache: Dictionary = _get_frame_cache()
 	var all_mats: Dictionary = materials()
-	var fol_sh: Shader = _make_static_foliage_shader()
+	var fol_sh: Shader = _cached_foliage_shader(cache)
 	var keys_to_load: Array = foliage_keys
 	if keys_to_load.is_empty():
 		keys_to_load = [
@@ -345,7 +404,7 @@ static func bind_all_materials(b: Variant, foliage_keys: Array = []) -> void:
 		]
 	for raw_k: Variant in keys_to_load:
 		var k_str: String = String(raw_k)
-		all_mats[k_str] = _foliage_mat_with_shader(fol_sh, k_str)
+		all_mats[k_str] = _cached_foliage_mat(cache, fol_sh, k_str)
 	b.mats = all_mats
 
 
@@ -667,7 +726,9 @@ static func _make_palm_frond_texture(seed_: int, cols: Array, fine_areca: bool) 
 # =============================================================================
 
 static func foliage_mat(kind: String) -> ShaderMaterial:
-	return _foliage_mat_with_shader(_make_static_foliage_shader(), kind)
+	var cache: Dictionary = _get_frame_cache()
+	var fol_sh: Shader = _cached_foliage_shader(cache)
+	return _cached_foliage_mat(cache, fol_sh, kind)
 
 
 static func _foliage_mat_with_shader(fol_sh: Shader, kind: String) -> ShaderMaterial:

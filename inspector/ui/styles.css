@@ -315,6 +315,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg-app);
   color: var(--text-primary);
   font-family: var(--font-sans);
@@ -2926,4 +2927,481 @@ pre {
     width: min(88vw, 310px);
     box-shadow: -14px 0 36px rgba(0, 0, 0, 0.72);
   }
+}
+
+/* ==========================================================================
+   ULTRA-MINIMALIST FULLSCREEN MOBILE CAMPUS EXPLORER (body.minimal-play-mode)
+   Preserves full Studio Inspector when opened with ?studio=1
+   ========================================================================== */
+.play-ui-root {
+  display: none;
+}
+
+body.minimal-play-mode {
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  background: #05080f;
+}
+
+body.minimal-play-mode .topbar,
+body.minimal-play-mode .panel-left,
+body.minimal-play-mode .panel-right,
+body.minimal-play-mode .stage-toolbar,
+body.minimal-play-mode .anim-transport-bar,
+body.minimal-play-mode .mobile-drawer-bar,
+body.minimal-play-mode .mobile-drawer-backdrop,
+body.minimal-play-mode #stage-welcome-card,
+body.minimal-play-mode #walk-1m7-hud,
+body.minimal-play-mode #stage-2d-pane,
+body.minimal-play-mode #stage-code-pane,
+body.minimal-play-mode #stage-blueprint-pane {
+  display: none !important;
+}
+
+body.minimal-play-mode .studio-shell,
+body.minimal-play-mode .workspace-grid,
+body.minimal-play-mode .stage-column,
+body.minimal-play-mode .stage-viewport-wrap,
+body.minimal-play-mode #stage-3d-pane,
+body.minimal-play-mode #godot-frame {
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  border: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+body.minimal-play-mode #tunnel-modal-backdrop {
+  z-index: 50;
+  touch-action: auto;
+}
+
+body.minimal-play-mode .tunnel-modal {
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+body.minimal-play-mode .stage-toast {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translateX(-50%);
+  z-index: 90;
+  max-width: calc(100vw - 96px);
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: rgba(10, 15, 26, 0.84);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.minimal-play-mode .play-ui-root {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  pointer-events: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Full-screen transparent multi-touch look & mouse-drag area behind HUD buttons */
+.play-look-zone {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  background: transparent;
+}
+
+.play-look-zone.passthru {
+  pointer-events: none !important;
+}
+
+/* Centered small translucent loading pill */
+.play-loading-pill {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(10, 15, 26, 0.68);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  color: #f8fafc;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.play-loading-pill[hidden],
+.play-menu-popover[hidden],
+.play-floor-pill[hidden],
+.play-joystick[hidden],
+.play-joystick.is-overview {
+  display: none !important;
+}
+
+/* Top-right safe-area cluster: ONLY 🙈 (34x34) + ☰ (38x38) */
+.play-top-corner {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.play-glass-btn,
+.play-action-circle,
+.play-unhide-dot {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(10, 15, 26, 0.44);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+  color: #f8fafc;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 110ms var(--ease-snappy),
+              background 110ms var(--ease-snappy),
+              border-color 110ms var(--ease-snappy),
+              opacity 140ms var(--ease-snappy);
+}
+
+.play-glass-btn:active,
+.play-action-circle:active,
+.play-unhide-dot:active {
+  transform: scale(0.92);
+  background: rgba(30, 41, 59, 0.68);
+}
+
+.play-hide-btn {
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+
+.play-menu-btn {
+  width: 38px;
+  height: 38px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.play-menu-btn.active {
+  background: rgba(56, 189, 248, 0.3);
+  border-color: rgba(125, 211, 252, 0.65);
+  color: #ffffff;
+}
+
+/* Tiny 28x28px faint corner dot to unhide HUD with 1 tap */
+.play-unhide-dot {
+  display: none;
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  z-index: 9;
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  opacity: 0.42;
+}
+
+.play-unhide-dot:hover,
+.play-unhide-dot:active {
+  opacity: 0.88;
+}
+
+/* Compact floating glass popover menu */
+.play-menu-popover {
+  position: fixed;
+  top: calc(54px + env(safe-area-inset-top, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  z-index: 10;
+  width: min(264px, calc(100vw - 20px));
+  max-height: calc(100dvh - 68px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  pointer-events: auto;
+  padding: 7px;
+  border-radius: 14px;
+  background: rgba(10, 15, 26, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.58);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  animation: playPopoverIn 150ms var(--ease-snappy);
+}
+
+@keyframes playPopoverIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.play-menu-sec {
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.play-menu-sum {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: rgba(226, 232, 240, 0.92);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.play-menu-sum::-webkit-details-marker {
+  display: none;
+}
+
+.play-menu-sum::after {
+  content: "▸";
+  font-size: 11px;
+  color: rgba(148, 163, 184, 0.85);
+  transition: transform 140ms var(--ease-snappy);
+}
+
+.play-menu-sec[open] .play-menu-sum::after {
+  transform: rotate(90deg);
+}
+
+.play-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 0 7px 7px;
+}
+
+.play-menu-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.play-chip {
+  min-height: 34px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 23, 42, 0.62);
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background 110ms var(--ease-snappy),
+              border-color 110ms var(--ease-snappy),
+              transform 90ms var(--ease-snappy);
+}
+
+.play-chip:active {
+  transform: scale(0.95);
+}
+
+.play-chip.active {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: rgba(125, 211, 252, 0.62);
+  color: #ffffff;
+}
+
+.play-chip-highlight {
+  grid-column: span 2;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(56, 189, 248, 0.22));
+  border-color: rgba(251, 191, 36, 0.48);
+  color: #fef3c7;
+}
+
+/* Bottom-left safe-area 112x112px translucent circular joystick */
+.play-joystick {
+  position: fixed;
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 7;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  display: grid;
+  place-items: center;
+}
+
+.play-joystick-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.14) 0%, rgba(10, 15, 26, 0.34) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.26);
+  transition: border-color 120ms var(--ease-snappy), background 120ms var(--ease-snappy);
+}
+
+.play-joystick.is-active .play-joystick-ring {
+  border-color: rgba(125, 211, 252, 0.46);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, rgba(10, 15, 26, 0.4) 100%);
+}
+
+.play-joystick.is-sprinting .play-joystick-ring {
+  border-color: rgba(251, 191, 36, 0.62);
+}
+
+.play-joystick-knob {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(248, 250, 252, 0.32);
+  border: 1.5px solid rgba(255, 255, 255, 0.52);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.34);
+  pointer-events: none;
+  will-change: transform;
+  transition: background 100ms var(--ease-snappy), border-color 100ms var(--ease-snappy);
+}
+
+.play-joystick.is-active .play-joystick-knob {
+  background: rgba(125, 211, 252, 0.48);
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+.play-joystick.is-sprinting .play-joystick-knob {
+  background: rgba(251, 191, 36, 0.56);
+  border-color: #fef3c7;
+}
+
+/* Bottom-right safe-area compact cluster: ⬆️ (44x44), ▲/▼ floor pill, 👁️ (44x44) */
+.play-actions {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 7;
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.play-action-circle {
+  width: 44px;
+  height: 44px;
+  font-size: 17px;
+}
+
+.play-floor-pill {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(10, 15, 26, 0.44);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.play-floor-step {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #f8fafc;
+  font-size: 10px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.play-floor-step + .play-floor-step {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.play-floor-step:active {
+  background: rgba(56, 189, 248, 0.34);
+}
+
+/* HUD-hidden clean photo/immersive mode: ONLY #play-unhide-dot at opacity 0.42 */
+body.minimal-play-mode.hud-hidden #play-joystick,
+body.minimal-play-mode.hud-hidden #play-actions,
+body.minimal-play-mode.hud-hidden #play-top-corner,
+body.minimal-play-mode.hud-hidden #play-menu-popover {
+  display: none !important;
+}
+
+body.minimal-play-mode.hud-hidden #play-unhide-dot {
+  display: grid !important;
+  opacity: 0.42;
 }

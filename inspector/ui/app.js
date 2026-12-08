@@ -19,6 +19,11 @@
   const IMAGE_EXTS = new Set(['png', 'webp', 'jpg', 'jpeg', 'bmp', 'gif', 'svg']);
   const TEXT_EXTS = new Set(['tscn', 'tres', 'gd', 'gdshader', 'gdshaderinc', 'json', 'cfg', 'md', 'txt']);
 
+  const MAIN_CAMPUS_MAP_REL = 'maps/truong_cao_nguyen/truong_cao_nguyen.tscn';
+  const CLASSROOM_MAP_REL = 'maps/lop_hoc_mau/lop_hoc_mau.tscn';
+  const isMinimalPlay = !new URLSearchParams(window.location.search).has('studio');
+  document.body.classList.toggle('minimal-play-mode', isMinimalPlay);
+
   // ==================== WALK 1M7 CONTROLLER FUNCTIONS ====================
   function focusGodotCanvas() {
     try {
@@ -36,6 +41,27 @@
     }
   }
 
+  function ensureGodotInputState() {
+    try {
+      const win = dom.godotFrame?.contentWindow;
+      if (!win) return null;
+      if (!win.__cnInputState) {
+        win.__cnInputState = {
+          active: false,
+          mx: 0,
+          mz: 0,
+          run: false,
+          dyaw: 0,
+          dpitch: 0,
+          jump: false,
+        };
+      }
+      return win.__cnInputState;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function sendWalkCmd(obj) {
     try {
       const win = dom.godotFrame?.contentWindow;
@@ -45,7 +71,9 @@
         }
         win.__cnWalkQueue.push(typeof obj === 'string' ? obj : JSON.stringify(obj));
       }
-      focusGodotCanvas();
+      if (!state.isMinimalPlay) {
+        focusGodotCanvas();
+      }
     } catch (err) {
       console.warn('Failed to send walk command:', err);
     }
@@ -66,19 +94,19 @@
       sendEnvToGodot();
     }
     // If not already on map, open truong_cao_nguyen.tscn
-    const mainMapRel = 'maps/truong_cao_nguyen/truong_cao_nguyen.tscn';
-    if (state.activeRelPath !== mainMapRel) {
-      loadAsset(mainMapRel);
+    if (state.activeRelPath !== MAIN_CAMPUS_MAP_REL) {
+      loadAssetBundle(MAIN_CAMPUS_MAP_REL);
     } else {
       sendWalkCmd({ op: 'mode', mode: 1 });
     }
     // Show HUD
-    if (dom.walk1m7Hud) {
+    if (dom.walk1m7Hud && !state.isMinimalPlay) {
       dom.walk1m7Hud.style.display = 'flex';
     }
     focusGodotCanvas();
   }
   const state = {
+    isMinimalPlay,
     catalog: null,
     fingerprint: '',
     activeCategory: 'all',
@@ -100,11 +128,11 @@
     godotReady: false,
     engineWasmReady: false,
     pendingBundle: null,
-    envPreset: 'studio', // 'golden' | 'night' | 'rain' | 'studio'
+    envPreset: 'golden', // 'golden' | 'night' | 'rain' | 'studio'
     layerMacro: true,
     layerItems: true,
-    layerTrees: false,
-    layerDetails: false,
+    layerTrees: true,
+    layerDetails: true,
     touchMode: 'pan', // 'pan' | 'orbit'
     grid: false,
     humanRef: false,
@@ -112,6 +140,17 @@
     fog: false,
     bloom: false,
     cutaway: -1, // -1 = Full, 0 = Floor 1, 1 = Floor 2, 2 = Floor 3
+
+    // Minimal Mobile Play UI state
+    play: {
+      walkMode: 1, // 1 = Góc 1, 2 = Góc 3, 0 = Toàn cảnh
+      inClassroom: false,
+      sprintLocked: false,
+      hudHidden: false,
+      menuOpen: false,
+      pendingTeleport: null,
+      pendingWalkMode: null,
+    },
 
     // 2D Pixel Loupe state
     loupeZoom: 4,
@@ -275,7 +314,162 @@
     exportsControlsBody: document.getElementById('exports-controls-body'),
     depsCountChip: document.getElementById('deps-count-chip'),
     depsListBody: document.getElementById('deps-list-body'),
+
+    // Minimal Mobile Play UI DOM
+    playUiRoot: document.getElementById('play-ui-root'),
+    playLookZone: document.getElementById('play-look-zone'),
+    playLoadingPill: document.getElementById('play-loading-pill'),
+    playTopCorner: document.getElementById('play-top-corner'),
+    btnPlayHideHud: document.getElementById('btn-play-hide-hud'),
+    btnPlayMenu: document.getElementById('btn-play-menu'),
+    playUnhideDot: document.getElementById('play-unhide-dot'),
+    playMenuPopover: document.getElementById('play-menu-popover'),
+    btnPlayToggleMap: document.getElementById('btn-play-toggle-map'),
+    btnPlaySprint: document.getElementById('btn-play-sprint'),
+    btnPlayFullscreen: document.getElementById('btn-play-fullscreen'),
+    btnPlayLinkDt: document.getElementById('btn-play-link-dt'),
+    playJoystick: document.getElementById('play-joystick'),
+    playJoystickKnob: document.getElementById('play-joystick-knob'),
+    playActions: document.getElementById('play-actions'),
+    btnPlayJump: document.getElementById('btn-play-jump'),
+    playFloorPill: document.getElementById('play-floor-pill'),
+    btnPlayFloorUp: document.getElementById('btn-play-floor-up'),
+    btnPlayFloorDown: document.getElementById('btn-play-floor-down'),
+    btnPlayCycleView: document.getElementById('btn-play-cycle-view'),
   };
+
+  // Multi-touch tracking state for simultaneous walk + 360 look
+  const joyTrack = {
+    active: false,
+    touchId: null,
+    pointerId: null,
+    cx: 0,
+    cy: 0,
+    maxTravel: 38,
+    mx: 0,
+    mz: 0,
+    normRadius: 0,
+  };
+
+  const lookTrack = {
+    touchId: null,
+    pointerId: null,
+    lastX: 0,
+    lastY: 0,
+  };
+
+  function releasePlayJoystick() {
+    joyTrack.active = false;
+    joyTrack.touchId = null;
+    joyTrack.pointerId = null;
+    joyTrack.mx = 0;
+    joyTrack.mz = 0;
+    joyTrack.normRadius = 0;
+    if (dom.playJoystickKnob) {
+      dom.playJoystickKnob.style.transform = 'translate3d(0px, 0px, 0)';
+    }
+    if (dom.playJoystick) {
+      dom.playJoystick.classList.remove('is-active', 'is-sprinting');
+    }
+    const inp = ensureGodotInputState();
+    if (inp) {
+      inp.active = false;
+      inp.mx = 0;
+      inp.mz = 0;
+      inp.run = false;
+    }
+  }
+
+  function releasePlayLook() {
+    lookTrack.touchId = null;
+    lookTrack.pointerId = null;
+  }
+
+  function showPlayLoading(label) {
+    if (!dom.playLoadingPill) return;
+    if (label) dom.playLoadingPill.textContent = label;
+    dom.playLoadingPill.hidden = false;
+  }
+
+  function hidePlayLoading() {
+    if (dom.playLoadingPill) dom.playLoadingPill.hidden = true;
+  }
+
+  function setPlayMenuOpen(open) {
+    state.play.menuOpen = Boolean(open);
+    if (dom.playMenuPopover) {
+      dom.playMenuPopover.hidden = !state.play.menuOpen;
+    }
+    if (dom.btnPlayMenu) {
+      dom.btnPlayMenu.classList.toggle('active', state.play.menuOpen);
+      dom.btnPlayMenu.setAttribute('aria-expanded', String(state.play.menuOpen));
+    }
+  }
+
+  function setPlayHudHidden(hidden) {
+    state.play.hudHidden = Boolean(hidden);
+    if (state.play.hudHidden) {
+      setPlayMenuOpen(false);
+      releasePlayJoystick();
+    }
+    document.body.classList.toggle('hud-hidden', state.play.hudHidden);
+  }
+
+  function syncPlayUI() {
+    const isOverview = state.play.walkMode === 0;
+    if (dom.playLookZone) {
+      dom.playLookZone.classList.toggle('passthru', isOverview);
+    }
+    if (dom.playJoystick) {
+      dom.playJoystick.classList.toggle('is-overview', isOverview);
+    }
+    if (isOverview && joyTrack.active) {
+      releasePlayJoystick();
+    }
+    if (dom.playFloorPill) {
+      dom.playFloorPill.hidden = Boolean(state.play.inClassroom);
+    }
+    if (dom.btnPlayToggleMap) {
+      dom.btnPlayToggleMap.textContent = state.play.inClassroom
+        ? '🏫 Ra Sân Trường'
+        : '📖 Vào Lớp Học';
+    }
+    if (dom.btnPlaySprint) {
+      dom.btnPlaySprint.classList.toggle('active', state.play.sprintLocked);
+    }
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    if (dom.btnPlayFullscreen) {
+      dom.btnPlayFullscreen.classList.toggle('active', isFs);
+    }
+    if (dom.playMenuPopover) {
+      dom.playMenuPopover.querySelectorAll('[data-play-wmode]').forEach((b) => {
+        b.classList.toggle('active', parseInt(b.dataset.playWmode, 10) === state.play.walkMode);
+      });
+      dom.playMenuPopover.querySelectorAll('[data-play-env]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.playEnv === state.envPreset);
+      });
+    }
+    document.body.classList.toggle('hud-hidden', Boolean(state.play.hudHidden));
+  }
+
+  function setPlayWalkMode(mode) {
+    const clamped = Math.max(0, Math.min(2, Number(mode) || 0));
+    state.play.walkMode = clamped;
+    syncPlayUI();
+    sendWalkCmd({ op: 'mode', mode: clamped });
+    dom.walk1m7Hud?.querySelectorAll('.walk-mode-btn').forEach((b) => {
+      b.classList.toggle('active', parseInt(b.dataset.wmode, 10) === clamped);
+    });
+  }
+
+  function setPlayEnvPreset(preset) {
+    state.envPreset = preset;
+    dom.envPresetGroup?.querySelectorAll('.env-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.env === preset);
+    });
+    syncPlayUI();
+    sendEnvToGodot();
+  }
 
   let toastTimer = null;
 
@@ -721,6 +915,7 @@
       state.engineWasmReady = true;
       updateEngineBadge();
       sendEnvToGodot();
+      sendLayersToGodot();
       if (state.pendingBundle) {
         const queued = state.pendingBundle;
         state.pendingBundle = null;
@@ -733,17 +928,48 @@
     if (evt === 'loaded') {
       state.godotReady = true;
       updateEngineBadge();
-      applyGodotLoadedInfo(data);
-      const loadedPath = String(data.entry || state.activeRelPath || '');
-      if (loadedPath.startsWith('maps/') || loadedPath.startsWith('res://maps/') || data.category === 'maps') {
+      hidePlayLoading();
+      if (!state.isMinimalPlay) {
+        applyGodotLoadedInfo(data);
+      }
+      const loadedPath = String(data.entry || data.path || state.activeRelPath || '');
+      const isClassroom = loadedPath.includes('lop_hoc_mau');
+      const isMap =
+        loadedPath.startsWith('maps/') ||
+        loadedPath.startsWith('res://maps/') ||
+        data.category === 'maps' ||
+        isClassroom ||
+        loadedPath.includes('truong_cao_nguyen');
+
+      state.play.inClassroom = isClassroom;
+      syncPlayUI();
+
+      if (isMap && state.viewMode === '3d') {
         sendLayersToGodot();
         postGodotCmd({ op: 'set_camera', yaw: 0, pitch: 42, zoom: 16, immediate: true, touch_mode: state.touchMode });
-        if (dom.cameraPresetGroup) {
+        if (dom.cameraPresetGroup && !state.isMinimalPlay) {
           dom.cameraPresetGroup.querySelectorAll('.cam-chip').forEach((b) => {
             b.classList.toggle('active', b.dataset.cam === 'wide');
           });
         }
         sendEnvToGodot();
+
+        if (state.play.pendingTeleport || state.play.pendingWalkMode !== null) {
+          const queuedTp = !isClassroom ? state.play.pendingTeleport : null;
+          const queuedMode = state.play.pendingWalkMode;
+          state.play.pendingTeleport = null;
+          state.play.pendingWalkMode = null;
+          const flushQueued = () => {
+            if (queuedMode !== null) {
+              setPlayWalkMode(queuedMode);
+            }
+            if (queuedTp) {
+              sendWalkCmd({ op: 'teleport', preset: queuedTp, target: queuedTp });
+            }
+          };
+          flushQueued();
+          setTimeout(flushQueued, 140);
+        }
       }
       return;
     }
@@ -816,16 +1042,31 @@
       state.catalog = catalog;
       state.fingerprint = catalog.workspace_fingerprint || '';
 
-      if (changed || manual) {
+      if (!state.isMinimalPlay && (changed || manual)) {
         updateCategoryCounts(catalog);
         renderCatalogTree();
       }
-      syncWelcomeAndQuickMapUI();
+      if (!state.isMinimalPlay) {
+        syncWelcomeAndQuickMapUI();
+      }
+
+      // Backfill dependency mtimes if activeBundle was fast-loaded before catalog arrived
+      if (state.activeBundle && state.activeFileMtimes.size <= 1 && Array.isArray(catalog.items)) {
+        const byRel = new Map(catalog.items.map((i) => [i.rel_path, i.mtime]));
+        if (byRel.has(state.activeBundle.rel_path)) {
+          state.activeFileMtimes.set(state.activeBundle.rel_path, byRel.get(state.activeBundle.rel_path));
+        }
+        for (const f of state.activeBundle.files || []) {
+          if (byRel.has(f.rel_path)) {
+            state.activeFileMtimes.set(f.rel_path, byRel.get(f.rel_path));
+          }
+        }
+      }
 
       // Auto-select & load the first Map in `maps/` when opening for the first time (or as soon as the first map appears!)
-      if (!state.activeRelPath) {
+      if (!state.activeRelPath && !state.initialAutoLoadDone) {
         const firstMap = findPrimaryMapItem(catalog);
-        if (firstMap && !state.initialAutoLoadDone) {
+        if (firstMap) {
           state.initialAutoLoadDone = true;
           await loadAssetBundle(firstMap.rel_path);
         }
@@ -1058,6 +1299,8 @@
 
       state.activeRelPath = bundle.rel_path;
       state.activeBundle = bundle;
+      state.play.inClassroom = bundle.rel_path.includes('lop_hoc_mau');
+      syncPlayUI();
 
       // Record disk mtimes from current catalog for accurate hot-reload detection
       state.activeFileMtimes.clear();
@@ -1071,43 +1314,7 @@
         }
       }
 
-      // Highlight selected row in left tree
-      document.querySelectorAll('.tree-file-row').forEach((btn) => {
-        btn.classList.toggle('selected', btn.dataset.loadPath === bundle.rel_path);
-      });
-
-      // Update top header active breadcrumb
-      dom.activeResBadge.textContent = bundle.entry;
-      dom.btnCopyRes.hidden = false;
-      syncWelcomeAndQuickMapUI();
-
-      // Initialize animation metadata from bundle
-      const am = bundle.anim_meta || {};
-      const frames = Math.max(1, Number(am.frames) || 1);
-      const fps = Math.min(30, Math.max(1, Math.round(Number(am.fps) || 8)));
-      state.anim.frames = frames;
-      state.anim.hframes = Math.max(1, Number(am.hframes) || frames);
-      state.anim.vframes = Math.max(1, Number(am.vframes) || 1);
-      state.anim.fps = fps;
-      state.anim.loop = am.loop !== false;
-      if (!isHotReload || state.anim.frame >= frames) {
-        state.anim.frame = 0;
-      }
-      state.anim.playing = frames > 1;
-      syncTransportBarUI();
-
-      // Update Right Panel (Disk Info + Reset AABB/@export until Godot 'loaded' arrives + Deps)
-      renderDiskMetadata(bundle);
-      if (!isHotReload) {
-        resetAabbAndExportsPlaceholder();
-      }
-      renderBundleDependencies(bundle);
-
-      // Prepare 2D Pixel Loupe & Source Code Viewer from live bundle
-      setupLoupeFromBundle(bundle);
-      await setupCodeViewerFromBundle(bundle);
-
-      // Dispatch `load_bundle` to Godot WebGL2 Stage (or queue until `ready`)
+      // Dispatch `load_bundle` to Godot WebGL2 Stage immediately (or queue until `ready`)
       if (state.godotReady) {
         postGodotCmd(bundle);
         sendAnimToGodot();
@@ -1115,10 +1322,49 @@
         state.pendingBundle = bundle;
       }
 
+      if (!state.isMinimalPlay) {
+        // Highlight selected row in left tree
+        document.querySelectorAll('.tree-file-row').forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.loadPath === bundle.rel_path);
+        });
+
+        // Update top header active breadcrumb
+        dom.activeResBadge.textContent = bundle.entry;
+        dom.btnCopyRes.hidden = false;
+        syncWelcomeAndQuickMapUI();
+
+        // Initialize animation metadata from bundle
+        const am = bundle.anim_meta || {};
+        const frames = Math.max(1, Number(am.frames) || 1);
+        const fps = Math.min(30, Math.max(1, Math.round(Number(am.fps) || 8)));
+        state.anim.frames = frames;
+        state.anim.hframes = Math.max(1, Number(am.hframes) || frames);
+        state.anim.vframes = Math.max(1, Number(am.vframes) || 1);
+        state.anim.fps = fps;
+        state.anim.loop = am.loop !== false;
+        if (!isHotReload || state.anim.frame >= frames) {
+          state.anim.frame = 0;
+        }
+        state.anim.playing = frames > 1;
+        syncTransportBarUI();
+
+        // Update Right Panel (Disk Info + Reset AABB/@export until Godot 'loaded' arrives + Deps)
+        renderDiskMetadata(bundle);
+        if (!isHotReload) {
+          resetAabbAndExportsPlaceholder();
+        }
+        renderBundleDependencies(bundle);
+
+        // Prepare 2D Pixel Loupe & Source Code Viewer from live bundle
+        setupLoupeFromBundle(bundle);
+        await setupCodeViewerFromBundle(bundle);
+      }
+
       if (isHotReload) {
         showToast(`⚡ Đã nạp nóng bản mới từ đĩa: ${bundle.rel_path}`);
       }
     } catch (err) {
+      hidePlayLoading();
       showToast(`⚠️ Lỗi đọc file từ đĩa: ${err.message}`, 3600);
     }
   }
@@ -1804,6 +2050,17 @@
     const dt = Math.min(0.1, Math.max(0, (now - state.rafLastTime) / 1000));
     state.rafLastTime = now;
 
+    // Continuously feed joystick state while thumb is held
+    if (joyTrack.active) {
+      const inp = ensureGodotInputState();
+      if (inp) {
+        inp.active = true;
+        inp.mx = joyTrack.mx;
+        inp.mz = joyTrack.mz;
+        inp.run = Boolean(state.play.sprintLocked || joyTrack.normRadius > 0.82);
+      }
+    }
+
     const godotDriving = state.viewMode === '3d' && state.godotReady && (now - state.lastGodotAnimTickAt < 450);
 
     if (!godotDriving && state.anim.playing && state.anim.frames > 1) {
@@ -2208,6 +2465,11 @@
           }
         });
       }
+      if (dom.btnWalkFloorUp) {
+        dom.btnWalkFloorUp.addEventListener('click', () => {
+          sendWalkCmd({ op: 'floor_step', dir: 1 });
+        });
+      }
       const padToggleBtn = document.getElementById('btn-walk-pad-toggle');
       const gamepadContainer = document.getElementById('walk-hud-gamepad');
       if (padToggleBtn && gamepadContainer) {
@@ -2310,39 +2572,42 @@
         const evtType = data.type || data.event || data.evt || '';
 
         if (evtType === 'walk_status') {
-          // Update HUD readout and active mode button
-          const mode = data.mode !== undefined ? data.mode : 1;
-          const y = data.y !== undefined ? data.y : 0.0;
-          const x = data.x !== undefined ? data.x : 0.0;
-          const z = data.z !== undefined ? data.z : 0.0;
+          // Sync minimal play UI & Studio Walk HUD readout
+          const mode = data.mode !== undefined ? Number(data.mode) : 1;
+          const y = data.y !== undefined ? Number(data.y) : 0.0;
+          const x = data.x !== undefined ? Number(data.x) : 0.0;
+          const z = data.z !== undefined ? Number(data.z) : 0.0;
 
-          if (dom.walk1m7Hud && state.activeRelPath && state.activeRelPath.includes('maps/')) {
-            dom.walk1m7Hud.style.display = 'flex';
+          state.play.walkMode = mode;
+          if (typeof data.in_classroom === 'boolean') {
+            state.play.inClassroom = data.in_classroom;
           }
+          syncPlayUI();
 
-          dom.walk1m7Hud?.querySelectorAll('.walk-mode-btn').forEach((b) => {
-            b.classList.toggle('active', parseInt(b.dataset.wmode, 10) === mode);
-          });
+          if (!state.isMinimalPlay) {
+            if (dom.walk1m7Hud && state.activeRelPath && state.activeRelPath.includes('maps/')) {
+              dom.walk1m7Hud.style.display = 'flex';
+            }
 
-          let floorStr = 'Sân trệt';
-          if (y >= 2.0 && y < 5.5) floorStr = 'Lầu 2';
-          else if (y >= 5.5) floorStr = 'Lầu 3';
+            dom.walk1m7Hud?.querySelectorAll('.walk-mode-btn').forEach((b) => {
+              b.classList.toggle('active', parseInt(b.dataset.wmode, 10) === mode);
+            });
 
-          if (dom.walk1m7Readout) {
-            dom.walk1m7Readout.textContent = `🧍 Người 1.70m (Mắt 1.59m) · ${floorStr} · (${x.toFixed(1)}, ${z.toFixed(1)})`;
+            let floorStr = 'Sân trệt';
+            if (y >= 2.0 && y < 5.5) floorStr = 'Lầu 2';
+            else if (y >= 5.5) floorStr = 'Lầu 3';
+
+            if (dom.walk1m7Readout) {
+              dom.walk1m7Readout.textContent = `🧍 Người 1.70m (Mắt 1.59m) · ${floorStr} · (${x.toFixed(1)}, ${z.toFixed(1)})`;
+            }
           }
         } else if (evtType === 'loaded') {
           const path = String(data.entry || data.path || state.activeRelPath || '');
-          const isMap = path.includes('maps/') || path.includes('truong_cao_nguyen');
-          if (dom.walk1m7Hud) {
+          const isMap = path.includes('maps/') || path.includes('truong_cao_nguyen') || path.includes('lop_hoc_mau');
+          if (dom.walk1m7Hud && !state.isMinimalPlay) {
             dom.walk1m7Hud.style.display = isMap ? 'flex' : 'none';
           }
-          if (isMap) {
-            // Auto switch to golden lighting if not set
-            const goldenBtn = document.querySelector('.env-btn[data-env="golden"]');
-            if (goldenBtn && state.envPreset !== 'golden') {
-              goldenBtn.click();
-            }
+          if (isMap && !state.isMinimalPlay) {
             focusGodotCanvas();
           }
         }
@@ -2356,6 +2621,14 @@
       if (e.key === 'Escape') {
         if (state.tunnelModalOpen) {
           closeTunnelModal();
+          return;
+        }
+        if (state.play.menuOpen) {
+          setPlayMenuOpen(false);
+          return;
+        }
+        if (state.play.hudHidden) {
+          setPlayHudHidden(false);
           return;
         }
         if (state.mobileDrawer) {
@@ -2380,6 +2653,10 @@
         }
       }
 
+      if (state.isMinimalPlay) {
+        return;
+      }
+
       if (e.key === '/') {
         e.preventDefault();
         dom.catalogSearch.focus();
@@ -2398,18 +2675,408 @@
     });
   }
 
+  // ==================== MINIMAL MOBILE PLAY OVERLAY EVENTS ====================
+  function bindPlayOverlayEvents() {
+    if (!dom.playUiRoot) return;
+
+    const JOY_DEADZONE = 0.08;
+    const LOOK_SENS_TOUCH = 0.0052;
+    const LOOK_SENS_MOUSE = 0.0045;
+
+    const updateJoystickCenter = () => {
+      if (!dom.playJoystick) return;
+      const r = dom.playJoystick.getBoundingClientRect();
+      joyTrack.cx = r.left + r.width * 0.5;
+      joyTrack.cy = r.top + r.height * 0.5;
+      joyTrack.maxTravel = Math.max(26, Math.min(42, r.width * 0.34));
+    };
+
+    const applyJoystickPoint = (clientX, clientY) => {
+      const dx = clientX - joyTrack.cx;
+      const dy = clientY - joyTrack.cy;
+      const rawDist = Math.hypot(dx, dy);
+      const maxT = joyTrack.maxTravel || 38;
+      const normR = Math.min(1, rawDist / maxT);
+
+      const clampedDist = Math.min(maxT, rawDist);
+      const kx = rawDist > 0.001 ? (dx / rawDist) * clampedDist : 0;
+      const ky = rawDist > 0.001 ? (dy / rawDist) * clampedDist : 0;
+
+      if (dom.playJoystickKnob) {
+        dom.playJoystickKnob.style.transform = `translate3d(${kx.toFixed(1)}px, ${ky.toFixed(1)}px, 0)`;
+      }
+
+      let mx = 0;
+      let mz = 0;
+      if (normR >= JOY_DEADZONE && rawDist > 0.001) {
+        const mag = (normR - JOY_DEADZONE) / (1 - JOY_DEADZONE);
+        mx = (dx / rawDist) * mag;
+        mz = -(dy / rawDist) * mag; // Up on screen (dy < 0) => forward (+mz)
+      }
+
+      const isRun = Boolean(state.play.sprintLocked || normR > 0.82);
+      joyTrack.active = true;
+      joyTrack.mx = mx;
+      joyTrack.mz = mz;
+      joyTrack.normRadius = normR;
+
+      if (dom.playJoystick) {
+        dom.playJoystick.classList.add('is-active');
+        dom.playJoystick.classList.toggle('is-sprinting', isRun && normR >= JOY_DEADZONE);
+      }
+
+      const inp = ensureGodotInputState();
+      if (inp) {
+        inp.active = true;
+        inp.mx = mx;
+        inp.mz = mz;
+        inp.run = isRun;
+      }
+    };
+
+    const feedLookDelta = (dx, dy, sens) => {
+      if (state.play.walkMode === 0) return;
+      const inp = ensureGodotInputState();
+      if (inp) {
+        inp.dyaw = (Number(inp.dyaw) || 0) + dx * sens;
+        inp.dpitch = (Number(inp.dpitch) || 0) + dy * sens;
+      }
+    };
+
+    // 1) Multi-touch Joystick (tracks its own touch.identifier + desktop PointerEvent fallback)
+    if (dom.playJoystick) {
+      dom.playJoystick.addEventListener('touchstart', (e) => {
+        if (state.play.walkMode === 0) return;
+        e.preventDefault();
+        if (state.play.menuOpen) setPlayMenuOpen(false);
+        if (joyTrack.touchId !== null) return;
+        const t = e.changedTouches[0];
+        if (!t) return;
+        joyTrack.touchId = t.identifier;
+        joyTrack.pointerId = null;
+        updateJoystickCenter();
+        applyJoystickPoint(t.clientX, t.clientY);
+      }, { passive: false });
+
+      dom.playJoystick.addEventListener('pointerdown', (e) => {
+        if (state.play.walkMode === 0) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (state.play.menuOpen) setPlayMenuOpen(false);
+        if (joyTrack.touchId !== null || joyTrack.pointerId !== null) return;
+        e.preventDefault();
+        joyTrack.pointerId = e.pointerId;
+        try {
+          dom.playJoystick.setPointerCapture(e.pointerId);
+        } catch (_) {
+          // Ignore synthetic pointer events without capture
+        }
+        updateJoystickCenter();
+        applyJoystickPoint(e.clientX, e.clientY);
+      });
+    }
+
+    // 2) Multi-touch 360° Look Zone (tracks its own independent touch.identifier + mouse drag)
+    if (dom.playLookZone) {
+      dom.playLookZone.addEventListener('touchstart', (e) => {
+        if (state.play.menuOpen) {
+          setPlayMenuOpen(false);
+        }
+        if (state.play.walkMode === 0) return;
+        e.preventDefault();
+        if (lookTrack.touchId !== null) return;
+        for (let i = 0; i < e.changedTouches.length; i += 1) {
+          const t = e.changedTouches[i];
+          if (t.identifier !== joyTrack.touchId) {
+            lookTrack.touchId = t.identifier;
+            lookTrack.pointerId = null;
+            lookTrack.lastX = t.clientX;
+            lookTrack.lastY = t.clientY;
+            break;
+          }
+        }
+      }, { passive: false });
+
+      dom.playLookZone.addEventListener('pointerdown', (e) => {
+        if (state.play.menuOpen) {
+          setPlayMenuOpen(false);
+        }
+        if (state.play.walkMode === 0) return;
+        if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
+        if (lookTrack.touchId !== null || lookTrack.pointerId !== null) return;
+        if (e.pointerId === joyTrack.pointerId) return;
+        e.preventDefault();
+        lookTrack.pointerId = e.pointerId;
+        lookTrack.lastX = e.clientX;
+        lookTrack.lastY = e.clientY;
+        try {
+          dom.playLookZone.setPointerCapture(e.pointerId);
+        } catch (_) {
+          // Ignore synthetic pointer capture failures
+        }
+        if (e.pointerType === 'mouse') {
+          focusGodotCanvas();
+        }
+      });
+    }
+
+    // Global touch & pointer move/up handlers so 2 thumbs never interfere
+    window.addEventListener('touchmove', (e) => {
+      if (!state.isMinimalPlay) return;
+      let handled = false;
+      for (let i = 0; i < e.changedTouches.length; i += 1) {
+        const t = e.changedTouches[i];
+        if (joyTrack.touchId !== null && t.identifier === joyTrack.touchId) {
+          applyJoystickPoint(t.clientX, t.clientY);
+          handled = true;
+        } else if (lookTrack.touchId !== null && t.identifier === lookTrack.touchId) {
+          const dx = t.clientX - lookTrack.lastX;
+          const dy = t.clientY - lookTrack.lastY;
+          lookTrack.lastX = t.clientX;
+          lookTrack.lastY = t.clientY;
+          feedLookDelta(dx, dy, LOOK_SENS_TOUCH);
+          handled = true;
+        }
+      }
+      if (handled) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    const onTouchFinish = (e) => {
+      for (let i = 0; i < e.changedTouches.length; i += 1) {
+        const t = e.changedTouches[i];
+        if (joyTrack.touchId !== null && t.identifier === joyTrack.touchId) {
+          releasePlayJoystick();
+        }
+        if (lookTrack.touchId !== null && t.identifier === lookTrack.touchId) {
+          releasePlayLook();
+        }
+      }
+    };
+    window.addEventListener('touchend', onTouchFinish, { passive: true });
+    window.addEventListener('touchcancel', onTouchFinish, { passive: true });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!state.isMinimalPlay) return;
+      if (joyTrack.touchId === null && joyTrack.pointerId !== null && e.pointerId === joyTrack.pointerId) {
+        applyJoystickPoint(e.clientX, e.clientY);
+      } else if (lookTrack.touchId === null && lookTrack.pointerId !== null && e.pointerId === lookTrack.pointerId) {
+        const dx = e.clientX - lookTrack.lastX;
+        const dy = e.clientY - lookTrack.lastY;
+        lookTrack.lastX = e.clientX;
+        lookTrack.lastY = e.clientY;
+        const sens = e.pointerType === 'mouse' ? LOOK_SENS_MOUSE : LOOK_SENS_TOUCH;
+        feedLookDelta(dx, dy, sens);
+      }
+    });
+
+    const onPointerFinish = (e) => {
+      if (joyTrack.pointerId !== null && e.pointerId === joyTrack.pointerId) {
+        releasePlayJoystick();
+      }
+      if (lookTrack.pointerId !== null && e.pointerId === lookTrack.pointerId) {
+        releasePlayLook();
+      }
+    };
+    window.addEventListener('pointerup', onPointerFinish);
+    window.addEventListener('pointercancel', onPointerFinish);
+
+    window.addEventListener('blur', () => {
+      releasePlayJoystick();
+      releasePlayLook();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        releasePlayJoystick();
+        releasePlayLook();
+      }
+    });
+
+    // 3) Bottom-right quick actions: Jump (⬆️), Floor Stepper (▲/▼), Cycle View (👁️)
+    if (dom.btnPlayJump) {
+      dom.btnPlayJump.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (state.play.menuOpen) setPlayMenuOpen(false);
+        if (state.play.walkMode === 0) {
+          setPlayWalkMode(1);
+        }
+        const inp = ensureGodotInputState();
+        if (inp) inp.jump = true;
+        sendWalkCmd({ op: 'jump' });
+      });
+    }
+
+    if (dom.btnPlayFloorUp) {
+      dom.btnPlayFloorUp.addEventListener('click', () => {
+        if (state.play.menuOpen) setPlayMenuOpen(false);
+        if (state.play.walkMode === 0) setPlayWalkMode(1);
+        sendWalkCmd({ op: 'floor_step', dir: 1 });
+      });
+    }
+
+    if (dom.btnPlayFloorDown) {
+      dom.btnPlayFloorDown.addEventListener('click', () => {
+        if (state.play.menuOpen) setPlayMenuOpen(false);
+        if (state.play.walkMode === 0) setPlayWalkMode(1);
+        sendWalkCmd({ op: 'floor_step', dir: -1 });
+      });
+    }
+
+    if (dom.btnPlayCycleView) {
+      dom.btnPlayCycleView.addEventListener('click', () => {
+        if (state.play.menuOpen) setPlayMenuOpen(false);
+        // Cycle: 1 (Góc 1) -> 2 (Góc 3) -> 0 (Toàn cảnh) -> 1
+        const nextMode = state.play.walkMode === 1 ? 2 : (state.play.walkMode === 2 ? 0 : 1);
+        setPlayWalkMode(nextMode);
+      });
+    }
+
+    // 4) Top-right corner: 🙈 Hide HUD, 👁️ Unhide dot, and ☰ Menu Popover
+    if (dom.btnPlayHideHud) {
+      dom.btnPlayHideHud.addEventListener('click', () => setPlayHudHidden(true));
+    }
+    if (dom.playUnhideDot) {
+      dom.playUnhideDot.addEventListener('click', () => setPlayHudHidden(false));
+    }
+    if (dom.btnPlayMenu) {
+      dom.btnPlayMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setPlayMenuOpen(!state.play.menuOpen);
+      });
+    }
+
+    // Close popover on outside tap anywhere (including when walkMode === 0 passthru)
+    document.addEventListener('pointerdown', (e) => {
+      if (!state.play.menuOpen) return;
+      const target = e.target;
+      if (dom.playMenuPopover?.contains(target) || dom.btnPlayMenu?.contains(target)) {
+        return;
+      }
+      setPlayMenuOpen(false);
+    }, true);
+
+    // 5) Popover actions: Teleports, Toggle Classroom <-> Campus, View modes, Weather, Utilities
+    if (dom.playMenuPopover) {
+      dom.playMenuPopover.addEventListener('click', async (e) => {
+        const tpBtn = e.target.closest('button[data-play-tp]');
+        if (tpBtn) {
+          const tp = tpBtn.dataset.playTp;
+          setPlayMenuOpen(false);
+          const onCampus = state.activeRelPath === MAIN_CAMPUS_MAP_REL && !state.play.inClassroom;
+          if (!onCampus) {
+            state.play.pendingTeleport = tp;
+            state.play.pendingWalkMode = state.play.walkMode === 0 ? 1 : state.play.walkMode;
+            showPlayLoading('🏫 Đang tải Trường Cao Nguyên…');
+            await loadAssetBundle(MAIN_CAMPUS_MAP_REL);
+          } else {
+            if (state.play.walkMode === 0) {
+              setPlayWalkMode(1);
+            }
+            sendWalkCmd({ op: 'teleport', preset: tp, target: tp });
+          }
+          return;
+        }
+
+        const wmBtn = e.target.closest('button[data-play-wmode]');
+        if (wmBtn) {
+          const mode = parseInt(wmBtn.dataset.playWmode, 10);
+          setPlayWalkMode(mode);
+          setPlayMenuOpen(false);
+          return;
+        }
+
+        const envBtn = e.target.closest('button[data-play-env]');
+        if (envBtn) {
+          setPlayEnvPreset(envBtn.dataset.playEnv);
+          return;
+        }
+      });
+    }
+
+    if (dom.btnPlayToggleMap) {
+      dom.btnPlayToggleMap.addEventListener('click', async () => {
+        setPlayMenuOpen(false);
+        const currentlyInClassroom =
+          state.play.inClassroom ||
+          Boolean(state.activeRelPath && state.activeRelPath.includes('lop_hoc_mau'));
+
+        if (currentlyInClassroom) {
+          state.play.pendingTeleport = 'courtyard';
+          state.play.pendingWalkMode = state.play.walkMode === 0 ? 1 : state.play.walkMode;
+          showPlayLoading('🏫 Đang ra Sân Trường…');
+          await loadAssetBundle(MAIN_CAMPUS_MAP_REL);
+        } else {
+          state.play.pendingTeleport = null;
+          state.play.pendingWalkMode = state.play.walkMode === 0 ? 1 : state.play.walkMode;
+          showPlayLoading('📖 Đang vào Lớp Học Mẫu…');
+          await loadAssetBundle(CLASSROOM_MAP_REL);
+        }
+      });
+    }
+
+    if (dom.btnPlaySprint) {
+      dom.btnPlaySprint.addEventListener('click', () => {
+        state.play.sprintLocked = !state.play.sprintLocked;
+        syncPlayUI();
+      });
+    }
+
+    if (dom.btnPlayFullscreen) {
+      dom.btnPlayFullscreen.addEventListener('click', async () => {
+        try {
+          const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+          if (fsEl) {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } else {
+            const root = document.documentElement;
+            if (root.requestFullscreen) await root.requestFullscreen();
+            else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+            else showToast('💡 Trên iPhone: chọn Chia sẻ → Thêm vào MH chính để mở toàn màn hình');
+          }
+        } catch (_) {
+          showToast('💡 Trình duyệt không cho phép bật Toàn màn hình trực tiếp');
+        }
+        syncPlayUI();
+        setPlayMenuOpen(false);
+      });
+    }
+
+    document.addEventListener('fullscreenchange', syncPlayUI);
+    document.addEventListener('webkitfullscreenchange', syncPlayUI);
+
+    if (dom.btnPlayLinkDt) {
+      dom.btnPlayLinkDt.addEventListener('click', () => {
+        setPlayMenuOpen(false);
+        openTunnelModal();
+      });
+    }
+  }
+
   // ==================== BOOTSTRAP ====================
   async function init() {
     bindEvents();
+    bindPlayOverlayEvents();
     syncTransportBarUI();
-    await Promise.all([fetchHealth(), fetchCatalog(), fetchAndRenderTunnelModal()]);
+    syncPlayUI();
 
-    // Poll `/api/catalog` every 1.5s when Hot-Reload is enabled
+    if (state.isMinimalPlay) {
+      state.initialAutoLoadDone = true;
+      showPlayLoading('🏫 Đang tải Trường Cao Nguyên…');
+      // Load campus immediately without blocking on catalog or tunnel polling
+      loadAssetBundle(MAIN_CAMPUS_MAP_REL);
+      fetchHealth();
+      fetchCatalog();
+    } else {
+      await Promise.all([fetchHealth(), fetchCatalog(), fetchAndRenderTunnelModal()]);
+    }
+
+    // Poll `/api/catalog` when Hot-Reload is enabled
     setInterval(() => {
       if (state.hotReload) {
         fetchCatalog({ manual: false });
       }
-    }, 1500);
+    }, state.isMinimalPlay ? 2500 : 1500);
 
     requestAnimationFrame((now) => {
       state.rafLastTime = now;

@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://hd2d/rig.gd" id="1_rig"]
 [ext_resource type="Script" path="res://maps/lop_hoc_mau/lop_hoc_mau_shell.gd" id="2_shell"]
@@ -18,6 +18,7 @@
 [ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/quat_tran_3_canh/quat_tran_3_canh.tscn" id="16_quat_tran"]
 [ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/bo_den_tuyp_led/bo_den_tuyp_led.tscn" id="17_den_led"]
 [ext_resource type="PackedScene" path="res://models/noi_that_lop_hoc/quat_treo_tuong_senko/quat_treo_tuong_senko.tscn" id="18_quat_senko"]
+[ext_resource type="PackedScene" path="res://characters/nguoi_test_1m7/nguoi_test_1m7.tscn" id="19_nguoi_1m7"]
 
 [node name="LopHocMau" type="Node3D"]
 script = ExtResource("1_rig")
@@ -235,3 +236,8 @@ position = Vector3(2.48, 0.0, -3.98)
 
 [node name="ChongGheNhuaXanh" parent="GocLopVaVeSinh" instance=ExtResource("13_ghe_nhua")]
 position = Vector3(3.34, 0.0, 3.86)
+
+[node name="NguoiTest1m7" parent="." instance=ExtResource("19_nguoi_1m7")]
+position = Vector3(0.0, 0.10, 3.45)
+walk_mode = 0
+auto_enter_on_map = true

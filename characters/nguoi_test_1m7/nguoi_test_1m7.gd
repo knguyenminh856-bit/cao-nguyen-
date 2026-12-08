@@ -38,6 +38,7 @@ var _arm_l: Node3D
 var _arm_r: Node3D
 
 var _in_map := false
+var _in_classroom := false
 var _rig: Node
 var _orig_fov := 21.0
 var _orig_dof := true
@@ -213,6 +214,7 @@ func _ready() -> void:
 
 	var p := get_parent()
 	_in_map = (p != null and (p.name == "TruongCaoNguyen" or p.get_node_or_null("CongTrinh") != null))
+	_in_classroom = (p != null and (p.name == "LopHocMau" or p.get_node_or_null("KhuBucGiang") != null))
 
 	_find_rig()
 	_prev_walk_mode = walk_mode
@@ -221,7 +223,9 @@ func _ready() -> void:
 	if _is_web:
 		JavaScriptBridge.eval(
 			"window.__cnWalkQueue = window.__cnWalkQueue || [];" +
-			"window.__cnPopWalk = function(){ return window.__cnWalkQueue.length ? window.__cnWalkQueue.shift() : ''; };",
+			"window.__cnPopWalk = function(){ return window.__cnWalkQueue.length ? window.__cnWalkQueue.shift() : ''; };" +
+			"window.__cnInputState = window.__cnInputState || { active: false, mx: 0, mz: 0, run: false, dyaw: 0, dpitch: 0, jump: false };" +
+			"window.__cnConsumeInput = function(){ var s = window.__cnInputState; var out = JSON.stringify(s); s.dyaw = 0; s.dpitch = 0; s.jump = false; return out; };",
 			true
 		)
 
@@ -287,7 +291,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if Engine.is_editor_hint() or _shot_blocked:
 		return
 
-	if _in_map and e is InputEventKey:
+	if (_in_map or _in_classroom) and e is InputEventKey:
 		var kv := e as InputEventKey
 		if kv.pressed and not kv.echo:
 			if kv.keycode == KEY_F:
@@ -426,6 +430,12 @@ func _teleport_preset(preset: String) -> void:
 		"u_stair_sw":
 			pos = Vector3(14.0, 0.45, 0.9)
 			_look_yaw = PI * 0.5
+		"classroom_front":
+			pos = Vector3(0.0, 0.27, -3.15)
+			_look_yaw = PI
+		"classroom_back":
+			pos = Vector3(0.0, 0.10, 3.45)
+			_look_yaw = 0.0
 		_:
 			return
 	global_position = pos
@@ -651,15 +661,21 @@ func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
 	return 0.0
 
 
+func _sample_classroom_floor_y(xz: Vector2) -> float:
+	if xz.x >= -3.38 and xz.x <= 1.66 and xz.y <= -2.88:
+		return 0.27
+	return 0.10
+
+
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or _shot_blocked:
 		return
 
 	_find_rig()
 
-	# Tự động vào góc nhìn 1 sau 3 frame khi chạy trên Map TruongCaoNguyen
+	# Tự động vào góc nhìn 1 sau 3 frame khi chạy trên Map TruongCaoNguyen hoặc LopHocMau
 	if not _auto_done:
-		if _in_map and auto_enter_on_map:
+		if (_in_map or _in_classroom) and auto_enter_on_map:
 			_frames_ready += 1
 			if _frames_ready >= 3:
 				_auto_done = true
@@ -671,6 +687,9 @@ func _process(delta: float) -> void:
 			_auto_done = true
 
 	# Cầu nối JS từ Web Inspector
+	var web_mx := 0.0
+	var web_mz := 0.0
+	var web_run := false
 	if _is_web:
 		for _i in range(8):
 			var raw: Variant = JavaScriptBridge.eval("window.__cnPopWalk ? window.__cnPopWalk() : ''", true)
@@ -687,11 +706,30 @@ func _process(delta: float) -> void:
 						_teleport_preset(String(cmd.get("preset", "")))
 					"floor_step":
 						_step_floor(1 if int(cmd.get("dir", 1)) >= 0 else -1)
+					"jump":
+						if _on_ground:
+							_vel_y = 4.2
+							_on_ground = false
 					"move_pad":
 						_pad_mx = clampf(float(cmd.get("mx", 0.0)), -1.0, 1.0)
 						_pad_mz = clampf(float(cmd.get("mz", 0.0)), -1.0, 1.0)
 						_look_yaw -= float(cmd.get("yaw_step", cmd.get("yaw_Step", 0.0)))
 						_pad_timer = 0.25
+		var raw_inp: Variant = JavaScriptBridge.eval("window.__cnConsumeInput ? window.__cnConsumeInput() : ''", true)
+		if raw_inp is String and String(raw_inp) != "":
+			var parsed_inp: Variant = JSON.parse_string(String(raw_inp))
+			if parsed_inp is Dictionary:
+				var inp_s: Dictionary = parsed_inp
+				if walk_mode != 0:
+					_look_yaw -= float(inp_s.get("dyaw", 0.0))
+					_look_pitch = clampf(_look_pitch - float(inp_s.get("dpitch", 0.0)), -1.28, 1.28)
+					if bool(inp_s.get("jump", false)) and _on_ground:
+						_vel_y = 4.2
+						_on_ground = false
+					if bool(inp_s.get("active", false)):
+						web_mx = clampf(float(inp_s.get("mx", 0.0)), -1.0, 1.0)
+						web_mz = clampf(float(inp_s.get("mz", 0.0)), -1.0, 1.0)
+						web_run = bool(inp_s.get("run", false))
 
 	var moving := false
 	if walk_mode != 0:
@@ -713,11 +751,15 @@ func _process(delta: float) -> void:
 				_pad_mx = 0.0
 				_pad_mz = 0.0
 
+		ix += web_mx
+		iz += web_mz
+
 		var inp := Vector2(ix, iz)
 		if inp.length() > 1.0:
 			inp = inp.normalized()
 
-		var spd: float = run_speed if Input.is_key_pressed(KEY_SHIFT) else walk_speed
+		var use_run := Input.is_key_pressed(KEY_SHIFT) or web_run
+		var spd: float = run_speed if use_run else walk_speed
 		var fwd_flat := Vector3(-sin(_look_yaw), 0.0, -cos(_look_yaw))
 		var right_flat := Vector3(cos(_look_yaw), 0.0, -sin(_look_yaw))
 		var move_vec := fwd_flat * inp.y + right_flat * inp.x
@@ -725,14 +767,18 @@ func _process(delta: float) -> void:
 
 		if moving:
 			var step := move_vec.normalized() * spd * delta
-			global_position.x = clampf(global_position.x + step.x, -92.0, 92.0)
-			global_position.z = clampf(global_position.z + step.z, -44.0, 48.0)
-			_walk_phase += delta * (10.0 if Input.is_key_pressed(KEY_SHIFT) else 6.8)
+			if _in_classroom:
+				global_position.x = clampf(global_position.x + step.x, -3.15, 3.15)
+				global_position.z = clampf(global_position.z + step.z, -3.15, 3.85)
+			else:
+				global_position.x = clampf(global_position.x + step.x, -92.0, 92.0)
+				global_position.z = clampf(global_position.z + step.z, -44.0, 48.0)
+			_walk_phase += delta * (10.0 if use_run else 6.8)
 			_gen_yaw = lerp_angle(_gen_yaw, atan2(move_vec.x, move_vec.z), clampf(delta * 12.0, 0.0, 1.0))
 		else:
 			_walk_phase = move_toward(_walk_phase, roundf(_walk_phase / PI) * PI, delta * 8.0)
 
-		var target_y := _sample_campus_floor_y(Vector2(global_position.x, global_position.z), global_position.y)
+		var target_y := _sample_classroom_floor_y(Vector2(global_position.x, global_position.z)) if _in_classroom else _sample_campus_floor_y(Vector2(global_position.x, global_position.z), global_position.y)
 		if _vel_y <= 0.0 and absf(target_y - global_position.y) <= 1.15:
 			global_position.y = move_toward(global_position.y, target_y, delta * 26.0)
 			_vel_y = 0.0
@@ -747,7 +793,7 @@ func _process(delta: float) -> void:
 			else:
 				_on_ground = false
 
-		var swing_amp := (0.62 if Input.is_key_pressed(KEY_SHIFT) else 0.44) if (moving and _on_ground) else 0.0
+		var swing_amp := (0.62 if use_run else 0.44) if (moving and _on_ground) else 0.0
 		var swing := sin(_walk_phase) * swing_amp
 		if _leg_l != null:
 			_leg_l.rotation.x = move_toward(_leg_l.rotation.x, swing, delta * 12.0) if swing_amp == 0.0 else swing
@@ -816,6 +862,7 @@ func _process(delta: float) -> void:
 			var payload := {
 				"type": "walk_status",
 				"mode": walk_mode,
+				"in_classroom": _in_classroom,
 				"height": body_height,
 				"eye": eye_height,
 				"x": snappedf(global_position.x, 0.1),
