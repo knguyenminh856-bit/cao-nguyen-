@@ -1,0 +1,902 @@
+[
+  {
+    "id": "g01",
+    "num": 1,
+    "zone": "toa_u",
+    "zone_label": "Tòa U & Thang giữa",
+    "title": "Chân cầu thang chữ Y Tầng 1",
+    "where_to_stand": "Đứng tại sảnh/hành lang tầng 1 trước cửa cầu thang giữa Tòa U",
+    "what_to_shoot": "Nhìn thẳng về phía Bắc lên vế thang giữa đi tới chiếu nghỉ 1.5, ốp tường, lan can và biển/đèn",
+    "img": "/shots/photo_requests/g01.jpg",
+    "cam": {
+      "x": 33.45,
+      "y": 2.0,
+      "z": -17.4,
+      "look_x": 33.45,
+      "look_y": 2.35,
+      "look_z": -24.5
+    },
+    "tp": {
+      "x": 33.45,
+      "y": 0.45,
+      "z": -17.4,
+      "yaw": -0.0,
+      "pitch": 0.0493
+    }
+  },
+  {
+    "id": "g02",
+    "num": 2,
+    "zone": "toa_u",
+    "zone_label": "Tòa U & Thang giữa",
+    "title": "Chiếu nghỉ 1.5 & Hai nhánh lên Tầng 2",
+    "where_to_stand": "Đứng trên chiếu nghỉ giữa tầng 1.5 (giữa thang chữ Y Tòa U)",
+    "what_to_shoot": "Quay về hướng Nam chụp 2 vế thang rẽ trái/phải đi lên tầng 2, tay vịn inox và ô cửa thông gió",
+    "img": "/shots/photo_requests/g02.jpg",
+    "cam": {
+      "x": 33.45,
+      "y": 3.65,
+      "z": -24.8,
+      "look_x": 33.45,
+      "look_y": 4.1,
+      "look_z": -20.2
+    },
+    "tp": {
+      "x": 33.45,
+      "y": 2.15,
+      "z": -24.8,
+      "yaw": -3.1416,
+      "pitch": 0.0867
+    }
+  },
+  {
+    "id": "g03",
+    "num": 3,
+    "zone": "toa_u",
+    "zone_label": "Tòa U & Thang giữa",
+    "title": "Hành lang Tầng 2 & Vách sau sảnh chính",
+    "where_to_stand": "Đứng trên hành lang tầng 2 dãy Bắc Tòa U (gần tâm sảnh giữa)",
+    "what_to_shoot": "Chụp mặt sau bức tường/cửa sổ sảnh đón tầng 2, dầm trần, đèn hành lang và gạch ốp chân tường",
+    "img": "/shots/photo_requests/g03.jpg",
+    "cam": {
+      "x": 29.2,
+      "y": 5.45,
+      "z": -17.1,
+      "look_x": 33.6,
+      "look_y": 5.2,
+      "look_z": -14.8
+    },
+    "tp": {
+      "x": 29.2,
+      "y": 3.85,
+      "z": -17.1,
+      "yaw": -2.0525,
+      "pitch": -0.0483
+    }
+  },
+  {
+    "id": "g04",
+    "num": 4,
+    "zone": "toa_u",
+    "zone_label": "Tòa U & Thang giữa",
+    "title": "Chiếu nghỉ 2.5 & Hai nhánh lên Tầng 3",
+    "where_to_stand": "Đứng trên chiếu nghỉ giữa tầng 2.5 (cầu thang giữa Tòa U)",
+    "what_to_shoot": "Quay về hướng Nam chụp 2 vế thang lên tầng 3, gạch đá mài, lan can và mảng tường thông tầng",
+    "img": "/shots/photo_requests/g04.jpg",
+    "cam": {
+      "x": 33.45,
+      "y": 7.05,
+      "z": -24.8,
+      "look_x": 33.45,
+      "look_y": 7.45,
+      "look_z": -20.2
+    },
+    "tp": {
+      "x": 33.45,
+      "y": 5.55,
+      "z": -24.8,
+      "yaw": -3.1416,
+      "pitch": 0.0759
+    }
+  },
+  {
+    "id": "g05",
+    "num": 5,
+    "zone": "toa_u",
+    "zone_label": "Tòa U & Thang giữa",
+    "title": "Hành lang Tầng 3 dãy Bắc & Miệng thang",
+    "where_to_stand": "Đứng ở hành lang tầng 3 dãy Bắc (cách miệng thang giữa ~6 m về phía Tây)",
+    "what_to_shoot": "Chụp dọc hành lang tầng 3 nhìn qua miệng cầu thang giữa, cửa lớp, lan can và hệ đèn trần",
+    "img": "/shots/photo_requests/g05.jpg",
+    "cam": {
+      "x": 27.6,
+      "y": 8.8,
+      "z": -17.0,
+      "look_x": 34.5,
+      "look_y": 8.6,
+      "look_z": -18.2
+    },
+    "tp": {
+      "x": 27.6,
+      "y": 7.25,
+      "z": -17.0,
+      "yaw": -1.3986,
+      "pitch": -0.0343
+    }
+  },
+  {
+    "id": "g06",
+    "num": 6,
+    "zone": "toa_u",
+    "zone_label": "Tòa U & Thang giữa",
+    "title": "Khoảng thông trần mái chữ A trên thang Tầng 3",
+    "where_to_stand": "Đứng tại đầu cầu thang tầng 3 dãy Bắc Tòa U",
+    "what_to_shoot": "Ngước máy lên chụp toàn bộ khoảng thông trần, kết cấu vì kèo/trần mái tam giác chữ A và ô lấy sáng",
+    "img": "/shots/photo_requests/g06.jpg",
+    "cam": {
+      "x": 33.45,
+      "y": 8.75,
+      "z": -16.1,
+      "look_x": 33.45,
+      "look_y": 10.6,
+      "look_z": -23.5
+    },
+    "tp": {
+      "x": 33.45,
+      "y": 7.25,
+      "z": -16.1,
+      "yaw": 0.0,
+      "pitch": 0.2335
+    }
+  },
+  {
+    "id": "g07",
+    "num": 7,
+    "zone": "toa_u",
+    "zone_label": "Tòa U & Thang giữa",
+    "title": "Mặt sau vòm sảnh chính & Mặt tiền chữ U",
+    "where_to_stand": "Đứng giữa sân gạch đỏ cách bậc tam cấp sảnh chính ~5 m về phía Nam",
+    "what_to_shoot": "Chụp thẳng chính diện sảnh đón, trụ kép, ghế đá sảnh, ban công tầng 2-3 và phần mái chữ A nhô ra",
+    "img": "/shots/photo_requests/g07.jpg",
+    "cam": {
+      "x": 33.45,
+      "y": 2.0,
+      "z": -5.8,
+      "look_x": 33.45,
+      "look_y": 4.6,
+      "look_z": -14.8
+    },
+    "tp": {
+      "x": 33.45,
+      "y": 0.04,
+      "z": -5.8,
+      "yaw": -0.0,
+      "pitch": 0.3228
+    }
+  },
+  {
+    "id": "g08",
+    "num": 8,
+    "zone": "hanh_lang",
+    "zone_label": "Hành lang & Góc",
+    "title": "Hành lang Tầng 1 cánh Tây (PCCC, lọc nước, ghế)",
+    "where_to_stand": "Đứng đầu Bắc hành lang tầng 1 cánh Tây Tòa U",
+    "what_to_shoot": "Chụp dọc hành lang về phía Nam để thấy rõ tủ/bình PCCC, máy lọc nước, chậu cây và băng ghế hành lang",
+    "img": "/shots/photo_requests/g08.jpg",
+    "cam": {
+      "x": 15.65,
+      "y": 2.0,
+      "z": -13.5,
+      "look_x": 15.45,
+      "look_y": 1.7,
+      "look_z": -2.0
+    },
+    "tp": {
+      "x": 15.65,
+      "y": 0.45,
+      "z": -13.5,
+      "yaw": 3.1242,
+      "pitch": -0.0296
+    }
+  },
+  {
+    "id": "g09",
+    "num": 9,
+    "zone": "hanh_lang",
+    "zone_label": "Hành lang & Góc",
+    "title": "Buồng cầu thang góc Tây-Nam Tòa U",
+    "where_to_stand": "Đứng cuối Nam hành lang tầng 1 cánh Tây trước miệng buồng thang",
+    "what_to_shoot": "Chụp hướng vào buồng cầu thang góc Tây-Nam: lam thông gió/khung thép, bậc thang, tay vịn và cửa",
+    "img": "/shots/photo_requests/g09.jpg",
+    "cam": {
+      "x": 16.0,
+      "y": 2.0,
+      "z": 0.9,
+      "look_x": 11.5,
+      "look_y": 1.9,
+      "look_z": 1.1
+    },
+    "tp": {
+      "x": 16.0,
+      "y": 0.45,
+      "z": 0.9,
+      "yaw": 1.6152,
+      "pitch": -0.0311
+    }
+  },
+  {
+    "id": "g10",
+    "num": 10,
+    "zone": "hanh_lang",
+    "zone_label": "Hành lang & Góc",
+    "title": "Hành lang Tầng 2 cánh Đông Tòa U",
+    "where_to_stand": "Đứng đầu Bắc hành lang tầng 2 cánh Đông Tòa U",
+    "what_to_shoot": "Chụp dọc hành lang tầng 2 về phía Nam: lan can, chậu cây cảnh hành lang, cửa lớp và biển phòng",
+    "img": "/shots/photo_requests/g10.jpg",
+    "cam": {
+      "x": 51.35,
+      "y": 5.4,
+      "z": -13.5,
+      "look_x": 51.45,
+      "look_y": 5.1,
+      "look_z": -2.0
+    },
+    "tp": {
+      "x": 51.35,
+      "y": 3.85,
+      "z": -13.5,
+      "yaw": -3.1329,
+      "pitch": -0.0296
+    }
+  },
+  {
+    "id": "g11",
+    "num": 11,
+    "zone": "hanh_lang",
+    "zone_label": "Hành lang & Góc",
+    "title": "Buồng cầu thang góc Đông-Nam Tòa U",
+    "where_to_stand": "Đứng cuối Nam hành lang tầng 2/tầng 1 cánh Đông trước miệng buồng thang",
+    "what_to_shoot": "Chụp vào trong buồng cầu thang góc Đông-Nam: vách lam thép, chiếu nghỉ, tường gạch và lối lên",
+    "img": "/shots/photo_requests/g11.jpg",
+    "cam": {
+      "x": 50.9,
+      "y": 2.0,
+      "z": 0.9,
+      "look_x": 55.5,
+      "look_y": 1.9,
+      "look_z": 1.1
+    },
+    "tp": {
+      "x": 50.9,
+      "y": 0.45,
+      "z": 0.9,
+      "yaw": -1.6142,
+      "pitch": -0.0304
+    }
+  },
+  {
+    "id": "g12",
+    "num": 12,
+    "zone": "hanh_lang",
+    "zone_label": "Hành lang & Góc",
+    "title": "Hẻm bê tông G1 giữa Tòa trái & Tòa U",
+    "where_to_stand": "Đứng đầu Bắc lối đi hẹp giữa Tòa 3 tầng trái và cánh Tây Tòa U",
+    "what_to_shoot": "Chụp dọc hành lang ngoài/hẻm bê tông G1 về phía Nam: bó vỉa bồn G1, cây cau/cây xanh sát tường và mặt hông 2 tòa",
+    "img": "/shots/photo_requests/g12.jpg",
+    "cam": {
+      "x": -0.2,
+      "y": 1.8,
+      "z": -23.0,
+      "look_x": 2.5,
+      "look_y": 1.4,
+      "look_z": -6.0
+    },
+    "tp": {
+      "x": -0.2,
+      "y": 0.028,
+      "z": -23.0,
+      "yaw": -2.9841,
+      "pitch": -0.0103
+    }
+  },
+  {
+    "id": "g13",
+    "num": 13,
+    "zone": "hanh_lang",
+    "zone_label": "Hành lang & Góc",
+    "title": "Bồn cây đầu hồi Nam cánh Tây & Đông Tòa U (G2, G3)",
+    "where_to_stand": "Đứng trên sân bê tông phía Nam bồn G2 (trước đầu hồi cánh Tây Tòa U)",
+    "what_to_shoot": "Chụp toàn cảnh bồn cây G2 sát đầu hồi Nam cánh Tây (và đối chiếu G3 bên Đông): cây cối, ghế đá, gạch ốp hồi",
+    "img": "/shots/photo_requests/g13.jpg",
+    "cam": {
+      "x": 16.5,
+      "y": 2.1,
+      "z": 13.5,
+      "look_x": 10.5,
+      "look_y": 1.5,
+      "look_z": 6.5
+    },
+    "tp": {
+      "x": 16.5,
+      "y": 0.055,
+      "z": 13.5,
+      "yaw": 0.7086,
+      "pitch": -0.0157
+    }
+  },
+  {
+    "id": "g14",
+    "num": 14,
+    "zone": "san_cong",
+    "zone_label": "Sân & Cổng chính",
+    "title": "Toàn cảnh sân gạch đỏ lòng chữ U",
+    "where_to_stand": "Đứng ở mép Nam sân gạch đỏ (trục giữa sân cờ)",
+    "what_to_shoot": "Chụp rộng toàn bộ sân gạch đỏ lòng chữ U, bồn cây/cây cổ thụ trong sân (nếu có), ghế đá và 3 cánh Tòa U",
+    "img": "/shots/photo_requests/g14.jpg",
+    "cam": {
+      "x": 33.45,
+      "y": 2.0,
+      "z": 7.5,
+      "look_x": 33.45,
+      "look_y": 3.5,
+      "look_z": -13.5
+    },
+    "tp": {
+      "x": 33.45,
+      "y": 0.04,
+      "z": 7.5,
+      "yaw": -0.0,
+      "pitch": 0.0907
+    }
+  },
+  {
+    "id": "g15",
+    "num": 15,
+    "zone": "san_cong",
+    "zone_label": "Sân & Cổng chính",
+    "title": "Đảo tròn lễ đài & Cụm cột cờ đôi inox",
+    "where_to_stand": "Đứng trên trục đường chính phía Nam đảo tròn vòng xuyến",
+    "what_to_shoot": "Chụp chính diện bồn hoa tròn trung tâm, bệ đá, cụm cột cờ đôi inox, đèn chiếu/cảnh quan xung quanh",
+    "img": "/shots/photo_requests/g15.jpg",
+    "cam": {
+      "x": 33.45,
+      "y": 1.85,
+      "z": 24.5,
+      "look_x": 33.45,
+      "look_y": 3.2,
+      "look_z": 17.55
+    },
+    "tp": {
+      "x": 33.45,
+      "y": 0.028,
+      "z": 24.5,
+      "yaw": -0.0,
+      "pitch": 0.2293
+    }
+  },
+  {
+    "id": "g16",
+    "num": 16,
+    "zone": "san_cong",
+    "zone_label": "Sân & Cổng chính",
+    "title": "Cụm bồn cây G4 & G5 phía Tây đảo tròn",
+    "where_to_stand": "Đứng trên đại lộ Nam phía Tây-Nam đảo tròn",
+    "what_to_shoot": "Chụp chếch Đông-Bắc bao quát bồn G4 và cánh cỏ G5: loài cây thật, bụi viền, cột đèn, ghế đá/thùng rác",
+    "img": "/shots/photo_requests/g16.jpg",
+    "cam": {
+      "x": 15.5,
+      "y": 1.85,
+      "z": 24.0,
+      "look_x": 22.0,
+      "look_y": 0.8,
+      "look_z": 17.5
+    },
+    "tp": {
+      "x": 15.5,
+      "y": 0.028,
+      "z": 24.0,
+      "yaw": -0.7854,
+      "pitch": -0.0844
+    }
+  },
+  {
+    "id": "g17",
+    "num": 17,
+    "zone": "san_cong",
+    "zone_label": "Sân & Cổng chính",
+    "title": "Cụm bồn cây G6 & G7 phía Đông đảo tròn",
+    "where_to_stand": "Đứng trên đại lộ Nam phía Đông-Nam đảo tròn",
+    "what_to_shoot": "Chụp chếch Tây-Bắc bao quát cánh cỏ G6 và bồn G7: cây bóng mát, cây cảnh, cột đèn và rãnh thoát nước",
+    "img": "/shots/photo_requests/g17.jpg",
+    "cam": {
+      "x": 51.5,
+      "y": 1.85,
+      "z": 24.0,
+      "look_x": 45.0,
+      "look_y": 0.8,
+      "look_z": 17.5
+    },
+    "tp": {
+      "x": 51.5,
+      "y": 0.028,
+      "z": 24.0,
+      "yaw": 0.7854,
+      "pitch": -0.0844
+    }
+  },
+  {
+    "id": "g18",
+    "num": 18,
+    "zone": "san_cong",
+    "zone_label": "Sân & Cổng chính",
+    "title": "Bồn cây G8 sát hàng rào Nam (trái Nhà bảo vệ)",
+    "where_to_stand": "Đứng trên sân bê tông phía Bắc-Tây bồn G8",
+    "what_to_shoot": "Chụp toàn bộ dải bồn G8 dọc rào Nam: các bụi nguyệt quế cắt tròn, cây lớn, bảng tin/ghế đá sát rào",
+    "img": "/shots/photo_requests/g18.jpg",
+    "cam": {
+      "x": 11.0,
+      "y": 1.75,
+      "z": 27.5,
+      "look_x": 14.5,
+      "look_y": 1.1,
+      "look_z": 33.5
+    },
+    "tp": {
+      "x": 11.0,
+      "y": 0.028,
+      "z": 27.5,
+      "yaw": -2.6135,
+      "pitch": -0.0687
+    }
+  },
+  {
+    "id": "g19",
+    "num": 19,
+    "zone": "san_cong",
+    "zone_label": "Sân & Cổng chính",
+    "title": "Bồn cây G9 sát hàng rào Nam (Đông Cổng chính)",
+    "where_to_stand": "Đứng trên sân bê tông phía Bắc-Đông bồn G9",
+    "what_to_shoot": "Chụp dải bồn G9 phía Đông cổng chính: bụi cắt tỉa, cây bóng mát, cột đèn sân và mép hàng rào Nam",
+    "img": "/shots/photo_requests/g19.jpg",
+    "cam": {
+      "x": 49.0,
+      "y": 1.75,
+      "z": 27.5,
+      "look_x": 45.5,
+      "look_y": 1.1,
+      "look_z": 33.5
+    },
+    "tp": {
+      "x": 49.0,
+      "y": 0.028,
+      "z": 27.5,
+      "yaw": 2.6135,
+      "pitch": -0.0687
+    }
+  },
+  {
+    "id": "g20",
+    "num": 20,
+    "zone": "san_cong",
+    "zone_label": "Sân & Cổng chính",
+    "title": "Mặt sau & hai hông Nhà bảo vệ mái chữ A",
+    "where_to_stand": "Đứng bên trong sân trường ngay phía Đông-Bắc Nhà bảo vệ",
+    "what_to_shoot": "Chụp rõ mặt sau (hướng Bắc) và hông Đông/Tây Nhà bảo vệ mái chữ A: cửa sổ, cửa đi, cục nóng điều hòa, mái tôn",
+    "img": "/shots/photo_requests/g20.jpg",
+    "cam": {
+      "x": 26.2,
+      "y": 1.8,
+      "z": 29.8,
+      "look_x": 23.6,
+      "look_y": 1.85,
+      "look_z": 34.8
+    },
+    "tp": {
+      "x": 26.2,
+      "y": 0.028,
+      "z": 29.8,
+      "yaw": 2.6621,
+      "pitch": 0.0482
+    }
+  },
+  {
+    "id": "g21",
+    "num": 21,
+    "zone": "toa_trai",
+    "zone_label": "Tòa 3 tầng trái",
+    "title": "Hành lang mặt Đông Tòa 3 tầng trái (Tầng 1)",
+    "where_to_stand": "Đứng gần đầu Bắc hành lang mặt Đông tầng 1 Tòa 3 tầng trái",
+    "what_to_shoot": "Chụp dọc hành lang về phía Nam: ghế đá mài vàng, lan can/cột tròn, bảng phòng, PCCC và vật dụng đặt dọc hành lang",
+    "img": "/shots/photo_requests/g21.jpg",
+    "cam": {
+      "x": -7.65,
+      "y": 2.0,
+      "z": -18.5,
+      "look_x": -7.65,
+      "look_y": 1.9,
+      "look_z": -5.0
+    },
+    "tp": {
+      "x": -7.65,
+      "y": 0.45,
+      "z": -18.5,
+      "yaw": -3.1416,
+      "pitch": -0.0074
+    }
+  },
+  {
+    "id": "g22",
+    "num": 22,
+    "zone": "toa_trai",
+    "zone_label": "Tòa 3 tầng trái",
+    "title": "Cầu thang đầu Bắc & đầu Nam Tòa 3 tầng trái",
+    "where_to_stand": "Đứng tại hành lang tầng 1 trước cửa buồng thang đầu Nam (và đối chiếu đầu Bắc) Tòa trái",
+    "what_to_shoot": "Chụp rõ cửa vào buồng thang, tay vịn đôi inox, bậc đá mài 2 màu và vách tường chân cầu thang",
+    "img": "/shots/photo_requests/g22.jpg",
+    "cam": {
+      "x": -7.65,
+      "y": 2.0,
+      "z": -2.5,
+      "look_x": -10.5,
+      "look_y": 2.4,
+      "look_z": 0.4
+    },
+    "tp": {
+      "x": -7.65,
+      "y": 0.45,
+      "z": -2.5,
+      "yaw": 2.3649,
+      "pitch": 0.0981
+    }
+  },
+  {
+    "id": "g23",
+    "num": 23,
+    "zone": "toa_trai",
+    "zone_label": "Tòa 3 tầng trái",
+    "title": "Cửa sau phía Tây & Khu bể nước ngầm sau Tòa trái",
+    "where_to_stand": "Đứng trên lối đi gạch lục giác phía Tây nhìn sang cửa xếp sảnh sau Tòa trái",
+    "what_to_shoot": "Chụp cửa sắt xếp phía Tây, thềm bê tông có tấm đan lỗ, bồn gạch và nắp bể nước ngầm/trụ cứu hỏa (nếu có)",
+    "img": "/shots/photo_requests/g23.jpg",
+    "cam": {
+      "x": -23.0,
+      "y": 1.85,
+      "z": -11.55,
+      "look_x": -15.8,
+      "look_y": 1.8,
+      "look_z": -11.55
+    },
+    "tp": {
+      "x": -23.0,
+      "y": 0.055,
+      "z": -11.55,
+      "yaw": -1.5708,
+      "pitch": 0.0271
+    }
+  },
+  {
+    "id": "g24",
+    "num": 24,
+    "zone": "toa_trai",
+    "zone_label": "Tòa 3 tầng trái",
+    "title": "Đầu hồi Nam Tòa 3 tầng trái & Biển Trung tâm KNSP",
+    "where_to_stand": "Đứng trên sân bê tông phía Nam đối diện đầu hồi Tòa 3 tầng trái",
+    "what_to_shoot": "Chụp chính diện đầu hồi Nam: bảng chữ Trung tâm Kỹ năng Sư phạm, cửa sổ, bồn gạch chân tường và bậc tam cấp",
+    "img": "/shots/photo_requests/g24.jpg",
+    "cam": {
+      "x": -11.1,
+      "y": 1.9,
+      "z": 11.2,
+      "look_x": -11.1,
+      "look_y": 4.2,
+      "look_z": 3.3
+    },
+    "tp": {
+      "x": -11.1,
+      "y": 0.028,
+      "z": 11.2,
+      "yaw": -0.0,
+      "pitch": 0.3205
+    }
+  },
+  {
+    "id": "g25",
+    "num": 25,
+    "zone": "san_td_tay",
+    "zone_label": "Sân TD & Khu Tây",
+    "title": "Sân bóng chuyền xám #1 (góc Đông-Bắc sân TD)",
+    "where_to_stand": "Đứng ở góc Đông-Bắc sân thể dục (cạnh sân bóng chuyền #1)",
+    "what_to_shoot": "Chụp bao quát sân bóng chuyền #1: hướng căng lưới, 2 cột lưới đối trọng, vạch sơn sân và khoảng đệm xung quanh",
+    "img": "/shots/photo_requests/g25.jpg",
+    "cam": {
+      "x": -49.5,
+      "y": 2.0,
+      "z": -22.5,
+      "look_x": -56.55,
+      "look_y": 1.2,
+      "look_z": -18.15
+    },
+    "tp": {
+      "x": -49.5,
+      "y": 0.18,
+      "z": -22.5,
+      "yaw": 2.1236,
+      "pitch": -0.0639
+    }
+  },
+  {
+    "id": "g26",
+    "num": 26,
+    "zone": "san_td_tay",
+    "zone_label": "Sân TD & Khu Tây",
+    "title": "Sân bóng rổ màu cam (góc Đông-Nam sân TD)",
+    "where_to_stand": "Đứng gần góc Đông-Nam sân bóng rổ trên nền sân thể dục",
+    "what_to_shoot": "Chụp chéo qua toàn sân bóng rổ màu cam: 2 trụ rổ Bắc/Nam, vạch 3 điểm, khu vực chữ nhật dưới rổ và mặt sân",
+    "img": "/shots/photo_requests/g26.jpg",
+    "cam": {
+      "x": -49.5,
+      "y": 2.1,
+      "z": 12.2,
+      "look_x": -56.55,
+      "look_y": 2.0,
+      "look_z": 1.5
+    },
+    "tp": {
+      "x": -49.5,
+      "y": 0.18,
+      "z": 12.2,
+      "yaw": 0.5826,
+      "pitch": 0.0211
+    }
+  },
+  {
+    "id": "g27",
+    "num": 27,
+    "zone": "san_td_tay",
+    "zone_label": "Sân TD & Khu Tây",
+    "title": "Sân bóng chuyền xám #2 (góc Tây-Nam sân TD)",
+    "where_to_stand": "Đứng phía Đông-Nam sân bóng chuyền #2 nhìn sang hướng Tây-Bắc",
+    "what_to_shoot": "Chụp toàn sân bóng chuyền #2: vị trí 2 trụ căng lưới, ghế trọng tài, khoảng cách tới hàng rào Tây và thảm cỏ Nam",
+    "img": "/shots/photo_requests/g27.jpg",
+    "cam": {
+      "x": -65.5,
+      "y": 2.0,
+      "z": 9.5,
+      "look_x": -72.5,
+      "look_y": 1.2,
+      "look_z": 2.9
+    },
+    "tp": {
+      "x": -65.5,
+      "y": 0.18,
+      "z": 9.5,
+      "yaw": 0.8148,
+      "pitch": -0.055
+    }
+  },
+  {
+    "id": "g28",
+    "num": 28,
+    "zone": "san_td_tay",
+    "zone_label": "Sân TD & Khu Tây",
+    "title": "Bản dốc bê tông phía Nam sân thể dục",
+    "where_to_stand": "Đứng trên nhánh đường bê tông phía Nam nhìn lên dốc sân thể dục",
+    "what_to_shoot": "Chụp thẳng bản dốc kết nối sân thể dục (+0.18 m) xuống đường bê tông (+0.028 m), bó vỉa hai bên và rãnh thoát nước",
+    "img": "/shots/photo_requests/g28.jpg",
+    "cam": {
+      "x": -58.0,
+      "y": 1.8,
+      "z": 21.0,
+      "look_x": -58.0,
+      "look_y": 0.7,
+      "look_z": 14.5
+    },
+    "tp": {
+      "x": -58.0,
+      "y": 0.028,
+      "z": 21.0,
+      "yaw": -0.0,
+      "pitch": -0.1343
+    }
+  },
+  {
+    "id": "g29",
+    "num": 29,
+    "zone": "san_td_tay",
+    "zone_label": "Sân TD & Khu Tây",
+    "title": "Ngã ba đường gạch lục giác khu Tây",
+    "where_to_stand": "Đứng tại đoạn ngoặt phía Nam của tuyến đường gạch đỏ/lục giác khu Tây",
+    "what_to_shoot": "Chụp ngược lên ngã ba nối cửa Đông sân thể dục với nhánh chạy dọc về Tòa trái và đại lộ Nam",
+    "img": "/shots/photo_requests/g29.jpg",
+    "cam": {
+      "x": -44.0,
+      "y": 1.85,
+      "z": 16.5,
+      "look_x": -45.57,
+      "look_y": 0.6,
+      "look_z": 4.0
+    },
+    "tp": {
+      "x": -44.0,
+      "y": 0.055,
+      "z": 16.5,
+      "yaw": 0.1249,
+      "pitch": -0.0796
+    }
+  },
+  {
+    "id": "g30",
+    "num": 30,
+    "zone": "san_td_tay",
+    "zone_label": "Sân TD & Khu Tây",
+    "title": "Đỉnh đường gạch Tây-Bắc & Vườn cây ăn quả góc Tây-Bắc",
+    "where_to_stand": "Đứng trên thảm cỏ phía Bắc sân bóng chuyền #1 nhìn về góc Tây-Bắc",
+    "what_to_shoot": "Chụp toàn cảnh góc vườn Tây-Bắc: đoạn kết thúc đường gạch, cây mít/bồ đề/cây ăn quả thực tế và hàng rào góc NW",
+    "img": "/shots/photo_requests/g30.jpg",
+    "cam": {
+      "x": -39.5,
+      "y": 2.0,
+      "z": -29.0,
+      "look_x": -22.0,
+      "look_y": 1.5,
+      "look_z": -25.5
+    },
+    "tp": {
+      "x": -39.5,
+      "y": 0.0,
+      "z": -29.0,
+      "yaw": -1.7682,
+      "pitch": -0.005
+    }
+  },
+  {
+    "id": "g31",
+    "num": 31,
+    "zone": "san_td_tay",
+    "zone_label": "Sân TD & Khu Tây",
+    "title": "Thảm cỏ rộng góc Tây-Nam (phía Nam sân BC #2)",
+    "where_to_stand": "Đứng ở rìa Đông thảm cỏ Tây-Nam nhìn chếch về góc hàng rào Tây-Nam",
+    "what_to_shoot": "Chụp thảm cỏ rộng góc Tây-Nam: cây bóng mát/cây hàng rào (nếu có), trụ đèn, mương thoát hoặc khoảng trống tự nhiên",
+    "img": "/shots/photo_requests/g31.jpg",
+    "cam": {
+      "x": -55.0,
+      "y": 2.1,
+      "z": 24.5,
+      "look_x": -74.0,
+      "look_y": 1.2,
+      "look_z": 12.0
+    },
+    "tp": {
+      "x": -55.0,
+      "y": 0.028,
+      "z": 24.5,
+      "yaw": 0.9889,
+      "pitch": -0.0184
+    }
+  },
+  {
+    "id": "g32",
+    "num": 32,
+    "zone": "san_td_tay",
+    "zone_label": "Sân TD & Khu Tây",
+    "title": "Khu vực ô vàng-cam X=[-30..-12], Z=[+25..+35.8] sát rào Nam",
+    "where_to_stand": "Đứng trên đường bê tông phía Nam tại khoảng X = -21 nhìn thẳng về hàng rào Nam",
+    "what_to_shoot": "Xác nhận công trình/hạng mục thực tế nằm trong vùng X=[-30..-12], Z=[+25..+35.8] sát rào Nam (bãi tập, bồn cây, sân phụ hay nhà chứa)",
+    "img": "/shots/photo_requests/g32.jpg",
+    "cam": {
+      "x": -34.0,
+      "y": 2.4,
+      "z": 23.0,
+      "look_x": -16.0,
+      "look_y": 1.1,
+      "look_z": 33.5
+    },
+    "tp": {
+      "x": -34.0,
+      "y": 0.028,
+      "z": 23.0,
+      "yaw": -2.0989,
+      "pitch": -0.0249
+    }
+  },
+  {
+    "id": "g33",
+    "num": 33,
+    "zone": "nha_xe_dong",
+    "zone_label": "Nhà xe & Khu Đông",
+    "title": "Cửa vào phía Tây nhà xe dãy Bắc & Hàng xe đậu",
+    "where_to_stand": "Đứng ngay ngoài đầu hồi Tây nhà xe dãy Bắc nhìn xuyên dọc hành lang nhà xe",
+    "what_to_shoot": "Chụp bản dốc lối vào, bó vỉa vàng cam, kết cấu khung kèo thép và hàng xe máy/xe đạp thực tế đậu bên trong",
+    "img": "/shots/photo_requests/g33.jpg",
+    "cam": {
+      "x": -12.5,
+      "y": 1.8,
+      "z": -31.4,
+      "look_x": 8.0,
+      "look_y": 1.5,
+      "look_z": -31.4
+    },
+    "tp": {
+      "x": -12.5,
+      "y": 0.028,
+      "z": -31.4,
+      "yaw": -1.5708,
+      "pitch": -0.0038
+    }
+  },
+  {
+    "id": "g34",
+    "num": 34,
+    "zone": "nha_xe_dong",
+    "zone_label": "Nhà xe & Khu Đông",
+    "title": "Góc cua vát miter Đông-Bắc nhà xe",
+    "where_to_stand": "Đứng gần cuối Đông dãy nhà xe Bắc nhìn vào đoạn cua xiên Đông-Bắc",
+    "what_to_shoot": "Chụp góc cua miter nối dãy Bắc sang dãy Đông: mối nối kèo mái, hàng cột trong/ngoài và khoảng hở với hàng rào Đông-Bắc",
+    "img": "/shots/photo_requests/g34.jpg",
+    "cam": {
+      "x": 57.5,
+      "y": 1.85,
+      "z": -31.4,
+      "look_x": 65.0,
+      "look_y": 1.6,
+      "look_z": -24.5
+    },
+    "tp": {
+      "x": 57.5,
+      "y": 0.035,
+      "z": -31.4,
+      "yaw": -2.3146,
+      "pitch": 0.0015
+    }
+  },
+  {
+    "id": "g35",
+    "num": 35,
+    "zone": "nha_xe_dong",
+    "zone_label": "Nhà xe & Khu Đông",
+    "title": "Nhà xe dãy Đông & Bồn đất/cỏ hẹp hông Đông Tòa U",
+    "where_to_stand": "Đứng ngay phía Nam đầu hồi dãy nhà xe Đông nhìn về hướng Bắc",
+    "what_to_shoot": "Chụp dọc dãy nhà xe Đông, hàng xe đậu, dải bồn đất/cỏ hẹp dọc hông Đông Tòa U và các cây trồng (nếu có) trong bồn",
+    "img": "/shots/photo_requests/g35.jpg",
+    "cam": {
+      "x": 66.5,
+      "y": 1.85,
+      "z": 6.0,
+      "look_x": 66.5,
+      "look_y": 1.5,
+      "look_z": -10.0
+    },
+    "tp": {
+      "x": 66.5,
+      "y": 0.028,
+      "z": 6.0,
+      "yaw": -0.0,
+      "pitch": -0.0049
+    }
+  },
+  {
+    "id": "g36",
+    "num": 36,
+    "zone": "nha_xe_dong",
+    "zone_label": "Nhà xe & Khu Đông",
+    "title": "Thảm cỏ phía Đông & Cổng phụ đường Y Wang",
+    "where_to_stand": "Đứng trên thảm cỏ phía Đông (cách cổng phụ ~9 m về phía Tây) nhìn ra đường Y Wang",
+    "what_to_shoot": "Chụp cổng phụ cạnh Đông, 2 trụ cổng gạch, ngưỡng bê tông, dải cỏ phía Đông và cây xanh dọc rào Đông",
+    "img": "/shots/photo_requests/g36.jpg",
+    "cam": {
+      "x": 73.0,
+      "y": 1.85,
+      "z": 19.2,
+      "look_x": 82.5,
+      "look_y": 1.8,
+      "look_z": 19.2
+    },
+    "tp": {
+      "x": 73.0,
+      "y": 0.0,
+      "z": 19.2,
+      "yaw": -1.5708,
+      "pitch": 0.0263
+    }
+  }
+]

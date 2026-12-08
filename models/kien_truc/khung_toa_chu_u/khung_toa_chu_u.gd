@@ -88,7 +88,7 @@ func _build(root: Node3D) -> void:
 
 	# Bảng vật liệu HD-2D 4-tone hue-shifted ramps chuẩn 32 texels/u (Vòng 3 — Khôi phục shader chuyên dụng Palette._amat(1..4) & Palette._smat(20/26))
 	mats["hoc_toi_thang"] = Kit._smat(11, ["#07080c", "#0b0d14", "#10131c", "#161a26"], {"texel": 32.0, "rough": 0.98, "spec": 0.0, "bump": 0.0})
-	mats["lam_trang_sang"] = Palette._smat(26, ["#d2d8e4", "#e3e8f1", "#f3f6fb", "#ffffff"], {"rough": 0.80, "spec": 0.14, "bump": 0.01})
+	mats["lam_trang_sang"] = Palette._smat(11, ["#dce1ea", "#e8ecf2", "#f4f6fa", "#ffffff"], {"rough": 0.80, "spec": 0.14, "bump": 0.008})
 	mats["tuong_thang_ram"] = Palette._smat(26, ["#b5a488", "#cab99c", "#ded0b4", "#efe3cb"], {"rough": 0.86, "spec": 0.14, "bump": 0.02})
 	mats["bac_da_sang"] = Palette._smat(26, ["#a69e92", "#beb5a8", "#d6cdc0", "#eae2d5"], {"rough": 0.62, "spec": 0.32, "bump": 0.02})
 	mats["cap_lan_can_hong_kem"] = Palette._smat(26, ["#c99a86", "#ddb09c", "#eec7b4", "#f9dfd1"], {"rough": 0.42, "spec": 0.46, "bump": 0.015})
@@ -119,7 +119,7 @@ func _build(root: Node3D) -> void:
 
 	# Inox 304 phản xạ theo hướng nhìn (Palette._smat(20)), khung cửa xám-xanh phấn dịu, kính phản quang sạch 0% đốm 2x2 & đèn LED dịu không cháy lóa
 	mats["go_mui_bac"] = Palette._smat(26, ["#3b2622", "#52362e", "#6b483d", "#875f50"], {"rough": 0.62, "spec": 0.32, "bump": 0.02})
-	mats["co_bac_trang_kem"] = Palette._smat(26, ["#c8c2ba", "#dcd6cd", "#eee9e0", "#fcfaf5"], {"rough": 0.72, "spec": 0.28, "bump": 0.02})
+	mats["co_bac_trang_kem"] = Palette._smat(11, ["#d6d1ca", "#e4dfd7", "#f1ede5", "#fcfaf5"], {"rough": 0.80, "spec": 0.14, "bump": 0.008})
 	mats["inox_bong"] = Palette._smat(20, ["#525c69", "#7e8998", "#b9c4d2", "#f6faff"], {"rough": 0.14, "spec": 0.98, "bump": 0.022})
 	mats["inox_thang_bong"] = mats["inox_bong"]
 	mats["bantran_bong_den"] = Palette._smat(11, ["#eef3f8", "#f5f8fc", "#fbfdff", "#ffffff"], {"rough": 0.24, "spec": 0.55, "bump": 0.0, "emissive": 0.92, "emit_color": Color(0.99, 0.98, 0.95)})
@@ -616,18 +616,27 @@ func _build_floor_cores(b: Builder, f: int, f_cnt: int, y0: float, y1: float) ->
 	# Tường Bắc buồng thang [-3.38 .. +3.38] để mở thật cho _build_north_stairwell_wall_and_openings dựng ô cửa 3 tầng
 	_box_mm(b, "tuong_kem", X_W_ROOM_END, y0, Z_MIN, -3.38, y1, Z_N_ROOM_END, lo_w, hi_w, false)
 	_box_mm(b, "tuong_kem", 3.38, y0, Z_MIN, X_E_ROOM_START, y1, Z_N_ROOM_END, lo_w, hi_w, false)
+	var g_zn := Z_N_ROOM_END - 0.30
+	var z_side_end := g_zn if f > 0 else Z_N_ROOM_END
 	# Hai vách ngăn buồng thang trái/phải sơn vàng kem ấm nắng trong nhà
-	_box_mm(b, "tuong_kem", -3.38, y0, -14.42, -3.18, y1, Z_N_ROOM_END, lo_stair_in, hi_stair_in, false)
-	_box_mm(b, "tuong_kem", 3.18, y0, -14.42, 3.38, y1, Z_N_ROOM_END, lo_stair_in, hi_stair_in, false)
+	_box_mm(b, "tuong_kem", -3.38, y0, -14.42, -3.18, y1, z_side_end, lo_stair_in, hi_stair_in, false)
+	_box_mm(b, "tuong_kem", 3.18, y0, -14.42, 3.38, y1, z_side_end, lo_stair_in, hi_stair_in, false)
 
-	if f < f_cnt - 1:
-		# Tầng 1 & 2: mở cổng đại sảnh X in [-2.65 .. +2.65] tại Z = -6.55
-		var g_zn := Z_N_ROOM_END - 0.30
+	if f == 0:
+		# Tầng 1: mở cổng đại sảnh X in [-2.65 .. +2.65] tại Z = -6.55
 		var g_yh := minf(y0 + 2.65, y1)
 		_box_mm(b, "tuong_kem", -3.18, y0, g_zn, -2.65, y1, Z_N_ROOM_END, lo_w, hi_w, false)
 		_box_mm(b, "tuong_kem", 2.65, y0, g_zn, 3.18, y1, Z_N_ROOM_END, lo_w, hi_w, false)
 		if y1 > g_yh:
 			_box_mm(b, "tuong_kem", -2.65, g_yh, g_zn, 2.65, y1, Z_N_ROOM_END, lo_w, hi_w, true)
+	else:
+		# Tầng 2 & 3: mở thông hoàn toàn buồng thang X in [-3.174 .. +3.174] tại Z = -6.55 với trụ trắng & dầm lanh-tô ngang
+		var g_yh_open := y1 - 0.36
+		var lo_pil := Color(0.90, 0.91, 0.94)
+		_box_mm(b, "cot_trang", -3.38, y0, g_zn, -3.174, g_yh_open, Z_N_ROOM_END, lo_pil, Color.WHITE, false)
+		_box_mm(b, "cot_trang", 3.174, y0, g_zn, 3.38, g_yh_open, Z_N_ROOM_END, lo_pil, Color.WHITE, false)
+		_box_mm(b, "cot_trang", -3.38, g_yh_open, g_zn - 0.015, 3.38, g_yh_open + 0.04, Z_N_ROOM_END + 0.015, Color(0.88, 0.90, 0.94), Color.WHITE, true)
+		_box_mm(b, "tuong_kem", -3.38, g_yh_open + 0.04, g_zn, 3.38, y1, Z_N_ROOM_END, lo_w, hi_w, true)
 
 	if f == 0:
 		# Viền tường bịt kín mép sàn tầng 1 mặt Bắc (tách 2 bên buồng thang, cao đủ 0.22u dưới mái tôn) & Tây/Đông
@@ -706,25 +715,6 @@ func _build_floor_cores(b: Builder, f: int, f_cnt: int, y0: float, y1: float) ->
 				_box_mm(b, "tuong_kem", minf(x_skin_in, x_out), y1, 10.55, maxf(x_skin_in, x_out), y1 + 0.22, 10.68, lo_w, hi_w, false)
 				_box_mm(b, "tuong_kem", minf(x_skin_in, x_out), y1, 14.28, maxf(x_skin_in, x_out), y1 + 0.22, Z_MAX - 0.02, lo_w, hi_w, false)
 
-	# Khối tường hội trường trung tâm tầng trên cùng nhích ra z = -5.45: giữ thông sảnh thang ra tới Z = -5.78 + mở 2 cửa thông hành lang Trái/Phải
-	if f == f_cnt - 1:
-		_box_mm(b, "tuong_kem", -2.98, y0, -5.78, 2.98, y1, -5.45, lo_w, hi_w, false)
-		_box_mm(b, "tuong_kem", -3.18, y0, -5.58, -2.98, y1, -5.45, lo_w, hi_w, false)
-		_box_mm(b, "tuong_kem", 2.98, y0, -5.58, 3.18, y1, -5.45, lo_w, hi_w, false)
-		var h_door_top := minf(y0 + 2.20, y1)
-		for side_x: float in [-1.0, 1.0]:
-			var sx0 := -4.40 if side_x < 0.0 else 3.18
-			var sx1 := -3.18 if side_x < 0.0 else 4.40
-			var fx0 := sx0 - 0.02
-			var fx1 := sx1 + 0.02
-			_box_mm(b, "tuong_kem", sx0, y0, Z_N_ROOM_END, sx1, y1, -6.48, lo_w, hi_w, false)
-			_box_mm(b, "tuong_kem", sx0, y0, -5.58, sx1, y1, -5.45, lo_w, hi_w, false)
-			if y1 > h_door_top:
-				_box_mm(b, "tuong_kem", sx0, h_door_top, -6.48, sx1, y1, -5.58, lo_w, hi_w, true)
-			_box_mm(b, "cot_trang", fx0, y0, -6.48, fx1, h_door_top, -6.44, Color(0.88, 0.90, 0.93), Color.WHITE, false)
-			_box_mm(b, "cot_trang", fx0, y0, -5.62, fx1, h_door_top, -5.58, Color(0.88, 0.90, 0.93), Color.WHITE, false)
-			_box_mm(b, "cot_trang", fx0, h_door_top - 0.06, -6.48, fx1, h_door_top, -5.58, Color(0.88, 0.90, 0.93), Color.WHITE, true)
-
 
 func _build_stairwell_corridor_gate_x(b: Builder, x_in_edge: float, w_side: float, y0: float) -> void:
 	# Cửa sắt xếp hành lang Tầng 1 vào 2 buồng thang biên SW/SE lùi hốc 12cm + xếp gọn ~30% [12.98..13.76] có khe nhìn xuyên rõ (Góc 11: IMG_5268, s021)
@@ -794,7 +784,7 @@ func _build_floor_slabs(b: Builder, f: int, f_cnt: int, y0: float, y1: float) ->
 		_box_mm(b, "cot_trang", X_E_CORR_START - 0.03, y0, z_n_edge, x_e_edge, y1, Z_MAX + 0.04, lo_s, Color.WHITE, true)
 		_box_mm(b, "cot_trang", X_W_CORR_END + 0.03, y0, z_n_edge, -4.48, y1, Z_N_CORR_END + 0.03, lo_s, Color.WHITE, true)
 		_box_mm(b, "cot_trang", 4.48, y0, z_n_edge, X_E_CORR_START - 0.03, y1, Z_N_CORR_END + 0.03, lo_s, Color.WHITE, true)
-		_box_mm(b, "cot_trang", -4.48, y0, Z_MIN + 0.05, 4.48, y1, -5.45, Color(0.75, 0.77, 0.82), Color(0.83, 0.85, 0.89), true)
+		_box_mm(b, "cot_trang", -4.48, y0 + 0.002, Z_MIN + 0.05, 4.48, y1, Z_N_CORR_END + 0.03, Color(0.91, 0.92, 0.95), Color.WHITE, true)
 		return
 
 	# Sàn Tầng 2 (y1 = 3.85) & Tầng 3 (y1 = 7.25): tách bản trần chịu lực dưới (y0..y_tile0) và lớp gạch lát + diềm trắng trên (y_tile0..y1), 0% Z-fighting
@@ -885,7 +875,7 @@ func _build_floor_slabs(b: Builder, f: int, f_cnt: int, y0: float, y1: float) ->
 
 	_box_mm(b, "gach_hanh_lang_kem", X_W_CORR_END, y_tile0, zn_in, -3.38, y1, Z_N_CORR_END, lo_fl, Color.WHITE, false)
 	_box_mm(b, "gach_hanh_lang_kem", 3.38, y_tile0, zn_in, X_E_CORR_START, y1, Z_N_CORR_END, lo_fl, Color.WHITE, false)
-	var z_y_lobby_end := -5.78 if f == 1 else Z_N_ROOM_END
+	var z_y_lobby_end := Z_N_ROOM_END
 	_box_mm(b, "gach_hanh_lang_kem", -3.38, y_tile0, -8.35, -3.18, y1, Z_N_CORR_END, lo_fl, Color.WHITE, false)
 	_box_mm(b, "gach_hanh_lang_kem", 3.18, y_tile0, -8.35, 3.38, y1, Z_N_CORR_END, lo_fl, Color.WHITE, false)
 	_box_mm(b, "gach_lat_sanh_kem", -3.18, y_tile0, -8.35, 3.18, y1, z_y_lobby_end, Color(0.96, 0.95, 0.93), Color.WHITE, false)
@@ -985,7 +975,7 @@ func _build_inner_colonnade_and_openings(b: Builder, f: int, f_cnt: int, y0: flo
 	var beam_gap := 4.48 if f == f_cnt - 1 else 3.05
 	_box_mm(b, "cot_trang", x_w_col - 0.14, y1 - cur_lintel_h, z_n_col - 0.14, -beam_gap, y1, z_n_col + 0.16, lo_bm, Color.WHITE, true)
 	_box_mm(b, "cot_trang", beam_gap, y1 - cur_lintel_h, z_n_col - 0.14, x_e_col + 0.14, y1, z_n_col + 0.16, lo_bm, Color.WHITE, true)
-	if f < f_cnt - 1 and (f != 1 or not show_portico):
+	if f < f_cnt - 1:
 		_box_mm(b, "cot_trang", -3.05, y1 - cur_lintel_h, z_n_col - 0.14, 3.05, y1, z_n_col + 0.16, lo_bm, Color.WHITE, true)
 
 	# Hệ dầm ngang trần hành lang dãy Bắc dừng khít mặt trong cột z_n_col - col_hw (0% khấc 5cm đầu cột, đúng AO âm trần, Góc 09 Action 3)
@@ -998,9 +988,8 @@ func _build_inner_colonnade_and_openings(b: Builder, f: int, f_cnt: int, y0: flo
 	if f == f_cnt - 1:
 		for s_ab: float in [-1.0, 1.0]:
 			var x_ab := s_ab * 4.29
-			_box_mm(b, "cot_trang", x_ab - 0.17, y1 - 0.32, -5.45, x_ab + 0.17, y1, z_n_col - col_hw, c_bm_bot, c_bm_top, true)
+			_box_mm(b, "cot_trang", x_ab - 0.17, y1 - 0.32, Z_N_ROOM_END, x_ab + 0.17, y1, z_n_col - col_hw, c_bm_bot, c_bm_top, true)
 		north_beam_xs = [x_w_col, -11.95, -7.50, -4.41, 4.41, 7.52, 11.99, x_e_col]
-		_box_mm(b, "cot_trang", -4.12, y1 - 0.28, -5.45, 4.12, y1, -5.35, c_bm_bot, c_bm_top, true)
 
 	for i_nb in range(north_beam_xs.size() - 1):
 		var nba := maxf(X_W_ROOM_END, north_beam_xs[i_nb] + 0.17)
@@ -1022,6 +1011,47 @@ func _build_inner_colonnade_and_openings(b: Builder, f: int, f_cnt: int, y0: flo
 		var is_center := (i == 3)
 		if f >= 1:
 			if is_center and f == 1 and show_portico:
+				# Đóng kín vách sau sảnh chính tầng 2 mặt hành lang (-Z) + len chân tường + ô thoáng bông gió/6 ô khung trắng (không xuyên ra mặt tiền Portico)
+				var wy_lintel := y1 - cur_lintel_h
+				var wz0 := -3.87
+				var wz_mid := -3.77
+				var wz1 := -3.65
+				var lo_fw := Color(0.94, 0.93, 0.91)
+				_box_mm(b, "tuong_kem", -2.86, y0, wz_mid, 2.86, wy_lintel, wz1, lo_fw, Color.WHITE, true)
+				_box_mm(b, "tuong_kem", -2.86, wy_lintel, z_n_col + 0.16, 2.86, y1, wz1, lo_fw, Color.WHITE, false)
+				_box_mm(b, "tuong_kem", -2.86, y0, wz0, 2.86, 4.95, wz_mid, lo_fw, Color.WHITE, false)
+				_box_mm(b, "tuong_kem", -2.86, 6.25, wz0, 2.86, wy_lintel, wz_mid, lo_fw, Color.WHITE, true)
+				_box_mm(b, "tuong_kem", -2.86, 4.95, wz0, -1.80, 6.25, wz_mid, lo_fw, Color.WHITE, false)
+				_box_mm(b, "tuong_kem", 1.80, 4.95, wz0, 2.86, 6.25, wz_mid, lo_fw, Color.WHITE, false)
+				_box_mm(b, "gach_len_tuong", -2.844, y0, wz0 - sk_t, 2.844, y0 + 0.12, wz0, lo_sk, Color.WHITE, false)
+
+				# Khung bao trắng ô thoáng 6 ô + hoa văn bông gió kem (X in [-1.80..+1.80], Y in [4.95..6.25])
+				_box_mm(b, "cot_trang", -1.80, 4.95, wz0 - 0.025, 1.80, 5.00, wz_mid, lo_c, Color.WHITE, true)
+				_box_mm(b, "cot_trang", -1.80, 6.20, wz0 - 0.018, 1.80, 6.25, wz_mid, lo_c, Color.WHITE, true)
+				_box_mm(b, "cot_trang", -1.80, 5.00, wz0 - 0.015, -1.75, 6.20, wz_mid, lo_c, Color.WHITE, false)
+				_box_mm(b, "cot_trang", 1.75, 5.00, wz0 - 0.015, 1.80, 6.20, wz_mid, lo_c, Color.WHITE, false)
+				_box_mm(b, "kinh_cua", -1.75, 5.00, -3.784, 1.75, 6.20, -3.772, Color(0.88, 0.92, 0.96), Color.WHITE, false)
+				_box_mm(b, "lam_trang_sang", -1.75, 5.582, -3.845, 1.75, 5.618, -3.784, lo_c, Color.WHITE, true)
+				var pane_xs: Array[float] = [-1.75, -0.583, 0.583, 1.75]
+				var pane_ys: Array[float] = [5.00, 5.582, 5.618, 6.20]
+				for m_i in range(1, 3):
+					var mx_p := pane_xs[m_i]
+					_box_mm(b, "lam_trang_sang", mx_p - 0.018, 5.00, -3.845, mx_p + 0.018, 5.582, -3.784, lo_c, Color.WHITE, false)
+					_box_mm(b, "lam_trang_sang", mx_p - 0.018, 5.618, -3.845, mx_p + 0.018, 6.20, -3.784, lo_c, Color.WHITE, false)
+				var lo_bg_f2 := Color(0.78, 0.77, 0.75)
+				var hi_bg_f2 := Color(0.96, 0.95, 0.93)
+				for pc_i in 3:
+					var px_a := pane_xs[pc_i] + (0.018 if pc_i > 0 else 0.0)
+					var px_b := pane_xs[pc_i + 1] - (0.018 if pc_i < 2 else 0.0)
+					for pr_i in 2:
+						var py_a := pane_ys[pr_i * 2]
+						var py_b := pane_ys[pr_i * 2 + 1]
+						for xv_t: float in [1.0 / 3.0, 2.0 / 3.0]:
+							var xvb := lerpf(px_a, px_b, xv_t)
+							_box_mm(b, "bong_gio_kem", xvb - 0.008, py_a, -3.828, xvb + 0.008, py_b, -3.796, lo_bg_f2, hi_bg_f2, false)
+						for yh_t: float in [1.0 / 3.0, 2.0 / 3.0]:
+							var yhb := lerpf(py_a, py_b, yh_t)
+							_box_mm(b, "bong_gio_kem", px_a, yhb - 0.008, -3.824, px_b, yhb + 0.008, -3.800, lo_bg_f2, hi_bg_f2, true)
 				continue
 			if f == f_cnt - 1:
 				if i == 2:
@@ -1057,10 +1087,11 @@ func _build_inner_colonnade_and_openings(b: Builder, f: int, f_cnt: int, y0: flo
 
 	# Dải gạch len chân tường dãy Bắc ngắt khít 0.000m tại mép ngoài khung cửa cx ± 0.628 & cổng đại sảnh
 	if f < f_cnt - 1:
+		var center_gap := [-2.79, 2.79] if f == 0 else [-3.38, 3.38]
 		var gaps_n: Array = [
 			[-13.754, -12.498],
 			[-5.081, -3.825],
-			[-2.79, 2.79],
+			center_gap,
 			[3.825, 5.081],
 			[12.498, 13.754],
 		]
@@ -1068,22 +1099,14 @@ func _build_inner_colonnade_and_openings(b: Builder, f: int, f_cnt: int, y0: flo
 	else:
 		var gaps_n3: Array = [
 			[-13.754, -12.498],
-			[-4.42, 4.42],
+			[-3.38, 3.38],
 			[12.498, 13.754],
 		]
 		_build_skirting_run_z(b, X_W_ROOM_END, X_E_ROOM_START, gaps_n3, Z_N_ROOM_END, Z_N_ROOM_END + sk_t, y0)
-		_box_mm(b, "gach_len_tuong", -4.40, y0, -5.45, 4.40, y0 + 0.12, -5.45 + sk_t, lo_sk, Color.WHITE, false)
-		for s_aud: float in [-1.0, 1.0]:
-			var xa0 := minf(s_aud * 4.40, s_aud * (4.40 + sk_t))
-			var xa1 := maxf(s_aud * 4.40, s_aud * (4.40 + sk_t))
-			_box_mm(b, "gach_len_tuong", xa0, y0, Z_N_ROOM_END, xa1, y0 + 0.12, -6.48, lo_sk, Color.WHITE, false)
-			_box_mm(b, "gach_len_tuong", xa0, y0, -5.58, xa1, y0 + 0.12, -5.45, lo_sk, Color.WHITE, false)
 
-	# Cửa đại sảnh trung tâm dãy Bắc (tầng 1 cửa xếp inox bóng ziczac, tầng 2 khung cổng mở thông) & cửa sổ hội trường lớn (tầng 3)
-	if f == f_cnt - 1:
-		_build_hall_window_bank_z(b, -2.65, 2.65, -5.45, y0)
-	else:
-		_build_main_portal_door_z(b, -2.65, 2.65, Z_N_ROOM_END, y0, f == 0)
+	# Cửa xếp đại sảnh trung tâm dãy Bắc tầng 1 (tầng 2 & 3 mở thông toàn bộ chiều rộng buồng thang)
+	if f == 0:
+		_build_main_portal_door_z(b, -2.65, 2.65, Z_N_ROOM_END, y0, true)
 
 	# --- Cánh Tây (hành lang x = -16.45 mở +X) & Cánh Đông (hành lang x = +16.55 mở -X) ---
 	var z_side_cols: Array[float] = [-3.94, -0.24, 3.46, 7.16, 10.86, 14.56]
@@ -3407,15 +3430,16 @@ func _build_central_portico(b: Builder, hp: float, hf: float) -> void:
 			_box_mm(b, "cot_trang", minf(sx * 2.50, sx * 2.96), hp + 0.11, leg_z - 0.055, maxf(sx * 2.50, sx * 2.96), hp + 0.35, leg_z + 0.055, Color(0.84, 0.86, 0.91), Color(0.97, 0.98, 1.0), false)
 		_box_mm(b, "da_mai_vang", minf(sx * 2.56, sx * 2.68), hp + 0.35, -1.88, maxf(sx * 2.56, sx * 2.68), hp + 0.435, -1.52, Color(0.92, 0.88, 0.80), Color.WHITE, true)
 
-	# 3. Hệ trần âm & khung dầm hộp trần (hạ dầm sau xuống hp + hf = 3.85 khóa kín khe sáng ngang 16cm!) + 4 đèn ốp trần tròn LED
+	# 3. Hệ trần âm & khung dầm hộp trần (trên y = 3.85 lùi mép sau về -3.65 áp khít tường T2) + 4 đèn ốp trần tròn LED
+	var pz_back_hi := -3.65
 	var y_ceil := y_beam_lo + 0.08
 	var lo_bm := Color(0.84, 0.87, 0.92)
-	_box_mm(b, "cot_trang", px0, y_ceil, pz_back, px1, y_beam_hi, pz_deck, Color(0.93, 0.94, 0.97), Color.WHITE, true)
+	_box_mm(b, "cot_trang", px0, y_ceil, pz_back_hi, px1, y_beam_hi, pz_deck, Color(0.93, 0.94, 0.97), Color.WHITE, true)
 	_box_mm(b, "cot_trang", px0, y_beam_lo, -0.45, px1, y_ceil, pz_deck, lo_bm, Color.WHITE, true)
 	_box_mm(b, "cot_trang", px0 - 0.02, y_beam_lo - 0.025, -0.42, px1 + 0.02, y_beam_lo, pz_deck + 0.015, lo_c, Color.WHITE, true)
 	_box_mm(b, "cot_trang", px0 - 0.03, y_beam_hi - 0.055, pz_deck - 0.035, px1 + 0.03, y_beam_hi, pz_deck + 0.038, lo_c, Color.WHITE, true)
 	_box_mm(b, "cot_trang", -2.84, y_beam_hi, pz_deck - 0.035, 2.84, y_beam_hi + 0.038, pz_deck + 0.020, Color.WHITE, Color.WHITE, true)
-	_box_mm(b, "cot_trang", px0, hp + hf, pz_back - 0.02, px1, y_ceil, -3.41, lo_bm, Color.WHITE, true)
+	_box_mm(b, "cot_trang", px0, hp + hf, pz_back_hi, px1, y_ceil, -3.41, lo_bm, Color.WHITE, true)
 	_box_mm(b, "cot_trang", -2.68, hp + hf, -3.41, 2.68, hp + hf + 0.045, -3.37, lo_c, Color.WHITE, true)
 	for sx_b: float in [-1.0, 1.0]:
 		_box_mm(b, "cot_trang", minf(sx_b * 2.63, sx_b * 3.05), y_beam_lo, -3.41, maxf(sx_b * 2.63, sx_b * 3.05), y_ceil, -0.45, lo_bm, Color.WHITE, true)
@@ -3462,17 +3486,17 @@ func _build_central_portico(b: Builder, hp: float, hf: float) -> void:
 		_quad_auto(
 			b, "tuong_kem",
 			Vector3(x_b_out, y_beam_hi, pz_deck - 0.04),
-			Vector3(x_b_out, y_beam_hi, pz_back),
-			Vector3(x_b_out, y_apr_hi - 0.06, pz_back),
+			Vector3(x_b_out, y_beam_hi, pz_back_hi),
+			Vector3(x_b_out, y_apr_hi - 0.06, pz_back_hi),
 			Vector3(x_b_out, y_apr_hi, z_apr_top),
 			Vector3(side, 0.0, 0.0), Color(0.92, 0.91, 0.90), Color.WHITE
 		)
 		_quad_auto(
 			b, "tuong_kem",
-			Vector3(x_b_in, y_beam_hi, pz_back),
+			Vector3(x_b_in, y_beam_hi, pz_back_hi),
 			Vector3(x_b_in, y_beam_hi, pz_deck - 0.04),
 			Vector3(x_b_in, y_apr_hi, z_apr_top),
-			Vector3(x_b_in, y_apr_hi - 0.06, pz_back),
+			Vector3(x_b_in, y_apr_hi - 0.06, pz_back_hi),
 			Vector3(-side, 0.0, 0.0), Color(0.92, 0.91, 0.90), Color.WHITE
 		)
 		# Nắp chỉ trắng khóa kín đầu cắt sê-nô T1 (Z in [-3.75..-3.31]) giao vào má bên Portico tại X = ±3.05
@@ -3482,10 +3506,19 @@ func _build_central_portico(b: Builder, hp: float, hf: float) -> void:
 		b, "seno_kem_hong",
 		Vector3(-x_top_half, y_apr_hi, z_apr_top),
 		Vector3(x_top_half, y_apr_hi, z_apr_top),
-		Vector3(px1, y_apr_hi - 0.06, pz_back),
-		Vector3(px0, y_apr_hi - 0.06, pz_back),
+		Vector3(px1, y_apr_hi - 0.06, pz_back_hi),
+		Vector3(px0, y_apr_hi - 0.06, pz_back_hi),
 		Vector3.UP, Color(0.95, 0.93, 0.93), Color.WHITE
 	)
+	_quad_auto(
+		b, "seno_kem_hong",
+		Vector3(x_top_half, y_apr_hi - 0.08, z_apr_top),
+		Vector3(-x_top_half, y_apr_hi - 0.08, z_apr_top),
+		Vector3(px0, y_apr_hi - 0.14, pz_back_hi),
+		Vector3(px1, y_apr_hi - 0.14, pz_back_hi),
+		Vector3.DOWN, Color(0.84, 0.82, 0.82), Color(0.92, 0.90, 0.90)
+	)
+	_box_mm(b, "tuong_kem", -3.032, y_beam_hi, pz_back_hi, 3.032, y_apr_hi - 0.06, pz_back_hi + 0.02, Color(0.92, 0.91, 0.90), Color.WHITE, true)
 
 	# 5. Bảng khẩu hiệu xanh căn khít bề rộng đỉnh Portico ±3.08 + khung phào 2 lớp + chữ trắng 3D "TIÊN HỌC LỄ - HẬU HỌC VĂN"
 	_box_mm(b, "cot_trang", -3.08, y_apr_hi - 0.04, z_apr_top - 0.14, 3.08, y_apr_hi + 0.70, z_apr_top + 0.06, lo_c, Color.WHITE, true)
@@ -4144,17 +4177,6 @@ func _build_railing_span(
 		_box_mm(b, "inox_bong", base.x - 0.024, base.y, base.z - 0.024, base.x + 0.024, base.y + 0.010, base.z + 0.024, lo_in, hi_in, true)
 		_box_mm(b, "inox_bong", base.x - 0.013, base.y + 0.010, base.z - 0.013, base.x + 0.013, base.y + rail_h - 0.022, base.z + 0.013, lo_in, hi_in, false)
 
-	if flat_len >= 0.18:
-		var bay_len := flat_len / float(n_bays)
-		var n_sub := maxi(0, int(roundf(bay_len / 0.165)) - 1)
-		if n_sub > 0:
-			for b_i in n_bays:
-				var ba := p0.lerp(p1, float(b_i) / float(n_bays))
-				var bb := p0.lerp(p1, float(b_i + 1) / float(n_bays))
-				for s_i in range(1, n_sub + 1):
-					var sb := ba.lerp(bb, float(s_i) / float(n_sub + 1))
-					_box_mm(b, "inox_bong", sb.x - 0.0055, sb.y + y_sub_lo, sb.z - 0.0055, sb.x + 0.0055, sb.y + y_sub_hi, sb.z + 0.0055, lo_in, hi_in, false)
-
 
 func _build_stair_flight_z(
 	b: Builder,
@@ -4432,7 +4454,7 @@ func _build_central_y_staircase(b: Builder, f: int, f_cnt: int, y_fl: float, h_f
 	_build_stair_flight_z(b, -1.15, 1.15, -8.35, -12.35, y_fl, y_mid, 11, 0.18, true, true, center_foot)
 
 	# 2. Chiếu nghỉ giữa tầng [-3.174 .. +3.174]: bản bụng trắng kem sáng + phào cạnh trước + 9 ô đá mài 2 tông + chỉ ron chia ô (IMG_5227)
-	_box_mm(b, "co_bac_trang_kem", -3.174, y_mid - 0.18, -14.42, 3.174, y_mid - 0.025, -12.35, Color(0.92, 0.91, 0.90), Color.WHITE, true)
+	_box_mm(b, "co_bac_trang_kem", -3.174, y_mid - 0.18, -14.42, 3.174, y_mid - 0.025, -12.354, Color(0.92, 0.91, 0.90), Color.WHITE, true)
 	_box_mm(b, "cot_trang", -1.62, y_mid - 0.192, -12.385, -1.15, y_mid - 0.025, -12.345, Color(0.88, 0.90, 0.94), Color.WHITE, true)
 	_box_mm(b, "cot_trang", 1.15, y_mid - 0.192, -12.385, 1.62, y_mid - 0.025, -12.345, Color(0.88, 0.90, 0.94), Color.WHITE, true)
 
@@ -4488,7 +4510,7 @@ func _build_central_y_staircase(b: Builder, f: int, f_cnt: int, y_fl: float, h_f
 		if f == 0:
 			_build_railing_span(b, Vector3(x_c, y_fl + curb_h, -8.185), Vector3(x_c, y_fl + curb_h, -8.16), rail_h, 0.20, true, false)
 			_build_railing_span(b, Vector3(x_c, y_fl + curb_h, -8.16), Vector3(x_c, y_fl + step_dy + curb_h, -8.35), rail_h, 0.25, false, false)
-			_build_railing_span(b, Vector3(x_c, y_fl + step_dy + curb_h, -8.35), Vector3(x_c, y_mid + curb_h, -12.35 + step_dz), rail_h, 0.68, true, true)
+			_build_railing_span(b, Vector3(x_c, y_fl + step_dy + curb_h, -8.35), Vector3(x_c, y_mid + curb_h, -12.35 + step_dz), rail_h, 0.90, true, true)
 		else:
 			# Trụ góc đứng thẳng chuyển cao độ mượt từ lan can sảnh tầng 2 (-8.30) lên đầu dốc vế giữa (-8.35)
 			var y_p0 := y_fl + curb_h
@@ -4496,7 +4518,7 @@ func _build_central_y_staircase(b: Builder, f: int, f_cnt: int, y_fl: float, h_f
 			_box_mm(b, "inox_bong", x_c - 0.025, y_p0, -8.350, x_c + 0.025, y_p0 + 0.010, -8.300, lo_in, Color.WHITE, true)
 			_box_mm(b, "inox_bong", x_c - 0.015, y_p0 + 0.010, -8.344, x_c + 0.015, y_p1 - 0.020, -8.306, lo_in, Color.WHITE, false)
 			_box_mm(b, "inox_bong", x_c - 0.025, y_p1 - 0.022, -8.354, x_c + 0.025, y_p1 + 0.016, -8.296, lo_in, Color.WHITE, true)
-			_build_railing_span(b, Vector3(x_c, y_fl + step_dy + curb_h, -8.35), Vector3(x_c, y_mid + curb_h, -12.35 + step_dz), rail_h, 0.68, false, true)
+			_build_railing_span(b, Vector3(x_c, y_fl + step_dy + curb_h, -8.35), Vector3(x_c, y_mid + curb_h, -12.35 + step_dz), rail_h, 0.90, false, true)
 		_build_railing_span(b, Vector3(x_c, y_mid + curb_h, -12.35 + step_dz), Vector3(x_c, y_mid + curb_h, -12.35), rail_h, 0.40, false, true)
 
 	_build_railing_span(b, Vector3(-1.66, y_mid + curb_h, -12.35), Vector3(-1.11, y_mid + curb_h, -12.35), rail_h, 0.55, false, false)
@@ -4510,7 +4532,7 @@ func _build_central_y_staircase(b: Builder, f: int, f_cnt: int, y_fl: float, h_f
 		_box_mm(b, "inox_bong", x_u - 0.015, yu_0 + 0.010, -12.365, x_u + 0.015, yu_1 - 0.020, -12.335, lo_in, Color.WHITE, false)
 		_box_mm(b, "inox_bong", x_u - 0.025, yu_1 - 0.022, -12.375, x_u + 0.025, yu_1 + 0.016, -12.325, lo_in, Color.WHITE, true)
 
-		_build_railing_span(b, Vector3(x_u, y_mid + step_dy + curb_h, -12.35), Vector3(x_u, y_top + curb_h, -8.35 - step_dz), rail_h, 0.68, false, true)
+		_build_railing_span(b, Vector3(x_u, y_mid + step_dy + curb_h, -12.35), Vector3(x_u, y_top + curb_h, -8.35 - step_dz), rail_h, 0.90, false, true)
 		_build_railing_span(b, Vector3(x_u, y_top + curb_h, -8.35 - step_dz), Vector3(x_u, y_top + curb_h, -8.30), rail_h, 0.42, false, true)
 
 	if f == f_cnt - 2:
@@ -4529,7 +4551,7 @@ func _build_north_stairwell_wall_and_openings(
 	slab_h: float,
 	y_top_all: float
 ) -> void:
-	var y_ceil := y_top_all - slab_h # 10.43
+	var y_ceil := y_top_all - slab_h # 10.430
 	var y_l15 := h_plinth + 0.5 * h_floor # 2.15
 	var y_l25 := h_plinth + 1.5 * h_floor # 5.55
 	var lo_w := Color(0.92, 0.90, 0.87)
@@ -4537,9 +4559,13 @@ func _build_north_stairwell_wall_and_openings(
 	var lo_c := Color(0.88, 0.90, 0.94)
 	var lo_sk := Color(0.88, 0.84, 0.80)
 
-	# Lớp vữa sơn kem ấm nội suy màu theo Y toàn cục (h_plinth..y_ceil) xóa 100% đường chỉ nối dọc X = ±1.62 (Góc 06 & Góc 07)
-	_box_mm_ygrad(b, "tuong_kem", -3.18, h_plinth, -14.42, -3.174, y_ceil, Z_N_ROOM_END, h_plinth, y_ceil, lo_w, hi_w, false)
-	_box_mm_ygrad(b, "tuong_kem", 3.174, h_plinth, -14.42, 3.18, y_ceil, Z_N_ROOM_END, h_plinth, y_ceil, lo_w, hi_w, false)
+	# Lớp vữa sơn kem ấm nội suy màu theo Y toàn cục (h_plinth..y_ceil) xóa 100% đường chỉ nối dọc X = ±1.62 (trừ phần trụ trắng T2-T3 tại [-6.85..-6.55])
+	var z_skin_split := Z_N_ROOM_END - 0.30
+	_box_mm_ygrad(b, "tuong_kem", -3.18, h_plinth, -14.42, -3.174, y_ceil, z_skin_split, h_plinth, y_ceil, lo_w, hi_w, false)
+	_box_mm_ygrad(b, "tuong_kem", 3.174, h_plinth, -14.42, 3.18, y_ceil, z_skin_split, h_plinth, y_ceil, lo_w, hi_w, false)
+	var y_f0_top := h_plinth + h_floor - slab_h
+	_box_mm_ygrad(b, "tuong_kem", -3.18, h_plinth, z_skin_split, -3.174, y_f0_top, Z_N_ROOM_END, h_plinth, y_ceil, lo_w, hi_w, false)
+	_box_mm_ygrad(b, "tuong_kem", 3.174, h_plinth, z_skin_split, 3.18, y_f0_top, Z_N_ROOM_END, h_plinth, y_ceil, lo_w, hi_w, false)
 
 	# Len chân tường sảnh T1 & chiếu nghỉ giữa tầng L1.5, L2.5 + sảnh T2, T3
 	_box_mm(b, "len_chan_tuong", -3.174, h_plinth, -14.42, -3.158, h_plinth + 0.11, Z_N_ROOM_END, lo_sk, Color.WHITE, false)
@@ -4553,9 +4579,8 @@ func _build_north_stairwell_wall_and_openings(
 		_box_mm(b, "len_chan_tuong", 3.158, ym, -14.404, 3.174, ym + 0.11, -12.35, lo_sk, Color.WHITE, false)
 	for f_u in range(1, f_cnt):
 		var yu := h_plinth + float(f_u) * h_floor
-		var z_end_u := -5.78 if f_u == f_cnt - 1 else Z_N_ROOM_END
-		_box_mm(b, "len_chan_tuong", -3.174, yu, -8.35, -3.158, yu + 0.11, z_end_u, lo_sk, Color.WHITE, false)
-		_box_mm(b, "len_chan_tuong", 3.158, yu, -8.35, 3.174, yu + 0.11, z_end_u, lo_sk, Color.WHITE, false)
+		_box_mm(b, "len_chan_tuong", -3.174, yu, -8.35, -3.158, yu + 0.11, Z_N_ROOM_END, lo_sk, Color.WHITE, false)
+		_box_mm(b, "len_chan_tuong", 3.158, yu, -8.35, 3.174, yu + 0.11, Z_N_ROOM_END, lo_sk, Color.WHITE, false)
 
 	# --- A. TẦNG 1 & CỤM HẬU SẢNH BẮC (X in [-3.46..+3.46], Z in [-15.85..Z_MIN]) (Góc 07 item 5-6 & Góc 13 Action 3) ---
 	var z_porch := -15.85
@@ -4808,11 +4833,12 @@ func _build_north_stairwell_wall_and_openings(
 	var lo_bm := Color(0.84, 0.87, 0.93)
 	_box_mm(b, "lam_trang_sang", -3.174, y_ceil - 0.52, -8.62, 3.174, y_ceil, -8.16, lo_bm, Color.WHITE, true)
 	_box_mm(b, "lam_trang_sang", -3.174, y_ceil - 0.30, -14.42, 3.174, y_ceil, -14.10, lo_bm, Color.WHITE, true)
-	var z_spans_ceil: Array = [[-14.10, -8.62], [-8.16, -5.78]]
+	var z_spans_ceil: Array = [[-14.10, -8.62], [-8.16, -6.855], [-6.545, -3.94]]
 	for zsp: Array in z_spans_ceil:
 		var za_c: float = zsp[0]
 		var zb_c: float = zsp[1]
-		_box_mm(b, "lam_trang_sang", -0.17, y_ceil - 0.36, za_c, 0.17, y_ceil, zb_c, lo_bm, Color.WHITE, true)
+		var d_mid := 0.32 if za_c > -8.5 else 0.36
+		_box_mm(b, "lam_trang_sang", -0.17, y_ceil - d_mid, za_c, 0.17, y_ceil, zb_c, lo_bm, Color.WHITE, true)
 		_box_mm(b, "lam_trang_sang", -3.174, y_ceil - 0.27, za_c, -2.98, y_ceil, zb_c, lo_bm, Color.WHITE, true)
 		_box_mm(b, "lam_trang_sang", 2.98, y_ceil - 0.27, za_c, 3.174, y_ceil, zb_c, lo_bm, Color.WHITE, true)
 

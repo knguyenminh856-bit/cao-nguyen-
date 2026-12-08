@@ -119,3 +119,21 @@ Mọi bản đồ và cụm cảnh mới phải triển khai tuần tự theo đ
    - **Bật Proxy Cổng 4000**: Kiểm tra `http://127.0.0.1:4000/v1/models`; nếu chưa chạy thì khởi chạy daemon: `powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\minhkhoi\Desktop\llm-pool\start-proxy.ps1" -Config "config.generated.yaml" -EnvFile "keys.generated.env" -Port 4000` (bắt buộc truyền đúng `-Config "config.generated.yaml" -EnvFile "keys.generated.env"`), xác nhận qua MCP `tokenharbor-pool -> get_pool_status`.
    - **Phối hợp "Mắt Antigravity + Tay DeepSeek"**: Khi `claude-pool` gặp 402 hoặc `codex.exe` hết credit, dùng DeepSeek / MiMo (`ask_deepseek`, `review_code_with_deepseek` hoặc HTTP `http://127.0.0.1:4000/v1/chat/completions` với key trong `C:\Users\minhkhoi\Desktop\llm-pool\.env`) làm chủ lực viết/sửa hàng trăm dòng `.gd` (V0 / Self-Fix V1-V2, strict typing GDScript 4.7, rà WebGL2, `clear_caches()`, `bottom = true`, tối ưu đỉnh `verts`), giải toán tọa độ lắp ghép & chống chồng lấn `footprint_world()` ở Bước 3, và sinh dữ liệu `*.anim.json` / đường đi nhân vật ở Bước 4; Giám khảo Antigravity chỉ đọc ảnh lưới 4 góc để chốt danh sách lỗi ngắn gọn.
    - **Tối Ưu Quota Antigravity (`0-Token Python CLI`)**: Các vai thuần chạy lệnh CLI / gác cổng (`render-gate`, `monitor`) chạy trên `claude-sonnet-5-5-low` (bể Claude riêng) hoặc script Python tự động quét hàng đợi gọi `render_batch_4views.gd` / `ci_verify_all.py` (tốn 0 token AI), và `kill` ngay mọi worker đã báo `[done]` để giải phóng RAM/luồng.
+
+---
+
+## 9. Quy Tắc Tiết Kiệm Token Đọc (`Token-Lean Reading Protocol`)
+
+1. **Đọc Ảnh Siêu Gọn (Giảm 80% Token Vision):**
+   - Cấm `read_file` lẻ nhiều ảnh Full HD: trước khi đọc ảnh kiểm tra, dùng script Python (`PIL`) thu gọn và ghép 4–6 góc chụp thành **1 tấm ảnh lưới duy nhất (`contact sheet` ~`1280×720`)** để chỉ đọc 1 lần; chỉ mở ảnh gốc độ phân giải cao ở đúng góc nghi ngờ có lỗi nhỏ.
+   - Agent Điều Phối Chính (Coordinator) tuyệt đối không tự đọc hàng loạt ảnh vào ngữ cảnh dài hạn: phải giao tấm ảnh lưới cho 1 subagent ngắn hạn (`Model="flash"` hoặc worker chấm ảnh dùng xong tắt ngay) đọc và chỉ nhận về báo cáo chữ ngắn gọn (`<= 10` dòng liệt kê lỗi).
+2. **Cấm Đọc Trọn File Code Dài (`Slice-Only Reading`):**
+   - Với mọi file `> 150` dòng, bắt buộc dùng lệnh tìm kiếm (`Python`/`grep`) lấy chính xác số dòng của hàm/biến trước, sau đó chỉ gọi `read_file` đúng lát cắt `StartLine..EndLine` (tối đa `60–100` dòng quanh vùng cần sửa). Cấm đọc lại file/đoạn dòng đã đọc trước đó.
+3. **Chống Đọc Trùng Khi Chạy Nhiều Subagent / Swarm:**
+   - Trước khi gọi hàng loạt subagent/worker song song, tạo sẵn bảng tóm tắt chữ ký hàm dùng chung & quy tắc cốt lõi (`<= 50` dòng) đưa thẳng vào `brief`. Cấm các worker tự mở đọc lặp lại toàn bộ file thư viện lớn hoặc toàn bộ thư mục `references/` trừ khi gặp lỗi biên dịch cụ thể.
+4. **Đẩy Việc Quét & Đọc File Nặng Sang `0-Token Python` & `DeepSeek (:4000)`:**
+   - Mọi bước kiểm tra hàng loạt (cú pháp, quy chuẩn code, tọa độ, va chạm, log lỗi) phải chạy bằng script Python tự động và chỉ in ra đúng `tên_file:dòng_lỗi` (tốn 0 token đọc cho các file đã PASS).
+   - Khi bắt buộc phải đọc/phân tích hoặc viết lại nguyên file code dài, ưu tiên đẩy qua MCP `tokenharbor-pool` (DeepSeek/MiMo `:4000` miễn phí) xử lý thay vì nạp toàn bộ file vào ngữ cảnh chính, và tắt daemon `:4000` khi xong việc để giải phóng RAM.
+5. **Chặn Cộng Dồn Ngữ Cảnh (`Anti-Snowball`):**
+   - Tắt (`kill`) ngay worker vừa hoàn tất nhiệm vụ; cấm nhồi thêm việc mới vào worker cũ đã chứa nhiều lịch sử đọc file/ảnh.
+   - Sau mỗi cột mốc lớn đã cập nhật xong vào `ARCHITECTURE.md` và `TASKS.md`, chủ động nhắc người dùng chạy `/compact` hoặc mở phiên mới để làm sạch bộ nhớ đệm.

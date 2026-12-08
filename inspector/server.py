@@ -14,6 +14,7 @@ import atexit
 import base64
 from collections import deque
 from datetime import datetime
+import gc
 import gzip
 import hashlib
 from http import HTTPStatus
@@ -39,6 +40,7 @@ ROOT_DIR: Path = INSPECTOR_DIR.parent.resolve()
 UI_DIR: Path = (INSPECTOR_DIR / "ui").resolve()
 WEB_ENGINE_DIR: Path = (INSPECTOR_DIR / "web_engine").resolve()
 EDIT_REQUESTS_DIR: Path = (INSPECTOR_DIR / "edit_requests").resolve()
+PHOTO_REQUESTS_SHOTS_DIR: Path = (ROOT_DIR / "shots" / "photo_requests").resolve()
 TUNNEL_URL_FILE: Path = (INSPECTOR_DIR / ".tunnel_url").resolve()
 TUNNEL_STATUS_FILE: Path = (INSPECTOR_DIR / ".tunnel_status.json").resolve()
 
@@ -2568,6 +2570,8 @@ def _get_cached_engine_gzip(eng_file: Path) -> bytes:
 
     raw_bytes = eng_file.read_bytes()
     compressed = gzip.compress(raw_bytes, compresslevel=6)
+    del raw_bytes
+    gc.collect()
 
     with _ENGINE_GZIP_LOCK:
         _ENGINE_GZIP_CACHE[cache_key] = (mtime_ns, raw_size, compressed)
@@ -2794,6 +2798,85 @@ class InspectorRequestHandler(BaseHTTPRequestHandler):
                     {"ok": False, "error": f"Blueprint extraction failed: {exc}"},
                     head_only=head_only,
                 )
+            return
+
+        # 1d. 36-shot real-world photo request checklist JSON (no-store)
+        if route == "/api/photo_requests":
+            photo_json_path = UI_DIR / "photo_requests_36.json"
+            if not photo_json_path.is_file():
+                self._send_json(
+                    HTTPStatus.NOT_FOUND,
+                    {"ok": False, "error": "photo_requests_36.json not found", "items": []},
+                    head_only=head_only,
+                )
+                return
+            try:
+                raw_bytes = photo_json_path.read_bytes()
+                json.loads(raw_bytes.decode("utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                self._send_json(
+                    HTTPStatus.INTERNAL_SERVER_ERROR,
+                    {"ok": False, "error": f"Failed to read photo_requests_36.json: {exc}"},
+                    head_only=head_only,
+                )
+                return
+            self._send_bytes(
+                HTTPStatus.OK,
+                raw_bytes,
+                "application/json; charset=utf-8",
+                head_only=head_only,
+                allow_gzip=True,
+            )
+            return
+
+        # 1e. Safe JPEG thumbnail/shot server for `d:\cao nguyen\shots\photo_requests\<filename>.jpg`
+        if route.startswith("/shots/photo_requests/"):
+            rel_name = route[len("/shots/photo_requests/"):]
+            if (
+                not rel_name
+                or "/" in rel_name
+                or "\\" in rel_name
+                or ".." in rel_name
+                or "\x00" in rel_name
+                or not rel_name.lower().endswith(".jpg")
+            ):
+                self._send_json(
+                    HTTPStatus.FORBIDDEN,
+                    {"ok": False, "error": "Invalid photo request filename."},
+                    head_only=head_only,
+                )
+                return
+            try:
+                shot_file, _ = resolve_safe_disk_path(rel_name, PHOTO_REQUESTS_SHOTS_DIR)
+            except PathSecurityError as exc:
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": str(exc)}, head_only=head_only)
+                return
+            if not shot_file.is_file():
+                self._send_json(
+                    HTTPStatus.NOT_FOUND,
+                    {"ok": False, "error": f"Photo request shot not found: {rel_name}"},
+                    head_only=head_only,
+                )
+                return
+            try:
+                img_bytes = shot_file.read_bytes()
+            except OSError as exc:
+                self._send_json(
+                    HTTPStatus.INTERNAL_SERVER_ERROR,
+                    {"ok": False, "error": str(exc)},
+                    head_only=head_only,
+                )
+                return
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(img_bytes)))
+            self.send_header("Cache-Control", "public, max-age=300")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.end_headers()
+            if not head_only:
+                self.wfile.write(img_bytes)
             return
 
         # 2. Live catalog scan of the 6 content folders

@@ -729,6 +729,7 @@
       <details class="play-menu-sec">
         <summary class="play-menu-sum">Tiện ích</summary>
         <div class="play-menu-grid">
+          <button type="button" class="play-chip" id="btn-play-photo-guide">📷 Cần chụp (36)</button>
           <button type="button" class="play-chip" id="btn-play-sprint">🏃 Chạy nhanh</button>
           <button type="button" class="play-chip" id="btn-play-fullscreen">⛶ Toàn màn hình</button>
           <button type="button" class="play-chip" id="btn-play-link-dt">📱 Link ĐT</button>
@@ -748,6 +749,30 @@
         <button type="button" class="play-floor-step" id="btn-play-floor-down" title="Xuống lầu dưới" aria-label="Xuống lầu">▼</button>
       </div>
       <button type="button" class="play-action-circle" id="btn-play-cycle-view" title="Đổi góc nhìn (Góc 1 / Góc 3 / Toàn cảnh)" aria-label="Đổi góc nhìn">👁️</button>
+    </div>
+  </div>
+
+  <!-- ==================== 36 PHOTO REQUESTS GUIDE MODAL (LAZY DOM) ==================== -->
+  <div class="play-photo-modal" id="play-photo-modal" role="dialog" aria-modal="true" aria-labelledby="play-photo-title" hidden>
+    <div class="play-photo-sheet">
+      <header class="play-photo-header">
+        <div>
+          <h3 class="play-photo-title" id="play-photo-title">📷 36 Góc Cần Chụp Thực Địa (0/36)</h3>
+          <p class="play-photo-sub">Bấm “📍 Tới góc này” để bay tới đúng vị trí đứng &amp; hướng nhìn trên sân khấu</p>
+        </div>
+        <button type="button" class="drawer-close-btn" id="btn-close-play-photo-modal" aria-label="Đóng danh sách góc chụp">✕</button>
+      </header>
+      <div class="play-photo-zones" id="play-photo-zones" role="tablist" aria-label="Lọc theo khu vực">
+        <button type="button" class="play-photo-zone-chip active" data-photo-zone="Tất cả">Tất cả</button>
+        <button type="button" class="play-photo-zone-chip" data-photo-zone="Chưa chụp">Chưa chụp</button>
+        <button type="button" class="play-photo-zone-chip" data-photo-zone="toa_u">Tòa U &amp; Thang</button>
+        <button type="button" class="play-photo-zone-chip" data-photo-zone="hanh_lang">Hành lang</button>
+        <button type="button" class="play-photo-zone-chip" data-photo-zone="san_cong">Sân &amp; Cổng</button>
+        <button type="button" class="play-photo-zone-chip" data-photo-zone="toa_trai">Tòa trái</button>
+        <button type="button" class="play-photo-zone-chip" data-photo-zone="san_td_tay">Sân TD &amp; Tây</button>
+        <button type="button" class="play-photo-zone-chip" data-photo-zone="nha_xe_dong">Nhà xe &amp; Đông</button>
+      </div>
+      <div class="play-photo-list" id="play-photo-list"></div>
     </div>
   </div>
 
@@ -832,7 +857,14 @@
     </div>
   </div>
 
-  <script src="/blueprint_editor.js"></script>
+  <script>
+    if (new URLSearchParams(window.location.search).has('studio')) {
+      var bpScript = document.createElement('script');
+      bpScript.src = '/blueprint_editor.js';
+      bpScript.async = false;
+      document.body.appendChild(bpScript);
+    }
+  </script>
   <script src="/app.js"></script>
 </body>
 </html>

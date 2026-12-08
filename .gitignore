@@ -9,3 +9,5 @@ inspector/web_engine/
 inspector/.tunnel*
 *.avi
 *.mp4
+__pycache__/
+*.pyc

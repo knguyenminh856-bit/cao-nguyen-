@@ -64,12 +64,17 @@
 
   function sendWalkCmd(obj) {
     try {
+      const payload = typeof obj === 'string' ? obj : JSON.stringify(obj);
       const win = dom.godotFrame?.contentWindow;
       if (win) {
-        if (!win.__cnWalkQueue) {
-          win.__cnWalkQueue = [];
+        if (typeof win.__cnPushWalk === 'function') {
+          win.__cnPushWalk(payload);
+        } else {
+          if (!win.__cnWalkQueue) {
+            win.__cnWalkQueue = [];
+          }
+          win.__cnWalkQueue.push(payload);
         }
-        win.__cnWalkQueue.push(typeof obj === 'string' ? obj : JSON.stringify(obj));
       }
       if (!state.isMinimalPlay) {
         focusGodotCanvas();
@@ -77,6 +82,12 @@
     } catch (err) {
       console.warn('Failed to send walk command:', err);
     }
+  }
+
+  function sendPowerSaveCmd(paused) {
+    const cmd = { op: 'power_save', paused: Boolean(paused) };
+    postGodotCmd(cmd);
+    sendWalkCmd(cmd);
   }
 
   function triggerWalk1m7Mode() {
@@ -149,7 +160,11 @@
       hudHidden: false,
       menuOpen: false,
       pendingTeleport: null,
+      pendingTeleportXyz: null,
       pendingWalkMode: null,
+      photoModalOpen: false,
+      photoZone: 'Tất cả',
+      photoItems: null,
     },
 
     // 2D Pixel Loupe state
@@ -325,9 +340,15 @@
     playUnhideDot: document.getElementById('play-unhide-dot'),
     playMenuPopover: document.getElementById('play-menu-popover'),
     btnPlayToggleMap: document.getElementById('btn-play-toggle-map'),
+    btnPlayPhotoGuide: document.getElementById('btn-play-photo-guide'),
     btnPlaySprint: document.getElementById('btn-play-sprint'),
     btnPlayFullscreen: document.getElementById('btn-play-fullscreen'),
     btnPlayLinkDt: document.getElementById('btn-play-link-dt'),
+    playPhotoModal: document.getElementById('play-photo-modal'),
+    playPhotoTitle: document.getElementById('play-photo-title'),
+    btnClosePlayPhotoModal: document.getElementById('btn-close-play-photo-modal'),
+    playPhotoZones: document.getElementById('play-photo-zones'),
+    playPhotoList: document.getElementById('play-photo-list'),
     playJoystick: document.getElementById('play-joystick'),
     playJoystickKnob: document.getElementById('play-joystick-knob'),
     playActions: document.getElementById('play-actions'),
@@ -436,6 +457,12 @@
     }
     if (dom.btnPlaySprint) {
       dom.btnPlaySprint.classList.toggle('active', state.play.sprintLocked);
+    }
+    if (joyTrack.active) {
+      const inp = ensureGodotInputState();
+      if (inp) {
+        inp.run = Boolean(state.play.sprintLocked || joyTrack.normRadius > 0.82);
+      }
     }
     const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
     if (dom.btnPlayFullscreen) {
@@ -954,10 +981,12 @@
         }
         sendEnvToGodot();
 
-        if (state.play.pendingTeleport || state.play.pendingWalkMode !== null) {
+        if (state.play.pendingTeleport || state.play.pendingTeleportXyz || state.play.pendingWalkMode !== null) {
           const queuedTp = !isClassroom ? state.play.pendingTeleport : null;
+          const queuedTpXyz = !isClassroom ? state.play.pendingTeleportXyz : null;
           const queuedMode = state.play.pendingWalkMode;
           state.play.pendingTeleport = null;
+          state.play.pendingTeleportXyz = null;
           state.play.pendingWalkMode = null;
           const flushQueued = () => {
             if (queuedMode !== null) {
@@ -965,6 +994,9 @@
             }
             if (queuedTp) {
               sendWalkCmd({ op: 'teleport', preset: queuedTp, target: queuedTp });
+            }
+            if (queuedTpXyz) {
+              sendWalkCmd({ op: 'teleport_xyz', ...queuedTpXyz });
             }
           };
           flushQueued();
@@ -1001,6 +1033,9 @@
 
     if (evt === 'error' || evt === 'bundle_error') {
       const errMsg = data.message || data.error || 'Lỗi không xác định trên sân khấu Godot';
+      if (String(errMsg).includes("Unknown command op: 'power_save'")) {
+        return;
+      }
       showToast(`⚠️ Godot: ${errMsg}`, 4200);
     }
   });
@@ -2889,6 +2924,9 @@
       if (document.hidden) {
         releasePlayJoystick();
         releasePlayLook();
+        sendPowerSaveCmd(true);
+      } else {
+        sendPowerSaveCmd(false);
       }
     });
 
@@ -3051,6 +3089,232 @@
         openTunnelModal();
       });
     }
+
+    // 6) Lazy-loaded `📷 Cần chụp (36)` Photo Guide Modal (0 <img> bitmaps in RAM when closed)
+    const PHOTO_REQ_DONE_KEY = 'cn_photo_req_done_v1';
+
+    const readPhotoDoneSet = () => {
+      try {
+        const raw = localStorage.getItem(PHOTO_REQ_DONE_KEY);
+        if (!raw) return new Set();
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return new Set(parsed.map(String));
+        if (parsed && typeof parsed === 'object') {
+          return new Set(Object.keys(parsed).filter((k) => parsed[k]));
+        }
+      } catch (_) {
+        // ignore storage errors
+      }
+      return new Set();
+    };
+
+    const writePhotoDoneSet = (doneSet) => {
+      try {
+        localStorage.setItem(PHOTO_REQ_DONE_KEY, JSON.stringify(Array.from(doneSet)));
+      } catch (_) {
+        // ignore quota errors
+      }
+    };
+
+    const getPhotoItemId = (item, idx) => {
+      const raw = item?.id ?? item?.code ?? item?.shot_id ?? `G${String(idx + 1).padStart(2, '0')}`;
+      return String(raw).replace(/^#/, '');
+    };
+
+    const getPhotoThumbUrl = (item, itemId) => {
+      const rawUrl = item?.img || item?.thumb || item?.thumb_url || item?.image || item?.image_url || item?.shot || item?.file || item?.filename || '';
+      if (rawUrl) {
+        if (rawUrl.startsWith('/') || rawUrl.startsWith('http')) return rawUrl;
+        return `/shots/photo_requests/${encodeURIComponent(rawUrl)}`;
+      }
+      return `/shots/photo_requests/${encodeURIComponent(`${itemId}.jpg`)}`;
+    };
+
+    const extractPhotoPose = (item) => {
+      const src = item?.tp || item?.pose || item?.cam || item?.camera || item?.pos || item || {};
+      return {
+        x: Number(src.x ?? item?.x ?? 0) || 0,
+        y: Number(src.y ?? item?.y ?? 0) || 0,
+        z: Number(src.z ?? item?.z ?? 0) || 0,
+        yaw: Number(src.yaw ?? item?.yaw ?? 0) || 0,
+        pitch: Number(src.pitch ?? item?.pitch ?? 0) || 0,
+      };
+    };
+
+    const updatePhotoModalHeader = (items, doneSet) => {
+      if (!dom.playPhotoTitle) return;
+      const total = items.length || 36;
+      let doneCount = 0;
+      items.forEach((item, idx) => {
+        if (doneSet.has(getPhotoItemId(item, idx))) doneCount += 1;
+      });
+      dom.playPhotoTitle.textContent = `📷 ${total} Góc Cần Chụp Thực Địa (${doneCount}/${total})`;
+    };
+
+    const closePlayPhotoModal = () => {
+      state.play.photoModalOpen = false;
+      if (dom.playPhotoModal) dom.playPhotoModal.hidden = true;
+      if (dom.playPhotoList) dom.playPhotoList.innerHTML = '';
+      state.play.photoItems = null;
+    };
+
+    const renderPlayPhotoList = () => {
+      if (!dom.playPhotoList) return;
+      const items = Array.isArray(state.play.photoItems) ? state.play.photoItems : [];
+      const doneSet = readPhotoDoneSet();
+      updatePhotoModalHeader(items, doneSet);
+
+      if (dom.playPhotoZones) {
+        dom.playPhotoZones.querySelectorAll('.play-photo-zone-chip').forEach((chip) => {
+          chip.classList.toggle('active', chip.dataset.photoZone === state.play.photoZone);
+        });
+      }
+
+      const activeZone = state.play.photoZone || 'Tất cả';
+      const filtered = items
+        .map((item, idx) => ({ item, idx, id: getPhotoItemId(item, idx) }))
+        .filter(({ item, id }) => {
+          if (activeZone === 'Tất cả') return true;
+          if (activeZone === 'Chưa chụp') return !doneSet.has(id);
+          const z = String(item?.zone || item?.area || item?.group || '').trim();
+          const zLabel = String(item?.zone_label || '').trim();
+          return z === activeZone || zLabel === activeZone;
+        });
+
+      if (!filtered.length) {
+        dom.playPhotoList.innerHTML = `<div class="play-photo-empty">Không có góc chụp nào trong mục “${escapeHtml(activeZone)}”.</div>`;
+        return;
+      }
+
+      const html = filtered
+        .map(({ item, idx, id }) => {
+          const isDone = doneSet.has(id);
+          const badge = id.startsWith('#') ? id : `#${id}`;
+          const title = String(item?.title || item?.name || `Góc ${idx + 1}`);
+          const whereStand = String(item?.where_to_stand || item?.stand || '—');
+          const whatShoot = String(item?.what_to_shoot || item?.shoot || '—');
+          const thumbUrl = getPhotoThumbUrl(item, id);
+          return `
+            <article class="play-photo-card${isDone ? ' is-done' : ''}" data-photo-idx="${idx}" data-photo-id="${escapeHtml(id)}">
+              <div class="play-photo-thumb-wrap">
+                <img class="play-photo-thumb" src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(badge)}" loading="lazy" decoding="async" onerror="this.style.display='none';this.parentElement.textContent='${escapeHtml(badge)}';">
+              </div>
+              <div class="play-photo-body">
+                <div class="play-photo-head">
+                  <span class="play-photo-badge">${escapeHtml(badge)}</span>
+                  <span class="play-photo-card-title">${escapeHtml(title)}</span>
+                </div>
+                <p class="play-photo-line"><strong>Đứng:</strong> ${escapeHtml(whereStand)}</p>
+                <p class="play-photo-line"><strong>Chụp:</strong> ${escapeHtml(whatShoot)}</p>
+                <div class="play-photo-actions">
+                  <button type="button" class="play-photo-btn primary" data-photo-go="${idx}">📍 Tới góc này</button>
+                  <button type="button" class="play-photo-btn done-toggle${isDone ? ' active' : ''}" data-photo-done="${escapeHtml(id)}">${isDone ? '✅ Đã chụp' : '⬜ Chưa chụp'}</button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+
+      dom.playPhotoList.innerHTML = html;
+    };
+
+    const openPlayPhotoModal = async () => {
+      setPlayMenuOpen(false);
+      state.play.photoModalOpen = true;
+      if (dom.playPhotoModal) dom.playPhotoModal.hidden = false;
+      if (dom.playPhotoList) {
+        dom.playPhotoList.innerHTML = '<div class="play-photo-empty">⏳ Đang tải danh sách 36 góc chụp…</div>';
+      }
+      try {
+        const res = await fetch('/api/photo_requests', { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        if (!state.play.photoModalOpen) return;
+        const items = Array.isArray(payload)
+          ? payload
+          : (Array.isArray(payload?.items) ? payload.items : (Array.isArray(payload?.requests) ? payload.requests : []));
+        state.play.photoItems = items;
+        renderPlayPhotoList();
+      } catch (err) {
+        if (!state.play.photoModalOpen || !dom.playPhotoList) return;
+        dom.playPhotoList.innerHTML = `<div class="play-photo-empty">⚠️ Chưa tải được danh sách góc chụp (${escapeHtml(err.message)}).</div>`;
+      }
+    };
+
+    if (dom.btnPlayPhotoGuide) {
+      dom.btnPlayPhotoGuide.addEventListener('click', () => {
+        openPlayPhotoModal();
+      });
+    }
+
+    if (dom.btnClosePlayPhotoModal) {
+      dom.btnClosePlayPhotoModal.addEventListener('click', () => {
+        closePlayPhotoModal();
+      });
+    }
+
+    if (dom.playPhotoModal) {
+      dom.playPhotoModal.addEventListener('click', (e) => {
+        if (e.target === dom.playPhotoModal) {
+          closePlayPhotoModal();
+        }
+      });
+    }
+
+    if (dom.playPhotoZones) {
+      dom.playPhotoZones.addEventListener('click', (e) => {
+        const chip = e.target.closest('button[data-photo-zone]');
+        if (!chip) return;
+        state.play.photoZone = chip.dataset.photoZone || 'Tất cả';
+        renderPlayPhotoList();
+      });
+    }
+
+    if (dom.playPhotoList) {
+      dom.playPhotoList.addEventListener('click', async (e) => {
+        const doneBtn = e.target.closest('button[data-photo-done]');
+        if (doneBtn) {
+          const itemId = doneBtn.dataset.photoDone;
+          const doneSet = readPhotoDoneSet();
+          if (doneSet.has(itemId)) doneSet.delete(itemId);
+          else doneSet.add(itemId);
+          writePhotoDoneSet(doneSet);
+          renderPlayPhotoList();
+          return;
+        }
+
+        const goBtn = e.target.closest('button[data-photo-go]');
+        if (goBtn) {
+          const idx = parseInt(goBtn.dataset.photoGo, 10);
+          const items = Array.isArray(state.play.photoItems) ? state.play.photoItems : [];
+          const item = items[idx];
+          if (!item) return;
+          const pose = extractPhotoPose(item);
+
+          closePlayPhotoModal();
+          setPlayMenuOpen(false);
+
+          const currentlyInClassroom =
+            state.play.inClassroom ||
+            Boolean(state.activeRelPath && state.activeRelPath.includes('lop_hoc_mau')) ||
+            state.activeRelPath !== MAIN_CAMPUS_MAP_REL;
+
+          if (currentlyInClassroom) {
+            state.play.pendingTeleport = null;
+            state.play.pendingTeleportXyz = pose;
+            state.play.pendingWalkMode = state.play.walkMode === 0 ? 1 : state.play.walkMode;
+            showPlayLoading('🏫 Đang tải Trường Cao Nguyên…');
+            await loadAssetBundle(MAIN_CAMPUS_MAP_REL);
+          } else {
+            if (state.play.walkMode === 0) {
+              setPlayWalkMode(1);
+            }
+            sendWalkCmd({ op: 'teleport_xyz', ...pose });
+          }
+        }
+      });
+    }
   }
 
   // ==================== BOOTSTRAP ====================
@@ -3063,20 +3327,20 @@
     if (state.isMinimalPlay) {
       state.initialAutoLoadDone = true;
       showPlayLoading('🏫 Đang tải Trường Cao Nguyên…');
-      // Load campus immediately without blocking on catalog or tunnel polling
+      // Load campus immediately with zero background polling / RAF overhead
       loadAssetBundle(MAIN_CAMPUS_MAP_REL);
       fetchHealth();
-      fetchCatalog();
-    } else {
-      await Promise.all([fetchHealth(), fetchCatalog(), fetchAndRenderTunnelModal()]);
+      return;
     }
 
-    // Poll `/api/catalog` when Hot-Reload is enabled
+    await Promise.all([fetchHealth(), fetchCatalog(), fetchAndRenderTunnelModal()]);
+
+    // Poll `/api/catalog` when Hot-Reload is enabled (Studio Mode only)
     setInterval(() => {
       if (state.hotReload) {
         fetchCatalog({ manual: false });
       }
-    }, state.isMinimalPlay ? 2500 : 1500);
+    }, 1500);
 
     requestAnimationFrame((now) => {
       state.rafLastTime = now;

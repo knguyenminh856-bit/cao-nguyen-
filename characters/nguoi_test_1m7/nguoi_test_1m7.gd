@@ -7,12 +7,12 @@ const Palette := preload("res://textures/cao_nguyen/blockout_palette.gd")
 
 const LEVELS_U_FLOOR: Array[float] = [0.45, 3.85, 7.25]
 const LEVELS_U_LANDING: Array[float] = [0.45, 2.15, 5.55]
-const WALK_OPEN_PTS := [
-	Vector2(-15.80, -11.55),
-	Vector2(-45.572, -11.55),
-	Vector2(-45.572, 13.85),
-	Vector2(-35.60, 20.375),
-	Vector2(-6.625, 20.375),
+const WALK_OPEN_PTS: Array[Vector2] = [
+	Vector2(-15.80, -25.20),
+	Vector2(-35.60, -30.50),
+	Vector2(-45.572, 12.70),
+	Vector2(-35.60, 21.15),
+	Vector2(-6.625, 21.15),
 	Vector2(-6.625, 3.30),
 ]
 
@@ -501,20 +501,20 @@ func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
 	if x >= 62.20 and x <= 64.65 and z >= -19.49 and z <= 1.80:
 		return 0.14
 
-	# Sân thể dục bê tông (0.18) + 2 cổng dốc Đông 2 nhịp (0.07 <-> 0.106 <-> 0.18) + dốc Nam (0.18 <-> 0.028)
-	if x >= -46.60 and x <= -46.247 and ((z >= -12.25 and z <= -10.58) or (z >= 12.38 and z <= 14.02)):
+	# Sân thể dục bê tông chữ L (0.18) + cổng dốc Đông 2 nhịp Cửa 2 (0.07 <-> 0.106 <-> 0.18) + dốc Nam (0.18 <-> 0.028)
+	if x >= -46.60 and x <= -46.247 and z >= 11.90 and z <= 13.50:
 		if x <= -46.40:
 			return lerpf(0.106, 0.18, clampf((-46.40 - x) / 0.20, 0.0, 1.0))
 		return lerpf(0.07, 0.106, clampf((-46.247 - x) / 0.153, 0.0, 1.0))
-	if x >= -62.0 and x <= -54.0 and z >= 14.50 and z <= 15.80:
+	if x >= -65.50 and x <= -57.25 and z >= 14.50 and z <= 15.80:
 		var tr_s := clampf((z - 14.50) / 1.30, 0.0, 1.0)
 		return lerpf(0.18, 0.028, tr_s)
-	if x >= -72.40 and x <= -46.40 and z >= -19.60 and z <= 14.70:
+	if (x >= -66.20 and x <= -46.40 and z >= -29.30 and z <= -9.20) or (x >= -80.00 and x <= -46.40 and z >= -9.20 and z <= 14.70):
 		return 0.18
 
-	# Sảnh chính nhô trung tâm Tòa chữ U & bậc tam cấp trước sảnh (dùng > -15.19 tránh sai số f32 của Vector2 tại mép tầng 2/3 z = -15.20)
+	# Sảnh chính nhô trung tâm Tòa chữ U & bậc tam cấp trước sảnh (chỉ áp dụng ở tầng 1, tránh rơi xuyên tầng 2/3)
 	var in_portico := (x >= 30.40 and x <= 36.50 and z > -15.19 and z <= -10.80)
-	if in_portico:
+	if cur_y < 1.8 and in_portico:
 		if z >= -11.50:
 			var t_port := clampf((-10.80 - z) / 0.70, 0.0, 1.0)
 			return lerpf(0.055, 0.45, t_port)
@@ -638,9 +638,11 @@ func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
 	if x >= -16.83 and x < -15.70 and z >= -26.15 and z <= 3.05:
 		return 0.118
 
-	# Lối đi gạch đỏ tuyến hở khu Tây (0.07), bao gồm 2 phần loe nối vào Cửa 1 & Cửa 2 Sân thể dục
-	var in_west_gate_flare := (x >= -46.40 and x <= -45.572 and ((z >= -12.30 and z <= -10.50) or (z >= 12.30 and z <= 14.10)))
-	if in_west_gate_flare or _dist_to_walk_polyline(xz) <= 0.825:
+	# Lối đi gạch đỏ tuyến hở khu Tây (0.07), bao gồm phần loe nối Cửa 2 Sân thể dục & nhánh ngang trung tâm
+	var in_west_gate_flare := (x >= -46.40 and x <= -45.572 and z >= 11.85 and z <= 13.55)
+	var branch_closest: Vector2 = Geometry2D.get_closest_point_to_segment(xz, Vector2(-15.80, -11.55), Vector2(-40.30, -11.55))
+	var on_west_branch := xz.distance_to(branch_closest) <= 0.825
+	if in_west_gate_flare or on_west_branch or _dist_to_walk_polyline(xz) <= 0.825:
 		return 0.07
 
 	# Thềm bê tông Nhà bảo vệ (0.055)
@@ -659,6 +661,71 @@ func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
 	if x >= -85.0 and x <= 85.0 and z >= -36.1 and z <= 45.0:
 		return 0.028
 	return 0.0
+
+
+func _clamp_campus_walk_xz(prev_xz: Vector2, next_xz: Vector2, cur_y: float) -> Vector2:
+	var res := next_xz
+	var in_u_prev := (prev_xz.x >= 7.50 and prev_xz.x <= 59.40 and prev_xz.y >= -26.20 and prev_xz.y <= 3.30)
+	if cur_y > 1.8 and in_u_prev:
+		# Tường bao ngoài Tòa chữ U trên tầng 2 & 3 (giữ người chơi bên trong khối nhà)
+		res.x = clampf(res.x, 7.65, 59.25)
+		res.y = clampf(res.y, -25.65, 3.10)
+
+		# Lan can hành lang Bắc & 2 cánh Đông/Tây quanh giếng trời lòng chữ U
+		if res.x > 17.20 and res.x < 49.70 and res.y > -15.42 and res.y <= 3.30:
+			if prev_xz.y <= -15.42:
+				res.y = -15.42
+			elif prev_xz.x <= 17.20:
+				res.x = 17.20
+			elif prev_xz.x >= 49.70:
+				res.x = 49.70
+			else:
+				var d_n := absf(res.y - (-15.42))
+				var d_w := absf(res.x - 17.20)
+				var d_e := absf(49.70 - res.x)
+				if d_n <= d_w and d_n <= d_e:
+					res.y = -15.42
+				elif d_w <= d_e:
+					res.x = 17.20
+				else:
+					res.x = 49.70
+
+	# Chặn rơi ngang mép hở giữa vế giữa & 2 vế bên trong giếng dốc cầu thang trung tâm (Z trong (-23.65..-19.95))
+	if cur_y > 0.85 and res.y > -23.65 and res.y < -19.95:
+		if prev_xz.x >= 30.27 and prev_xz.x <= 36.63:
+			var t_north := clampf((-19.80 - res.y) / 4.00, 0.0, 1.0)
+			var y_c1 := lerpf(0.45, 2.15, t_north)
+			var y_c2 := lerpf(3.85, 5.55, t_north)
+			var y_s1 := lerpf(3.85, 2.15, t_north)
+			var y_s2 := lerpf(7.25, 5.55, t_north)
+			var on_center_h := absf(cur_y - y_c1) < 0.75 or absf(cur_y - y_c2) < 0.75
+			var on_side_h := cur_y > 1.8 and (absf(cur_y - y_s1) < 0.75 or absf(cur_y - y_s2) < 0.75)
+			if prev_xz.x >= 32.10 and prev_xz.x <= 34.80:
+				if on_center_h:
+					res.x = clampf(res.x, 32.30, 34.60)
+			elif prev_xz.x < 31.95:
+				if on_side_h:
+					res.x = clampf(res.x, 30.35, 31.83)
+			elif prev_xz.x > 34.95:
+				if on_side_h:
+					res.x = clampf(res.x, 35.07, 36.55)
+			elif prev_xz.x < 33.45:
+				if on_side_h:
+					res.x = minf(res.x, 31.83)
+				elif on_center_h:
+					res.x = maxf(res.x, 32.30)
+			else:
+				if on_side_h:
+					res.x = maxf(res.x, 35.07)
+				elif on_center_h:
+					res.x = minf(res.x, 34.60)
+		elif cur_y > 1.8 and in_u_prev and res.x >= 30.27 and res.x <= 36.63:
+			if prev_xz.x < 30.27:
+				res.x = 30.25
+			elif prev_xz.x > 36.63:
+				res.x = 36.65
+
+	return res
 
 
 func _sample_classroom_floor_y(xz: Vector2) -> float:
@@ -704,6 +771,17 @@ func _process(delta: float) -> void:
 						walk_mode = clampi(int(cmd.get("mode", 0)), 0, 2)
 					"teleport":
 						_teleport_preset(String(cmd.get("preset", "")))
+					"teleport_xyz":
+						global_position = Vector3(float(cmd.get("x", 0.0)), float(cmd.get("y", 0.45)), float(cmd.get("z", 0.0)))
+						_look_yaw = float(cmd.get("yaw", _look_yaw))
+						_look_pitch = clampf(float(cmd.get("pitch", 0.0)), -1.25, 1.25)
+						_vel_y = 0.0
+						_on_ground = true
+						_gen_yaw = _look_yaw + PI
+						if walk_mode == 0:
+							walk_mode = 1
+					"power_save":
+						Engine.max_fps = 4 if bool(cmd.get("paused", false)) else 60
 					"floor_step":
 						_step_floor(1 if int(cmd.get("dir", 1)) >= 0 else -1)
 					"jump":
@@ -771,8 +849,14 @@ func _process(delta: float) -> void:
 				global_position.x = clampf(global_position.x + step.x, -3.15, 3.15)
 				global_position.z = clampf(global_position.z + step.z, -3.15, 3.85)
 			else:
-				global_position.x = clampf(global_position.x + step.x, -92.0, 92.0)
-				global_position.z = clampf(global_position.z + step.z, -44.0, 48.0)
+				var prev_xz := Vector2(global_position.x, global_position.z)
+				var raw_next_xz := Vector2(
+					clampf(global_position.x + step.x, -92.0, 92.0),
+					clampf(global_position.z + step.z, -44.0, 48.0)
+				)
+				var clamped_xz := _clamp_campus_walk_xz(prev_xz, raw_next_xz, global_position.y)
+				global_position.x = clamped_xz.x
+				global_position.z = clamped_xz.y
 			_walk_phase += delta * (10.0 if use_run else 6.8)
 			_gen_yaw = lerp_angle(_gen_yaw, atan2(move_vec.x, move_vec.z), clampf(delta * 12.0, 0.0, 1.0))
 		else:
