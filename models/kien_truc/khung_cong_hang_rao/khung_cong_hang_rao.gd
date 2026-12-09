@@ -304,7 +304,17 @@ func _beam(b: Builder, key: String, pa: Vector3, pb: Vector3, w: float, h: float
 	b.box(key, Transform3D(Basis(x_ax, y_ax, z_ax), (pa + pb) * 0.5), Vector3(w, h, len), lo, hi, bottom)
 
 
-func _post_at(b: Builder, xz: Vector2, dir_xz: Vector2, sz: float, h: float, lo: Color = AO_LO, hi: Color = AO_HI) -> void:
+func _post_at(
+	b: Builder,
+	xz: Vector2,
+	dir_xz: Vector2,
+	sz: float,
+	h: float,
+	lo: Color = AO_LO,
+	hi: Color = AO_HI,
+	post_mat_key: String = "cot_trang",
+	base_mat_key: String = "tuong_trang_cong"
+) -> void:
 	var z_ax := Vector3(dir_xz.x, 0.0, dir_xz.y).normalized()
 	var x_ax := Vector3.UP.cross(z_ax).normalized()
 	var basis := Basis(x_ax, Vector3.UP, z_ax)
@@ -313,24 +323,26 @@ func _post_at(b: Builder, xz: Vector2, dir_xz: Vector2, sz: float, h: float, lo:
 	var toe_h := 0.035
 	b.box("bo_via_da", Transform3D(basis, Vector3(xz.x, toe_h * 0.5, xz.y)), Vector3(sz + 0.06, toe_h, sz + 0.06), lo * Color(0.72, 0.69, 0.65), hi * Color(0.80, 0.77, 0.73), false)
 	var plinth_h := 0.175
-	b.box("tuong_trang_cong", Transform3D(basis, Vector3(xz.x, toe_h + plinth_h * 0.5, xz.y)), Vector3(sz + 0.044, plinth_h, sz + 0.044), lo * Color(0.72, 0.54, 0.40), hi * Color(0.84, 0.67, 0.52), false)
+	var plinth_lo: Color = (lo * Color(0.74, 0.77, 0.70)) if base_mat_key == "be_tong_rao_tay" else (lo * Color(0.72, 0.54, 0.40))
+	var plinth_hi: Color = (hi * Color(0.86, 0.88, 0.82)) if base_mat_key == "be_tong_rao_tay" else (hi * Color(0.84, 0.67, 0.52))
+	b.box(base_mat_key, Transform3D(basis, Vector3(xz.x, toe_h + plinth_h * 0.5, xz.y)), Vector3(sz + 0.044, plinth_h, sz + 0.044), plinth_lo, plinth_hi, false)
 
-	# 2. Thân trụ trắng + khe chỉ bóng đổ tối ngay dưới gờ cổ
+	# 2. Thân trụ + khe chỉ bóng đổ tối ngay dưới gờ cổ
 	var shaft_y0 := 0.210
 	var shaft_y1 := maxf(0.55, h - 0.175)
 	var body_y1 := shaft_y1 - 0.020
-	b.box("cot_trang", Transform3D(basis, Vector3(xz.x, (shaft_y0 + body_y1) * 0.5, xz.y)), Vector3(sz, body_y1 - shaft_y0, sz), lo, hi, false)
-	b.box("cot_trang", Transform3D(basis, Vector3(xz.x, shaft_y1 - 0.010, xz.y)), Vector3(sz + 0.012, 0.020, sz + 0.012), lo * Color(0.56, 0.59, 0.67), hi * Color(0.68, 0.71, 0.78), true)
+	b.box(post_mat_key, Transform3D(basis, Vector3(xz.x, (shaft_y0 + body_y1) * 0.5, xz.y)), Vector3(sz, body_y1 - shaft_y0, sz), lo, hi, false)
+	b.box(post_mat_key, Transform3D(basis, Vector3(xz.x, shaft_y1 - 0.010, xz.y)), Vector3(sz + 0.012, 0.020, sz + 0.012), lo * Color(0.56, 0.59, 0.67), hi * Color(0.68, 0.71, 0.78), true)
 
 	# 3. Gờ đai cổ dưới đua nhẹ (bottom = true) + cổ trụ thắt âm sâu có AO bóng đổ + vành bóng sẫm dưới gầm đế mũ
-	b.box("cot_trang", Transform3D(basis, Vector3(xz.x, shaft_y1 + 0.021, xz.y)), Vector3(sz + 0.052, 0.042, sz + 0.052), lo * Color(0.86, 0.88, 0.93), hi, true)
+	b.box(post_mat_key, Transform3D(basis, Vector3(xz.x, shaft_y1 + 0.021, xz.y)), Vector3(sz + 0.052, 0.042, sz + 0.052), lo * Color(0.86, 0.88, 0.93), hi, true)
 	var neck_y0 := shaft_y1 + 0.042
 	var neck_y1 := maxf(neck_y0 + 0.03, h - 0.032)
-	b.box("cot_trang", Transform3D(basis, Vector3(xz.x, (neck_y0 + neck_y1) * 0.5, xz.y)), Vector3(sz - 0.048, neck_y1 - neck_y0, sz - 0.048), lo * Color(0.60, 0.64, 0.72), hi * Color(0.74, 0.77, 0.84), false)
-	b.box("cot_trang", Transform3D(basis, Vector3(xz.x, h - 0.021, xz.y)), Vector3(sz - 0.020, 0.022, sz - 0.020), lo * Color(0.48, 0.52, 0.60), hi * Color(0.60, 0.64, 0.72), true)
+	b.box(post_mat_key, Transform3D(basis, Vector3(xz.x, (neck_y0 + neck_y1) * 0.5, xz.y)), Vector3(sz - 0.048, neck_y1 - neck_y0, sz - 0.048), lo * Color(0.60, 0.64, 0.72), hi * Color(0.74, 0.77, 0.84), false)
+	b.box(post_mat_key, Transform3D(basis, Vector3(xz.x, h - 0.021, xz.y)), Vector3(sz - 0.020, 0.022, sz - 0.020), lo * Color(0.48, 0.52, 0.60), hi * Color(0.60, 0.64, 0.72), true)
 
 	# 4. Đế mũ trụ đua 4 phía (bottom = true) + mũ chóp vát 4 cạnh rõ khối
-	b.box("cot_trang", Transform3D(basis, Vector3(xz.x, h + 0.017, xz.y)), Vector3(sz + 0.084, 0.054, sz + 0.084), lo * Color(0.82, 0.85, 0.91), hi, true)
+	b.box(post_mat_key, Transform3D(basis, Vector3(xz.x, h + 0.017, xz.y)), Vector3(sz + 0.084, 0.054, sz + 0.084), lo * Color(0.82, 0.85, 0.91), hi, true)
 
 	var cap_y0 := h + 0.044
 	var cap_y1 := h + 0.148
@@ -357,11 +369,11 @@ func _post_at(b: Builder, xz: Vector2, dir_xz: Vector2, sz: float, h: float, lo:
 	var n_nx := (-x_ax * pyr_h + Vector3.UP * dh).normalized()
 	var slope_lo := lo * Color(0.74, 0.77, 0.85)
 
-	b.quad("cot_trang", b_nx_pz, b_px_pz, t_px_pz, t_nx_pz, n_pz, slope_lo, hi)
-	b.quad("cot_trang", b_px_nz, b_nx_nz, t_nx_nz, t_px_nz, n_nz, slope_lo, hi)
-	b.quad("cot_trang", b_px_pz, b_px_nz, t_px_nz, t_px_pz, n_px, slope_lo, hi)
-	b.quad("cot_trang", b_nx_nz, b_nx_pz, t_nx_pz, t_nx_nz, n_nx, slope_lo, hi)
-	b.quad("cot_trang", t_nx_pz, t_px_pz, t_px_nz, t_nx_nz, Vector3.UP, hi, hi)
+	b.quad(post_mat_key, b_nx_pz, b_px_pz, t_px_pz, t_nx_pz, n_pz, slope_lo, hi)
+	b.quad(post_mat_key, b_px_nz, b_nx_nz, t_nx_nz, t_px_nz, n_nz, slope_lo, hi)
+	b.quad(post_mat_key, b_px_pz, b_px_nz, t_px_nz, t_px_pz, n_px, slope_lo, hi)
+	b.quad(post_mat_key, b_nx_nz, b_nx_pz, t_nx_pz, t_nx_nz, n_nx, slope_lo, hi)
+	b.quad(post_mat_key, t_nx_pz, t_px_pz, t_px_nz, t_nx_nz, Vector3.UP, hi, hi)
 
 
 func _solid_pilaster_at(b: Builder, xz: Vector2, dir_xz: Vector2, wall_t: float) -> void:
@@ -574,28 +586,45 @@ func _fence_segment(
 				_add_spear_finial(b, "hang_rao_sat", bxz, y_b1_e, x_ax, z_ax, seg_basis, fence_bar_size, IRON_DARK_LO, IRON_DARK_HI)
 		return
 
-	# Mặt tiền thoáng chuẩn (Nam, Tây, Bắc): đế gọn + gờ chân móng đất ấm 0.17u + thân kem + rãnh bóng AO đậm dưới mũ coping
-	b.box("bo_via_da", Transform3D(seg_basis, Vector3(mid_xz.x, 0.0175, mid_xz.y)), Vector3(ct + 0.064, 0.035, total_len), AO_LO, AO_MID, false)
-	b.box("tuong_trang_cong", Transform3D(seg_basis, Vector3(mid_xz.x, 0.120, mid_xz.y)), Vector3(ct + 0.044, 0.170, total_len), Color(0.68, 0.50, 0.36), Color(0.82, 0.64, 0.48), false)
-	b.box("tuong_trang_cong", Transform3D(seg_basis, Vector3(mid_xz.x, 0.212, mid_xz.y)), Vector3(ct + 0.018, 0.014, total_len), Color(0.62, 0.58, 0.54), Color(0.74, 0.70, 0.66), true)
-	var wall_body_h := maxf(0.08, ch - 0.294)
-	b.box("tuong_trang_cong", Transform3D(seg_basis, Vector3(mid_xz.x, 0.219 + wall_body_h * 0.5, mid_xz.y)), Vector3(ct, wall_body_h, total_len), Color(0.78, 0.77, 0.74), AO_HI, false)
-	b.box("cot_trang", Transform3D(seg_basis, Vector3(mid_xz.x, ch - 0.060, mid_xz.y)), Vector3(ct + 0.014, 0.030, total_len), Color(0.48, 0.50, 0.56), Color(0.62, 0.64, 0.70), false)
-	b.box("cot_trang", Transform3D(seg_basis, Vector3(mid_xz.x, ch - 0.0375, mid_xz.y)), Vector3(ct + 0.050, 0.015, total_len), Color(0.68, 0.70, 0.76), AO_MID, true)
-	b.box("cot_trang", Transform3D(seg_basis, Vector3(mid_xz.x, ch - 0.005, mid_xz.y)), Vector3(ct + 0.084, 0.050, total_len), AO_MID, AO_HI, true)
-	b.box("cot_trang", Transform3D(seg_basis, Vector3(mid_xz.x, ch + 0.027, mid_xz.y)), Vector3(ct + 0.032, 0.014, total_len), AO_HI, AO_HI, false)
+	# Mặt tiền thoáng chuẩn (Nam, Tây, Bắc): riêng đoạn rào biên phía Tây (x <= -80.0) dùng bê-tông xám cũ & song sắt xanh rêu
+	var is_west_edge: bool = (p0.x <= -80.0 and p1.x <= -80.0)
+	var wall_mat: String = "be_tong_rao_tay" if is_west_edge else "tuong_trang_cong"
+	var cope_mat: String = "be_tong_rao_tay" if is_west_edge else "cot_trang"
+	var iron_mat: String = "sat_xanh_reu_tay" if is_west_edge else "khung_thep_xam"
 
-	# Hệ song sắt sơn xám bạc ("khung_thep_xam"): cặp thanh ngang kép trên đầu ở 1.760 & 1.875 u lộ trọn vẹn trên bảng tuyên truyền
+	b.box("bo_via_da", Transform3D(seg_basis, Vector3(mid_xz.x, 0.0175, mid_xz.y)), Vector3(ct + 0.064, 0.035, total_len), AO_LO, AO_MID, false)
+	var plinth_c0: Color = Color(0.72, 0.75, 0.68) if is_west_edge else Color(0.68, 0.50, 0.36)
+	var plinth_c1: Color = Color(0.86, 0.88, 0.82) if is_west_edge else Color(0.82, 0.64, 0.48)
+	b.box(wall_mat, Transform3D(seg_basis, Vector3(mid_xz.x, 0.120, mid_xz.y)), Vector3(ct + 0.044, 0.170, total_len), plinth_c0, plinth_c1, false)
+	var trim_c0: Color = Color(0.74, 0.75, 0.71) if is_west_edge else Color(0.62, 0.58, 0.54)
+	var trim_c1: Color = Color(0.86, 0.87, 0.83) if is_west_edge else Color(0.74, 0.70, 0.66)
+	b.box(wall_mat, Transform3D(seg_basis, Vector3(mid_xz.x, 0.212, mid_xz.y)), Vector3(ct + 0.018, 0.014, total_len), trim_c0, trim_c1, true)
+	var wall_body_h := maxf(0.08, ch - 0.294)
+	var body_c0: Color = Color(0.84, 0.85, 0.82) if is_west_edge else Color(0.78, 0.77, 0.74)
+	var body_c1: Color = Color(0.98, 0.98, 0.96) if is_west_edge else AO_HI
+	b.box(wall_mat, Transform3D(seg_basis, Vector3(mid_xz.x, 0.219 + wall_body_h * 0.5, mid_xz.y)), Vector3(ct, wall_body_h, total_len), body_c0, body_c1, false)
+	var sh_c0: Color = Color(0.64, 0.66, 0.64) if is_west_edge else Color(0.48, 0.50, 0.56)
+	var sh_c1: Color = Color(0.78, 0.80, 0.78) if is_west_edge else Color(0.62, 0.64, 0.70)
+	b.box(cope_mat, Transform3D(seg_basis, Vector3(mid_xz.x, ch - 0.060, mid_xz.y)), Vector3(ct + 0.014, 0.030, total_len), sh_c0, sh_c1, false)
+	var cb_c0: Color = Color(0.78, 0.80, 0.77) if is_west_edge else Color(0.68, 0.70, 0.76)
+	var cb_c1: Color = Color(0.92, 0.93, 0.91) if is_west_edge else AO_MID
+	b.box(cope_mat, Transform3D(seg_basis, Vector3(mid_xz.x, ch - 0.0375, mid_xz.y)), Vector3(ct + 0.050, 0.015, total_len), cb_c0, cb_c1, true)
+	var cope_c0: Color = Color(0.84, 0.85, 0.82) if is_west_edge else AO_MID
+	var cope_c1: Color = Color(0.98, 0.98, 0.96) if is_west_edge else AO_HI
+	b.box(cope_mat, Transform3D(seg_basis, Vector3(mid_xz.x, ch - 0.005, mid_xz.y)), Vector3(ct + 0.084, 0.050, total_len), cope_c0, cope_c1, true)
+	b.box(cope_mat, Transform3D(seg_basis, Vector3(mid_xz.x, ch + 0.027, mid_xz.y)), Vector3(ct + 0.032, 0.014, total_len), cope_c1, cope_c1, false)
+
+	# Hệ song sắt: đoạn Tây dùng xanh rêu trầm ("sat_xanh_reu_tay"), các mặt khác giữ nguyên "khung_thep_xam"
 	var rail_w := maxf(fence_bar_size * 1.35, 0.048)
 	var rail_h := maxf(fence_bar_size * 1.05, 0.038)
 	var y_rail_lo := ch + 0.11
 	var y_rail_top := maxf(y_rail_lo + 0.42, fence_bar_top - 0.075)
 	var y_rail_sub := y_rail_top - 0.115
-	var rail_lo := Color(0.56, 0.60, 0.68)
-	var rail_hi := Color(0.84, 0.88, 0.94)
-	b.box("khung_thep_xam", Transform3D(seg_basis, Vector3(steel_mid.x, y_rail_lo, steel_mid.y)), Vector3(rail_w, rail_h, steel_len), rail_lo, rail_hi, true)
-	b.box("khung_thep_xam", Transform3D(seg_basis, Vector3(steel_mid.x, y_rail_sub, steel_mid.y)), Vector3(rail_w * 0.94, rail_h * 0.92, steel_len), rail_lo, rail_hi, true)
-	b.box("khung_thep_xam", Transform3D(seg_basis, Vector3(steel_mid.x, y_rail_top, steel_mid.y)), Vector3(rail_w, rail_h, steel_len), rail_lo, rail_hi, true)
+	var rail_lo: Color = Color(0.84, 0.86, 0.84) if is_west_edge else Color(0.56, 0.60, 0.68)
+	var rail_hi: Color = Color(0.98, 1.00, 0.97) if is_west_edge else Color(0.84, 0.88, 0.94)
+	b.box(iron_mat, Transform3D(seg_basis, Vector3(steel_mid.x, y_rail_lo, steel_mid.y)), Vector3(rail_w, rail_h, steel_len), rail_lo, rail_hi, true)
+	b.box(iron_mat, Transform3D(seg_basis, Vector3(steel_mid.x, y_rail_sub, steel_mid.y)), Vector3(rail_w * 0.94, rail_h * 0.92, steel_len), rail_lo, rail_hi, true)
+	b.box(iron_mat, Transform3D(seg_basis, Vector3(steel_mid.x, y_rail_top, steel_mid.y)), Vector3(rail_w, rail_h, steel_len), rail_lo, rail_hi, true)
 
 	for i: int in range(n_bays + 1):
 		if i == 0 and not start_post:
@@ -603,15 +632,19 @@ func _fence_segment(
 		if i == n_bays and not end_post:
 			continue
 		var pxz := p0 + dir * (float(i) * bay_len)
-		_post_at(b, pxz, dir, fence_post_size, fence_post_height)
+		if is_west_edge:
+			_post_at(b, pxz, dir, fence_post_size, fence_post_height, Color(0.82, 0.83, 0.80), Color(0.98, 0.98, 0.96), "be_tong_rao_tay", "be_tong_rao_tay")
+		else:
+			_post_at(b, pxz, dir, fence_post_size, fence_post_height)
 
 	var y_bar_0 := ch + 0.030
 	var y_bar_1 := fence_bar_top - 0.015
 	var bar_h := maxf(0.20, y_bar_1 - y_bar_0)
 	var bar_y_mid := (y_bar_0 + y_bar_1) * 0.5
-	var bar_lo := Color(0.64, 0.68, 0.76)
-	var bar_hi := Color(0.90, 0.93, 0.98)
-	var sp_lo := Color(0.74, 0.78, 0.86)
+	var bar_lo: Color = Color(0.86, 0.88, 0.86) if is_west_edge else Color(0.64, 0.68, 0.76)
+	var bar_hi: Color = Color(0.98, 1.00, 0.97) if is_west_edge else Color(0.90, 0.93, 0.98)
+	var sp_lo: Color = Color(0.88, 0.90, 0.88) if is_west_edge else Color(0.74, 0.78, 0.86)
+	var sp_hi: Color = Color(0.98, 1.00, 0.97) if is_west_edge else AO_HI
 
 	for bay: int in range(n_bays):
 		var pad0 := 0.02 if (bay == 0 and start_at_wall) else fence_post_size * 0.5
@@ -626,8 +659,8 @@ func _fence_segment(
 		for k: int in range(1, spaces):
 			var dist := s0 + float(k) * step
 			var bxz := p0 + dir * dist
-			b.box("khung_thep_xam", Transform3D(seg_basis, Vector3(bxz.x, bar_y_mid, bxz.y)), Vector3(fence_bar_size, bar_h, fence_bar_size), bar_lo, bar_hi, false)
-			_add_spear_finial(b, "khung_thep_xam", bxz, y_bar_1, x_ax, z_ax, seg_basis, fence_bar_size, sp_lo, AO_HI)
+			b.box(iron_mat, Transform3D(seg_basis, Vector3(bxz.x, bar_y_mid, bxz.y)), Vector3(fence_bar_size, bar_h, fence_bar_size), bar_lo, bar_hi, false)
+			_add_spear_finial(b, iron_mat, bxz, y_bar_1, x_ax, z_ax, seg_basis, fence_bar_size, sp_lo, sp_hi)
 
 
 func _glyph_advance_factor(base_ch: String) -> float:
@@ -2037,6 +2070,8 @@ func _build(root: Node3D) -> void:
 		mats["vien_trang_san"] = fallback_wall
 	mats["gach_the_nha_bv"] = _make_guard_brick_mat()
 	mats["kinh_cua"] = Palette._smat(26, ["#1b2d42", "#283f59", "#375575", "#4c6f94"], {"rough": 0.14, "spec": 0.88, "bump": 0.005})
+	mats["be_tong_rao_tay"] = Palette._smat(11, ["#5c5e58", "#70726b", "#85877f", "#9a9c94"], {"rough": 0.88, "spec": 0.14, "bump": 0.22, "moss": 0.16})
+	mats["sat_xanh_reu_tay"] = Palette._smat(11, ["#2f3b28", "#3a4831", "#46553b", "#526346"], {"rough": 0.56, "spec": 0.34, "bump": 0.10})
 
 	var b := Builder.new()
 	b.mats = mats

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://models/dao_cu_san_truong/mo_neo_cap_dien_be_tong/mo_neo_cap_dien_be_tong.gd" id="1_mo_neo"]
+
+[node name="MoNeoCapDienBeTong" type="Node3D" groups=["hd2d_footprint"]]
+script = ExtResource("1_mo_neo")

@@ -1,10 +1,10 @@
 @tool
 extends "res://hd2d/core/gen.gd"
-## Bước 2 — Trụ Bóng Rổ Di Động Trường Học Khung Thép Tay Vươn, Hộp Đối Trọng Sau & Bảng Rổ Composite
+## Bước 2 — Trụ Bóng Rổ Di Động Khung Ống Thép Tròn Sơn Trắng Tĩnh Điện, Đối Trọng Bê-Tông & Bảng Rổ Trắng Đục
 ## (Tĩnh 100%, 0 hoạt ảnh, 1 u = 1 m = 32 texels, Nearest, gl_compatibility / WebGL2).
-## Tham chiếu thực địa: IMG_5249.jpg, IMG_5253.jpg, a443cd2602_s097/s099/s100, IMG_5332.jpg.
-## Hệ quy chiếu: Origin (0, 0, 0) tại tâm mặt đáy khung đế tiếp sân (min_y = 0.0), bảng rổ & vành rổ vươn về +Z.
-## AABB mặc định: X = 1.80 m [-0.90..+0.90], Y = 3.95 m [0.00..3.95], Z = 2.35 m [-0.85..+1.50], vành rổ cao 3.05 m.
+## Tham chiếu thực địa Đợt 2: dot02_p07_P11, dot02_p05_P10, U04, U07, U09, U10.
+## Hệ quy chiếu: Origin (0, 0, 0) tại tâm mặt đáy tiếp sân (min_y = 0.0), bảng rổ & vành rổ vươn về +Z.
+## AABB mặc định: X = 1.80 m [-0.90..+0.90], Y = 3.95 m [0.00..3.95], Z = 2.70 m [-1.20..+1.50], vành rổ cao 3.05 m.
 
 const FloraPalette := preload("res://textures/cao_nguyen/flora_palette.gd")
 
@@ -23,9 +23,9 @@ const FloraPalette := preload("res://textures/cao_nguyen/flora_palette.gd")
 		rim_height = clampf(v, 2.30, 3.20)
 		_queue()
 
-@export_range(1.90, 2.80, 0.01) var total_depth: float = 2.35:
+@export_range(2.20, 3.10, 0.01) var total_depth: float = 2.70:
 	set(v):
-		total_depth = clampf(v, 1.90, 2.80)
+		total_depth = clampf(v, 2.20, 3.10)
 		_queue()
 
 @export var show_counterweight: bool = true:
@@ -49,17 +49,16 @@ func _init() -> void:
 
 
 func footprint_world() -> Rect2:
-	var z_min: float = -0.85
-	var z_max: float = z_min + total_depth
-	var hw: float = maxf(0.36, backboard_width * 0.5)
-	var local_rect := Rect2(-hw, z_min, hw * 2.0, z_max - z_min)
+	var z_max: float = 1.50
+	var z_min: float = z_max - total_depth
+	var hw: float = maxf(0.42, backboard_width * 0.5)
+	var local_rect := Rect2(-hw, z_min, hw * 2.0, total_depth)
 	if not is_inside_tree():
 		return Rect2(position.x + local_rect.position.x, position.z + local_rect.position.y, local_rect.size.x, local_rect.size.y)
 	return _xz_bounds(local_rect)
 
 
 func _make_board_badge_image() -> Image:
-	# Tem nhà sản xuất góc trên bên trái bảng rổ (kiểu VIFA SPORT đen-trắng thực địa, a443cd2602_s099 & IMG_5253)
 	var w: int = 24
 	var h: int = 7
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
@@ -85,7 +84,6 @@ func _make_board_badge_image() -> Image:
 
 
 func _make_pole_decal_image() -> Image:
-	# Tem dọc đen-trắng thanh gọn dán mặt trước thân cột trụ chính (a443cd2602_s100)
 	var w: int = 6
 	var h: int = 26
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
@@ -109,167 +107,169 @@ func _build(root: Node3D) -> void:
 	var b := Builder.new()
 	var mats: Dictionary = FloraPalette.materials()
 
-	# Vật liệu 4-tone hue-shifted tinh chỉnh V2 (đã đo chuẩn tuyến tính ACES: pct_clipped_252 == 0.0% trên cả 4 góc!)
-	mats["thep_son_trang_xam"] = Kit._smat(11, ["#313948", "#4a5466", "#667184", "#848f9f"], {
-		"texel": 32.0, "rough": 0.68, "spec": 0.12, "bump": 0.04,
+	# Vật liệu 4-tone chuẩn ảnh thực địa Đợt 2: khung ống thép sơn trắng tĩnh điện (#B8B8B0..#ECECE4)
+	mats["thep_son_trang"] = Kit._smat(11, ["#b8b8b0", "#c8c8c0", "#dcdcd4", "#ecece4"], {
+		"texel": 32.0, "rough": 0.56, "spec": 0.20, "bump": 0.03,
 	})
-	mats["thep_vien_bang"] = Kit._smat(11, ["#3d4554", "#586273", "#768091", "#969fae"], {
-		"texel": 32.0, "rough": 0.66, "spec": 0.12, "bump": 0.03,
+	mats["thep_vien_bang"] = Kit._smat(11, ["#a8aba4", "#bebfb8", "#d4d5ce", "#e8e8e0"], {
+		"texel": 32.0, "rough": 0.58, "spec": 0.18, "bump": 0.02,
 	})
-	mats["doi_trong_trang_xam"] = Kit._smat(11, ["#343b48", "#4c5463", "#677080", "#828b9a"], {
-		"texel": 32.0, "rough": 0.82, "spec": 0.08, "bump": 0.03,
+	mats["doi_trong_be_tong"] = Kit._smat(11, ["#84847e", "#9e9e98", "#b8b8b2", "#d4d4ce"], {
+		"texel": 32.0, "rough": 0.86, "spec": 0.08, "bump": 0.05,
 	})
-	mats["bang_ro_trang"] = Kit._smat(11, ["#828b9c", "#a6afbd", "#c9cfd9", "#e6e9ed"], {
-		"texel": 32.0, "rough": 0.62, "spec": 0.12, "bump": 0.02,
+	mats["bang_ro_trang"] = Kit._smat(11, ["#b8bcc2", "#cfd2d7", "#e4e6e8", "#f4f5f0"], {
+		"texel": 32.0, "rough": 0.58, "spec": 0.14, "bump": 0.02,
 	})
-	mats["bang_ro_lung_xam"] = Kit._smat(14, ["#262a32", "#383d47", "#4d535f", "#646b77"], {
-		"texel": 32.0, "course": 0.0, "rough": 0.90, "spec": 0.05, "bump": 0.06,
+	mats["bang_ro_lung_xam"] = Kit._smat(14, ["#80848a", "#989ca2", "#b2b6bc", "#cacdd2"], {
+		"texel": 32.0, "course": 0.0, "rough": 0.84, "spec": 0.08, "bump": 0.05,
 	})
-	mats["vien_den_muc_tieu"] = Kit._smat(11, ["#0f1218", "#1b1f29", "#2b313e", "#404858"], {
-		"texel": 32.0, "rough": 0.64, "spec": 0.16, "bump": 0.04,
+	mats["vien_den_muc_tieu"] = Kit._smat(11, ["#12141a", "#1e222b", "#2d3340", "#424958"], {
+		"texel": 32.0, "rough": 0.62, "spec": 0.16, "bump": 0.03,
 	})
-	mats["vanh_ro_cam_do"] = Kit._smat(11, ["#4f1410", "#7d2119", "#ad3321", "#d1502f"], {
-		"texel": 32.0, "rough": 0.48, "spec": 0.30, "bump": 0.04,
+	mats["vien_muc_tieu_bang"] = Kit._smat(11, ["#16181a", "#1e2022", "#26282c", "#303338"], {
+		"texel": 32.0, "rough": 0.56, "spec": 0.14, "bump": 0.02,
 	})
-	mats["luoi_du_trang"] = Kit._smat(10, ["#5c6578", "#798396", "#9aa3b5", "#bbc2cf"], {
-		"texel": 32.0, "rough": 0.86, "spec": 0.08, "bump": 0.12,
+	mats["vanh_ro_cam_do"] = Kit._smat(11, ["#5e1612", "#8e231a", "#bc3422", "#df5130"], {
+		"texel": 32.0, "rough": 0.44, "spec": 0.32, "bump": 0.04,
 	})
-	mats["bulong_kem"] = Kit._smat(11, ["#38404f", "#556072", "#768294", "#98a3b4"], {
-		"texel": 32.0, "rough": 0.46, "spec": 0.32, "bump": 0.03,
+	mats["luoi_du_trang"] = Kit._smat(10, ["#9499a2", "#b2b7bf", "#cfd3da", "#eceef0"], {
+		"texel": 32.0, "rough": 0.82, "spec": 0.10, "bump": 0.12,
+	})
+	mats["bulong_kem"] = Kit._smat(11, ["#5a6270", "#76808e", "#949eac", "#b4beca"], {
+		"texel": 32.0, "rough": 0.42, "spec": 0.36, "bump": 0.03,
 	})
 	mats["tem_logo_bang"] = FloraPalette.make_sign_plate_material(_make_board_badge_image(), false)
 	mats["tem_logo_cot"] = FloraPalette.make_sign_plate_material(_make_pole_decal_image(), false)
 	b.mats = mats
 
-	var col_steel_lo := Color(0.76, 0.79, 0.84)
-	var col_steel_hi := Color(0.88, 0.89, 0.92)
-	var col_cw_lo := Color(0.72, 0.75, 0.80)
-	var col_cw_hi := Color(0.86, 0.88, 0.91)
+	var col_steel_lo := Color(0.84, 0.85, 0.87)
+	var col_steel_hi := Color(0.98, 0.98, 0.99)
+	var col_cw_lo := Color(0.80, 0.81, 0.83)
+	var col_cw_hi := Color(0.95, 0.96, 0.97)
 	var col_dark_lo := Color(0.80, 0.82, 0.86)
 	var col_dark_hi := Color(0.92, 0.93, 0.95)
 	var col_rim_lo := Color(0.78, 0.76, 0.80)
-	var col_rim_hi := Color(0.93, 0.92, 0.93)
+	var col_rim_hi := Color(0.94, 0.93, 0.94)
 
 	# -------------------------------------------------------------------------
-	# TỌA ĐỘ KHUNG TỔNG THỂ CHUẨN XÁC (AABB mặc định: 1.80 x 3.95 x 2.35 m)
+	# TỌA ĐỘ KHUNG TỔNG THỂ (AABB mặc định: 1.80 x 3.95 x 2.70 m)
 	# -------------------------------------------------------------------------
-	var z_min: float = -0.850
-	var z_max: float = z_min + total_depth # +1.500 m ở mặc định
+	var z_max: float = 1.500
+	var z_min: float = z_max - total_depth # -1.200 m ở mặc định
 
-	# Phía trước: vành rổ Ø 0.45m lọt lòng (ống Ø 0.020m -> R_major = 0.235, R_outer = 0.245)
+	# Phía trước: vành rổ Ø 0.45 m lọt lòng (ống Ø 0.020 m -> R_major = 0.235, R_outer = 0.245)
 	var r_rim_major: float = 0.235
 	var r_rim_tube: float = 0.010
 	var r_rim_outer: float = r_rim_major + r_rim_tube # 0.245 m
 	var hoop_cz: float = z_max - r_rim_outer # +1.255 m
 	var hoop_cy: float = rim_height - r_rim_tube # 3.040 m (đỉnh vành rổ = 3.050 m chuẩn FIBA)
 
-	# Mặt trước bảng rổ
+	# Bảng rổ chữ nhật trắng đục (1.80 x 1.05 x 0.04 m)
 	var board_front_z: float = hoop_cz - r_rim_outer - 0.098 # +0.912 m
-	var board_thick: float = 0.036
-	var board_back_z: float = board_front_z - board_thick # +0.876 m
+	var board_thick: float = 0.040
+	var board_back_z: float = board_front_z - board_thick # +0.872 m
 	var board_bot_y: float = rim_height - 0.150 # 2.900 m
 	var board_top_y: float = board_bot_y + backboard_height # 3.950 m
 	var board_hx: float = backboard_width * 0.5 # 0.900 m
 
-	# Cột trụ chính đứng tại z_pole
-	var z_pole: float = z_min + 1.010 # +0.160 m
-	var pole_r: float = 0.055 # Ống trụ thép Ø 110 mm
-	var pole_top_y: float = rim_height - 0.300 # 2.750 m
+	# Cột trụ chính ống tròn Ø0.10 m đứng tại z_pole; khung đế kéo lùi 1.35 m về phía sau (-Z)
+	var z_pole: float = 0.160
+	var pole_r: float = 0.050 # Ø 0.10 m
+	var pole_top_y: float = rim_height - 0.220 # 2.830 m
 
 	# -------------------------------------------------------------------------
-	# 1. KHUNG ĐẾ THÉP CHỮ NHẬT LIỀN MẠCH, 2 BÁNH XE TRƯỚC & HỘP ĐỐI TRỌNG VÁT MÉP
+	# 1. KHUNG ĐẾ THÉP TRẮNG KÉO LÙI 1.35 M, 4 TAI BÁNH XE & ĐỐI TRỌNG BÊ-TÔNG
 	# -------------------------------------------------------------------------
 	var pad_h: float = 0.018
 	var rail_y0: float = pad_h
 	var rail_y1: float = pad_h + 0.052 # 0.070 m
-	var rail_w: float = 0.050
-	var rail_x: float = 0.245 # tổng rộng dầm dọc đế = 0.54 m
-	var z_rail_rear: float = z_min + 0.005 # -0.845 m
-	var z_rail_front: float = z_pole + 0.098 # +0.258 m
+	var rail_w: float = 0.048
+	var rail_x: float = 0.320 # hai dầm dọc kẹp ngoài khối đối trọng 0.52 m (tổng rộng khung đế = 0.688 m)
+	var z_rail_rear: float = minf(z_pole - 1.350, z_min + 0.010) # -1.190 m (kéo lùi đúng 1.35 m sau trục cột)
+	var z_rail_front: float = z_pole + 0.130 # +0.290 m
 
-	# 4 đế đệm cao su đen ở 4 góc + 1 đế cao su giữa đuôi tại đúng z_min = -0.850 m (y = 0.000)
-	_box_span(b, "vien_den_muc_tieu", -0.045, 0.045, 0.0, pad_h, z_min, z_min + 0.075, col_dark_lo, col_dark_hi, true)
+	# Đệm cao su tiếp đất y = 0.000 dưới 4 góc dầm + đuôi giữa
+	_box_span(b, "vien_den_muc_tieu", -0.045, 0.045, 0.0, pad_h, z_rail_rear, z_rail_rear + 0.070, col_dark_lo, col_dark_hi, true)
 	for side: float in [-1.0, 1.0]:
 		var rx: float = side * rail_x
-		_box_span(b, "vien_den_muc_tieu", rx - 0.028, rx + 0.028, 0.0, pad_h, z_min, z_min + 0.072, col_dark_lo, col_dark_hi, true)
-		_box_span(b, "vien_den_muc_tieu", rx - 0.028, rx + 0.028, 0.0, pad_h, z_pole - 0.044, z_pole + 0.044, col_dark_lo, col_dark_hi, true)
-		# Hai dầm dọc chạy liền mạch suốt từ z_rail_rear (-0.845) tới z_rail_front (+0.258)
-		_box_span(b, "thep_son_trang_xam", rx - rail_w * 0.5, rx + rail_w * 0.5, rail_y0, rail_y1, z_rail_rear, z_rail_front, col_steel_lo, col_steel_hi, true)
-		# Nút bịt nhựa đen đuôi dầm dọc xác lập biên sau rõ nét ở view_back
-		_box_span(b, "vien_den_muc_tieu", rx - 0.026, rx + 0.026, rail_y0 - 0.0005, rail_y1 + 0.0005, z_min, z_rail_rear, col_dark_lo, col_dark_hi, true)
+		_box_span(b, "vien_den_muc_tieu", rx - 0.028, rx + 0.028, 0.0, pad_h, z_rail_rear, z_rail_rear + 0.070, col_dark_lo, col_dark_hi, true)
+		_box_span(b, "vien_den_muc_tieu", rx - 0.028, rx + 0.028, 0.0, pad_h, z_pole - 0.045, z_pole + 0.045, col_dark_lo, col_dark_hi, true)
+		# Hai dầm dọc thép sơn trắng
+		_box_span(b, "thep_son_trang", rx - rail_w * 0.5, rx + rail_w * 0.5, rail_y0, rail_y1, z_rail_rear, z_rail_front, col_steel_lo, col_steel_hi, true)
+		# Nút bịt nhựa đen hai đầu dầm dọc
+		_box_span(b, "vien_den_muc_tieu", rx - 0.025, rx + 0.025, rail_y0 - 0.0005, rail_y1 + 0.0005, z_rail_rear - 0.008, z_rail_rear, col_dark_lo, col_dark_hi, true)
+		_box_span(b, "vien_den_muc_tieu", rx - 0.025, rx + 0.025, rail_y0 - 0.0005, rail_y1 + 0.0005, z_rail_front, z_rail_front + 0.008, col_dark_lo, col_dark_hi, true)
 
-	var inner_rail_x: float = rail_x - rail_w * 0.5 - 0.001
-	# Dầm ngang khóa đuôi khung đế (-Z) đón chân thanh chống xiên dài trung tâm (không nhô lều chữ V lên trên đối trọng!)
-	_box_span(b, "thep_son_trang_xam", -inner_rail_x, inner_rail_x, rail_y0, rail_y1, z_rail_rear + 0.002, z_rail_rear + 0.056, col_steel_lo, col_steel_hi, true)
-	# Dầm ngang chịu lực dưới chân cột chính
-	_box_span(b, "thep_son_trang_xam", -inner_rail_x, inner_rail_x, rail_y0, rail_y1, z_pole - 0.056, z_pole + 0.056, col_steel_lo, col_steel_hi, true)
-	# Dầm ngang trước hộp đối trọng đón chân thanh chống xiên trong
-	var z_inner_foot: float = z_pole - 0.165 # -0.005 m
-	_box_span(b, "thep_son_trang_xam", -inner_rail_x, inner_rail_x, rail_y0 + 0.002, rail_y1 - 0.002, z_inner_foot - 0.024, z_inner_foot + 0.024, col_steel_lo, col_steel_hi, true)
-	# Sống dọc trung tâm khóa cứng chân cột
-	_box_span(b, "thep_son_trang_xam", -0.038, 0.038, rail_y0 + 0.002, rail_y1 - 0.002, z_inner_foot + 0.025, z_pole - 0.057, col_steel_lo, col_steel_hi, true)
-	_box_span(b, "thep_son_trang_xam", -0.042, 0.042, rail_y0 + 0.002, rail_y1 - 0.002, z_pole + 0.057, z_rail_front - 0.048, col_steel_lo, col_steel_hi, true)
+	# Các dầm ngang thép sơn trắng nối cứng 2 dầm dọc
+	var z_cw_rear: float = z_rail_rear + 0.140 # -1.050 m
+	var z_cw_front: float = z_cw_rear + 0.620 # -0.430 m (dài 0.62 m)
+	var z_mid_tie: float = z_pole - 0.240 # -0.080 m
 
-	# Thanh ngang trục bánh xe phía trước + 2 bánh xe cao su đen tiếp đất y = 0.000 (x = ±0.304 m)
-	var z_axle_c: float = z_rail_front - 0.024 # +0.234 m
-	_box_span(b, "thep_son_trang_xam", -inner_rail_x, inner_rail_x, rail_y0, rail_y1, z_axle_c - 0.024, z_axle_c + 0.024, col_steel_lo, col_steel_hi, true)
-	var wheel_r: float = 0.054
-	var wheel_w: float = 0.034
-	for side: float in [-1.0, 1.0]:
-		var wx: float = side * 0.304
-		var brk_x0: float = minf(side * (rail_x + rail_w * 0.5 + 0.001), side * 0.284)
-		var brk_x1: float = maxf(side * (rail_x + rail_w * 0.5 + 0.001), side * 0.284)
-		_box_span(b, "thep_son_trang_xam", brk_x0, brk_x1, rail_y0 + 0.004, rail_y1 - 0.004, z_axle_c - 0.022, z_axle_c + 0.022, col_steel_lo, col_steel_hi, true)
-		_box_span(b, "bulong_kem", wx - 0.023, wx + 0.023, wheel_r + 0.005, wheel_r + 0.020, z_axle_c - 0.025, z_axle_c + 0.025, col_steel_lo, col_steel_hi, true)
-		_box_span(b, "bulong_kem", wx - 0.024, wx - 0.018, wheel_r - 0.008, wheel_r + 0.005, z_axle_c - 0.015, z_axle_c + 0.015, col_steel_lo, col_steel_hi, true)
-		_box_span(b, "bulong_kem", wx + 0.018, wx + 0.024, wheel_r - 0.008, wheel_r + 0.005, z_axle_c - 0.015, z_axle_c + 0.015, col_steel_lo, col_steel_hi, true)
-		_emit_wheel_x(b, "vien_den_muc_tieu", "bulong_kem", Vector3(wx, wheel_r, z_axle_c), wheel_r, wheel_w, 16)
+	_box_span(b, "thep_son_trang", -rail_x + rail_w * 0.5, rail_x - rail_w * 0.5, rail_y0, rail_y1, z_rail_rear + 0.015, z_rail_rear + 0.065, col_steel_lo, col_steel_hi, true)
+	_box_span(b, "thep_son_trang", -rail_x + rail_w * 0.5, rail_x - rail_w * 0.5, rail_y0, rail_y1, z_cw_rear + 0.04, z_cw_rear + 0.09, col_steel_lo, col_steel_hi, true)
+	_box_span(b, "thep_son_trang", -rail_x + rail_w * 0.5, rail_x - rail_w * 0.5, rail_y0, rail_y1, z_cw_front - 0.09, z_cw_front - 0.04, col_steel_lo, col_steel_hi, true)
+	_box_span(b, "thep_son_trang", -rail_x + rail_w * 0.5, rail_x - rail_w * 0.5, rail_y0, rail_y1, z_mid_tie - 0.024, z_mid_tie + 0.024, col_steel_lo, col_steel_hi, true)
+	_box_span(b, "thep_son_trang", -rail_x + rail_w * 0.5, rail_x - rail_w * 0.5, rail_y0, rail_y1, z_pole - 0.055, z_pole + 0.055, col_steel_lo, col_steel_hi, true)
+	_box_span(b, "thep_son_trang", -rail_x + rail_w * 0.5, rail_x - rail_w * 0.5, rail_y0, rail_y1, z_rail_front - 0.048, z_rail_front, col_steel_lo, col_steel_hi, true)
 
-	# Hộp đối trọng bê tông bọc thép vát mép trên gọn sắc nét nằm giữa khung đế sau (z = -0.665 .. -0.055 m)
-	var z_cw_rear: float = z_min + 0.185 # -0.665 m (chừa khoảng đuôi đế sau -0.85..-0.665 đón thanh chống xiên dài đúng s100!)
-	var z_cw_front: float = z_inner_foot - 0.050 # -0.055 m
+	# Sống dọc trung tâm khóa chân cột
+	_box_span(b, "thep_son_trang", -0.024, 0.024, rail_y0, rail_y1, z_rail_rear + 0.065, z_rail_front - 0.048, col_steel_lo, col_steel_hi, true)
+
+	# 4 tai bánh xe nhỏ bên ngoài 4 góc khung đế (2 trước cạnh cột, 2 sau cạnh đối trọng) chạm đất y = 0.000
+	var wheel_r: float = 0.038
+	var wheel_z_list: Array[float] = [z_pole + 0.030, z_rail_rear + 0.160]
+	for wz: float in wheel_z_list:
+		for side: float in [-1.0, 1.0]:
+			var ear_x0: float = minf(side * (rail_x + rail_w * 0.5), side * (rail_x + 0.088))
+			var ear_x1: float = maxf(side * (rail_x + rail_w * 0.5), side * (rail_x + 0.088))
+			_box_span(b, "thep_son_trang", ear_x0, ear_x1, rail_y1 - 0.014, rail_y1 + 0.004, wz - 0.028, wz + 0.028, col_steel_lo, col_steel_hi, true)
+			_box_span(b, "thep_son_trang", side * (rail_x + 0.072) - 0.006, side * (rail_x + 0.072) + 0.006, wheel_r - 0.006, rail_y1, wz - 0.022, wz + 0.022, col_steel_lo, col_steel_hi, true)
+			_emit_wheel_x(b, "vien_den_muc_tieu", "bulong_kem", Vector3(side * (rail_x + 0.048), wheel_r, wz), wheel_r, 0.030, 12)
+			_emit_bolt(b, "bulong_kem", Vector3(side * (rail_x + 0.078), wheel_r, wz), Vector3(side, 0.0, 0.0), 0.008, 0.008)
+
+	# Khối đối trọng bê-tông đúc xám trắng (0.62 x 0.52 x 0.34 m: rộng X = 0.52 m, dài Z = 0.62 m, cao Y = 0.34 m)
 	if show_counterweight:
-		_box_span(b, "thep_son_trang_xam", -inner_rail_x, inner_rail_x, rail_y0 + 0.004, rail_y0 + 0.030, z_cw_rear + 0.04, z_cw_rear + 0.08, col_steel_lo, col_steel_hi, true)
-		_box_span(b, "thep_son_trang_xam", -inner_rail_x, inner_rail_x, rail_y0 + 0.004, rail_y0 + 0.030, z_cw_front - 0.08, z_cw_front - 0.04, col_steel_lo, col_steel_hi, true)
-		# Viền đế sẫm đỡ chân hộp đối trọng giúp tách khối rõ ràng trên sàn sáng ở mọi góc nhìn
-		_box_span(b, "vien_den_muc_tieu", -0.222, 0.222, rail_y0 + 0.030, rail_y0 + 0.040, z_cw_rear + 0.004, z_cw_front - 0.004, col_dark_lo, col_dark_hi, true)
-		_emit_beveled_counterweight(b, "doi_trong_trang_xam", 0.226, rail_y0 + 0.040, 0.220, z_cw_rear, z_cw_front, 0.074, 0.036, col_cw_lo, col_cw_hi)
-		var cw_mid_z: float = (z_cw_rear + z_cw_front) * 0.5 + 0.014
-		_box_span(b, "thep_son_trang_xam", -0.072, 0.072, 0.220, 0.228, cw_mid_z - 0.046, cw_mid_z + 0.046, col_steel_lo, col_steel_hi, false)
-		_box_span(b, "vien_den_muc_tieu", -0.036, 0.036, 0.228, 0.233, cw_mid_z - 0.010, cw_mid_z + 0.010, col_dark_lo, col_dark_hi, false)
+		var cw_y0: float = rail_y1
+		var cw_y1: float = cw_y0 + 0.340
+		_emit_beveled_counterweight(b, "doi_trong_be_tong", 0.260, cw_y0, cw_y1, z_cw_rear, z_cw_front, 0.032, 0.032, col_cw_lo, col_cw_hi)
+		# Nẹp thép trắng kẹp giữ khối đối trọng trên đế
+		for z_strap: float in [z_cw_rear + 0.08, z_cw_front - 0.08]:
+			_box_span(b, "thep_son_trang", -0.266, 0.266, cw_y1 - 0.002, cw_y1 + 0.012, z_strap - 0.016, z_strap + 0.016, col_steel_lo, col_steel_hi, true)
+			for side_s: float in [-1.0, 1.0]:
+				_box_span(b, "thep_son_trang", side_s * 0.263 - 0.005, side_s * 0.263 + 0.005, cw_y0, cw_y1 + 0.012, z_strap - 0.014, z_strap + 0.014, col_steel_lo, col_steel_hi, true)
 
 	# -------------------------------------------------------------------------
-	# 2. CỘT TRỤ THÉP TRÒN MƯỢT & HỆ GIẰNG XIÊN TRUNG TÂM HỘI TỤ (ĐÚNG S100 & IMG_5253)
+	# 2. CỘT TRỤ ỐNG THÉP TRÒN TRẮNG (Ø0.10 m) & 2 THANH GIẰNG CHÉO (Ø0.048 m)
 	# -------------------------------------------------------------------------
 	var flange_y0: float = rail_y1
 	var flange_y1: float = rail_y1 + 0.014 # 0.084 m
-	_box_span(b, "thep_son_trang_xam", -0.100, 0.100, flange_y0, flange_y1, z_pole - 0.100, z_pole + 0.100, col_steel_lo, col_steel_hi, true)
+	_box_span(b, "thep_son_trang", -0.100, 0.100, flange_y0, flange_y1, z_pole - 0.100, z_pole + 0.100, col_steel_lo, col_steel_hi, true)
 	for bx_s: float in [-1.0, 1.0]:
 		for bz_s: float in [-1.0, 1.0]:
-			_emit_bolt(b, "bulong_kem", Vector3(bx_s * 0.078, flange_y1, z_pole + bz_s * 0.078), Vector3.UP, 0.009, 0.008)
+			_emit_bolt(b, "bulong_kem", Vector3(bx_s * 0.076, flange_y1, z_pole + bz_s * 0.076), Vector3.UP, 0.009, 0.008)
 
 	# 4 gân bản mã tam giác quanh chân cột
-	_emit_gusset_plate(b, "thep_son_trang_xam",
+	_emit_gusset_plate(b, "thep_son_trang",
 		Vector3(0.0, flange_y1, z_pole + pole_r - 0.004),
 		Vector3(0.0, flange_y1, z_pole + 0.094),
 		Vector3(0.0, flange_y1 + 0.130, z_pole + pole_r - 0.004),
 		0.010, col_steel_lo, col_steel_hi)
-	_emit_gusset_plate(b, "thep_son_trang_xam",
+	_emit_gusset_plate(b, "thep_son_trang",
 		Vector3(0.0, flange_y1, z_pole - pole_r + 0.004),
 		Vector3(0.0, flange_y1, z_pole - 0.094),
 		Vector3(0.0, flange_y1 + 0.130, z_pole - pole_r + 0.004),
 		0.010, col_steel_lo, col_steel_hi)
 	for side: float in [-1.0, 1.0]:
-		_emit_gusset_plate(b, "thep_son_trang_xam",
+		_emit_gusset_plate(b, "thep_son_trang",
 			Vector3(side * (pole_r - 0.004), flange_y1, z_pole),
 			Vector3(side * 0.094, flange_y1, z_pole),
 			Vector3(side * (pole_r - 0.004), flange_y1 + 0.130, z_pole),
 			0.010, col_steel_lo, col_steel_hi)
 
-	# Thân cột trụ thép tròn chính (Ø 110 mm, 12 cạnh mịn liền mạch mặt trước +Z)
+	# Thân cột trụ ống thép tròn trắng chính (Ø 0.10 m)
 	FloraPalette.add_branch_chain(
 		b,
-		"thep_son_trang_xam",
+		"thep_son_trang",
 		[
 			Vector3(0.0, flange_y1 - 0.002, z_pole),
 			Vector3(0.0, pole_top_y * 0.5, z_pole),
@@ -283,13 +283,13 @@ func _build(root: Node3D) -> void:
 		true
 	)
 
-	# Nắp chụp nhựa đen trên đỉnh cột trụ đứng (IMG_5332.jpg)
+	# Nắp chụp nhựa đen trên đỉnh cột trụ
 	FloraPalette.add_branch_chain(
 		b,
 		"vien_den_muc_tieu",
 		[
 			Vector3(0.0, pole_top_y - 0.004, z_pole),
-			Vector3(0.0, pole_top_y + 0.024, z_pole),
+			Vector3(0.0, pole_top_y + 0.022, z_pole),
 		],
 		[pole_r + 0.005, pole_r + 0.003],
 		12,
@@ -299,81 +299,80 @@ func _build(root: Node3D) -> void:
 		true
 	)
 
-	# Tem thương hiệu dọc đen-trắng thanh gọn mặt trước thân cột (a443cd2602_s100)
+	# Tem dọc đen-trắng mặt trước cột
 	if show_brand_labels:
-		_emit_quad_xy(b, "tem_logo_cot", -0.022, 0.022, 1.76, 2.12, z_pole + pole_r + 0.002)
+		_emit_quad_xy(b, "tem_logo_cot", -0.020, 0.020, 1.72, 2.08, z_pole + pole_r + 0.002)
 
-	# Đai ôm tròn mỏng + tai bản mã hàn phía SAU (-Z) thân cột (giữ mặt trước +Z tròn mượt 100% đúng s100!)
-	var y_apex_brace: float = pole_top_y - 0.480 # 2.270 m (đỉnh hội tụ cặp thanh chống xiên sau)
-	var y_collar_mid: float = 1.240
-	for cy_ring: float in [y_collar_mid, y_apex_brace]:
+	# Đai kẹp tròn ở y = 1.85 m và y = 2.28 m đón cặp thanh giằng chéo chữ A phía sau cột
+	var y_brace_main: float = 1.850
+	var y_brace_upper: float = 2.280
+	for cy_ring: float in [y_brace_main, y_brace_upper]:
 		FloraPalette.add_branch_chain(
 			b,
-			"thep_son_trang_xam",
-			[Vector3(0.0, cy_ring - 0.020, z_pole), Vector3(0.0, cy_ring + 0.020, z_pole)],
-			[pole_r + 0.0045, pole_r + 0.0045],
+			"thep_son_trang",
+			[Vector3(0.0, cy_ring - 0.022, z_pole), Vector3(0.0, cy_ring + 0.022, z_pole)],
+			[pole_r + 0.006, pole_r + 0.006],
 			12,
 			col_steel_lo,
 			col_steel_hi,
 			true,
 			true
 		)
-		# Cặp tai thép kẹp bulông nhô về phía sau (-Z)
 		for side_ear: float in [-1.0, 1.0]:
-			_box_span(b, "thep_son_trang_xam", side_ear * 0.014 - 0.005, side_ear * 0.014 + 0.005, cy_ring - 0.022, cy_ring + 0.022, z_pole - pole_r - 0.042, z_pole - pole_r + 0.006, col_steel_lo, col_steel_hi, true)
-		_emit_bolt(b, "bulong_kem", Vector3(0.022, cy_ring, z_pole - pole_r - 0.024), Vector3.RIGHT, 0.007, 0.006)
+			_box_span(b, "thep_son_trang", side_ear * 0.044 - 0.008, side_ear * 0.044 + 0.008, cy_ring - 0.024, cy_ring + 0.024, z_pole - pole_r - 0.036, z_pole - pole_r + 0.008, col_steel_lo, col_steel_hi, true)
+		_emit_bolt(b, "bulong_kem", Vector3(0.056, cy_ring, z_pole - pole_r - 0.020), Vector3.RIGHT, 0.007, 0.006)
 
-	# 1) Thanh chống ống thép xiên dài trung tâm (X = 0.0) từ dầm ngang đuôi đế lên đỉnh tai sau y = 2.27 m
-	var z_out_foot: float = z_rail_rear + 0.030 # -0.815 m
-	for side_g: float in [-1.0, 1.0]:
-		_emit_gusset_plate(b, "thep_son_trang_xam",
-			Vector3(side_g * 0.016, rail_y1, z_out_foot - 0.026),
-			Vector3(side_g * 0.016, rail_y1, z_out_foot + 0.028),
-			Vector3(side_g * 0.016, rail_y1 + 0.056, z_out_foot + 0.006),
-			0.008, col_steel_lo, col_steel_hi)
-	var p_out_bot := Vector3(0.0, rail_y1 + 0.024, z_out_foot)
-	var p_out_top := Vector3(0.0, y_apex_brace + 0.008, z_pole - pole_r - 0.024)
+	# 2 thanh giằng chéo ống thép trắng chính (Ø0.048 m -> r = 0.024 m) từ thân cột (y = 1.85 m) chéo xuống 2 bên đuôi khung đế
+	var z_rear_foot: float = z_rail_rear + 0.040 # -1.150 m
+	var brace_r_main: float = 0.024 # Ø0.048 m
+	var rear_l_bot := Vector3(-rail_x, rail_y1 + 0.018, z_rear_foot)
+	var rear_r_bot := Vector3(rail_x, rail_y1 + 0.018, z_rear_foot)
+	var rear_l_top := Vector3(-0.048, y_brace_main, z_pole - pole_r - 0.016)
+	var rear_r_top := Vector3(0.048, y_brace_main, z_pole - pole_r - 0.016)
+	for pair: Array in [[rear_l_bot, rear_l_top], [rear_r_bot, rear_r_top]]:
+		var pb: Vector3 = pair[0]
+		var pt: Vector3 = pair[1]
+		FloraPalette.add_branch_chain(
+			b,
+			"thep_son_trang",
+			[pb, pb.lerp(pt, 0.5), pt],
+			[brace_r_main, brace_r_main, brace_r_main],
+			8,
+			col_steel_lo,
+			col_steel_hi,
+			true,
+			true
+		)
+
+	# Cặp thanh giằng phụ mảnh hơn (Ø0.030 m) nối từ dầm giữa trước đối trọng lên đai y = 2.28 m (tạo dáng 2 tầng ống giằng như ảnh P11)
+	var inner_l_bot := Vector3(-rail_x, rail_y1 + 0.016, z_mid_tie)
+	var inner_r_bot := Vector3(rail_x, rail_y1 + 0.016, z_mid_tie)
+	var inner_l_top := Vector3(-0.046, y_brace_upper, z_pole - pole_r - 0.014)
+	var inner_r_top := Vector3(0.046, y_brace_upper, z_pole - pole_r - 0.014)
+	for pair2: Array in [[inner_l_bot, inner_l_top], [inner_r_bot, inner_r_top]]:
+		var pb2: Vector3 = pair2[0]
+		var pt2: Vector3 = pair2[1]
+		FloraPalette.add_branch_chain(
+			b,
+			"thep_son_trang",
+			[pb2, pb2.lerp(pt2, 0.5), pt2],
+			[0.015, 0.015, 0.015],
+			8,
+			col_steel_lo,
+			col_steel_hi,
+			true,
+			true
+		)
+
+	# Thanh giằng ngang khóa giữa cặp giằng chéo chính tại y = 0.96 m
+	var t_tie: float = (0.960 - rear_l_bot.y) / maxf(0.1, rear_l_top.y - rear_l_bot.y)
+	var tie_l: Vector3 = rear_l_bot.lerp(rear_l_top, t_tie)
+	var tie_r: Vector3 = rear_r_bot.lerp(rear_r_top, t_tie)
 	FloraPalette.add_branch_chain(
 		b,
-		"thep_son_trang_xam",
-		[p_out_bot, p_out_bot.lerp(p_out_top, 0.5), p_out_top],
-		[0.020, 0.020, 0.020],
-		8,
-		col_steel_lo,
-		col_steel_hi,
-		true,
-		true
-	)
-
-	# 2) Thanh chống xiên dốc phía trong (X = 0.0) từ dầm ngang ngay trước hộp đối trọng hội tụ lên cùng nút y = 2.22 m
-	for side_g2: float in [-1.0, 1.0]:
-		_emit_gusset_plate(b, "thep_son_trang_xam",
-			Vector3(side_g2 * 0.015, rail_y1 - 0.002, z_inner_foot - 0.022),
-			Vector3(side_g2 * 0.015, rail_y1 - 0.002, z_inner_foot + 0.022),
-			Vector3(side_g2 * 0.015, rail_y1 + 0.050, z_inner_foot + 0.004),
-			0.008, col_steel_lo, col_steel_hi)
-	var p_in_bot := Vector3(0.0, rail_y1 + 0.020, z_inner_foot)
-	var p_in_top := Vector3(0.0, y_apex_brace - 0.045, z_pole - pole_r - 0.020)
-	FloraPalette.add_branch_chain(
-		b,
-		"thep_son_trang_xam",
-		[p_in_bot, p_in_bot.lerp(p_in_top, 0.5), p_in_top],
-		[0.017, 0.017, 0.017],
-		8,
-		col_steel_lo,
-		col_steel_hi,
-		true,
-		true
-	)
-
-	# Thanh giằng ngang chữ K tại y = 1.24 m nối tai cột với thanh trong & thanh ngoài (IMG_5253)
-	var t_out_mid: float = (y_collar_mid - p_out_bot.y) / maxf(0.1, p_out_top.y - p_out_bot.y)
-	var p_out_mid: Vector3 = p_out_bot.lerp(p_out_top, t_out_mid)
-	FloraPalette.add_branch_chain(
-		b,
-		"thep_son_trang_xam",
-		[Vector3(0.0, y_collar_mid, z_pole - pole_r - 0.020), p_out_mid],
-		[0.014, 0.014],
+		"thep_son_trang",
+		[tie_l, tie_r],
+		[0.015, 0.015],
 		6,
 		col_steel_lo,
 		col_steel_hi,
@@ -382,17 +381,17 @@ func _build(root: Node3D) -> void:
 	)
 
 	# -------------------------------------------------------------------------
-	# 3. HỆ 4 TAY ĐÒN SONG SONG VƯƠN CHÉO (+Z) & TRỤC KÍCH ĐIỀU CHỈNH SAU CỘT
+	# 3. HỆ TAY ĐÒN THÉP TRẮNG VƯƠN NGANG/CHÉO ĐỠ BẢNG RỔ (+Z)
 	# -------------------------------------------------------------------------
 	var arm_x: float = 0.084
-	var arm_hw: float = 0.021 # ống thép hộp 42x42 mm
-	var z_arm_tail: float = z_pole - 0.148 # +0.012 m (nhô ra sau cột đúng IMG_5332.jpg)
-	var z_arm_head: float = board_back_z - 0.026 # +0.850 m
+	var arm_hw: float = 0.020
+	var z_arm_tail: float = z_pole - 0.130
+	var z_arm_head: float = board_back_z - 0.024
 
-	var y_up_pole: float = pole_top_y - 0.085 # 2.665 m
-	var y_lo_pole: float = pole_top_y - 0.275 # 2.475 m
-	var y_up_head: float = board_bot_y + 0.460 # 3.360 m
-	var y_lo_head: float = board_bot_y + 0.145 # 3.045 m
+	var y_up_pole: float = pole_top_y - 0.080
+	var y_lo_pole: float = pole_top_y - 0.270
+	var y_up_head: float = board_bot_y + 0.460
+	var y_lo_head: float = board_bot_y + 0.145
 
 	var slope_up: float = (y_up_head - y_up_pole) / maxf(0.1, z_arm_head - z_pole)
 	var slope_lo: float = (y_lo_head - y_lo_pole) / maxf(0.1, z_arm_head - z_pole)
@@ -404,7 +403,7 @@ func _build(root: Node3D) -> void:
 			b,
 			"bulong_kem",
 			[Vector3(-(arm_x + arm_hw + 0.012), py_piv, z_pole), Vector3(arm_x + arm_hw + 0.012, py_piv, z_pole)],
-			[0.014, 0.014],
+			[0.013, 0.013],
 			8,
 			col_steel_lo,
 			col_steel_hi,
@@ -424,10 +423,24 @@ func _build(root: Node3D) -> void:
 			Vector2(z_pole, y_lo_pole),
 			Vector2(z_arm_head, y_lo_head),
 		]
-		_emit_bent_tube_yz(b, "thep_son_trang_xam", sx, arm_hw, up_pts, col_steel_lo, col_steel_hi, true)
-		_emit_bent_tube_yz(b, "thep_son_trang_xam", sx, arm_hw, lo_pts, col_steel_lo, col_steel_hi, true)
+		_emit_bent_tube_yz(b, "thep_son_trang", sx, arm_hw, up_pts, col_steel_lo, col_steel_hi, true)
+		_emit_bent_tube_yz(b, "thep_son_trang", sx, arm_hw, lo_pts, col_steel_lo, col_steel_hi, true)
 
-		# Nút bịt nhựa đen ở 2 đuôi tay đòn phía sau cột (IMG_5332.jpg)
+		# Thanh chống chéo phụ từ thân cột (y = 2.40 m) lên đỡ giữa tay vươn
+		var z_arm_mid: float = lerpf(z_pole, z_arm_head, 0.56)
+		var y_arm_mid: float = lerpf(y_lo_pole, y_lo_head, 0.56)
+		FloraPalette.add_branch_chain(
+			b,
+			"thep_son_trang",
+			[Vector3(sx, y_lo_pole - 0.28, z_pole + pole_r - 0.005), Vector3(sx, y_arm_mid, z_arm_mid)],
+			[0.015, 0.015],
+			8,
+			col_steel_lo,
+			col_steel_hi,
+			true,
+			true
+		)
+
 		var tail_dir_u: Vector2 = (up_pts[0] - up_pts[1]).normalized()
 		var cap_u_pos := Vector3(sx, y_up_tail + tail_dir_u.y * 0.004, z_arm_tail + tail_dir_u.x * 0.004)
 		var cap_ang_u: float = atan2(up_pts[2].y - up_pts[0].y, up_pts[2].x - up_pts[0].x)
@@ -438,147 +451,80 @@ func _build(root: Node3D) -> void:
 		var cap_ang_l: float = atan2(lo_pts[2].y - lo_pts[0].y, lo_pts[2].x - lo_pts[0].x)
 		b.box("vien_den_muc_tieu", Transform3D(Basis(Vector3.RIGHT, -cap_ang_l), cap_l_pos), Vector3(arm_hw * 2.06, arm_hw * 2.06, 0.008), col_dark_lo, col_dark_hi, true)
 
-		# Thanh liên kết đứng nối 2 đuôi tay đòn phía sau cột
-		_box_span(b, "thep_son_trang_xam", sx - 0.008, sx + 0.008, y_lo_tail, y_up_tail, z_arm_tail + 0.006, z_arm_tail + 0.034, col_steel_lo, col_steel_hi, true)
+		_box_span(b, "thep_son_trang", sx - 0.008, sx + 0.008, y_lo_tail, y_up_tail, z_arm_tail + 0.006, z_arm_tail + 0.032, col_steel_lo, col_steel_hi, true)
 
-	# Giằng ngang liên kết giữa 2 cánh tay đòn vươn
 	var z_mid_boom: float = lerpf(z_pole, z_arm_head, 0.54)
 	var y_mid_boom_u: float = lerpf(y_up_pole, y_up_head, 0.54)
 	var y_mid_boom_l: float = lerpf(y_lo_pole, y_lo_head, 0.54)
-	_box_span(b, "thep_son_trang_xam", -(arm_x - arm_hw - 0.001), arm_x - arm_hw - 0.001, y_mid_boom_u - 0.016, y_mid_boom_u + 0.016, z_mid_boom - 0.016, z_mid_boom + 0.016, col_steel_lo, col_steel_hi, true)
-	_box_span(b, "thep_son_trang_xam", -(arm_x - arm_hw - 0.001), arm_x - arm_hw - 0.001, y_mid_boom_l - 0.016, y_mid_boom_l + 0.016, z_mid_boom - 0.016, z_mid_boom + 0.016, col_steel_lo, col_steel_hi, true)
-
-	# Cơ cấu hộp kích vít me & ty kéo sau thân cột (lệch nhẹ x = +0.040 không chạm thanh xiên trung tâm)
-	var z_jack: float = z_arm_tail + 0.022
-	var x_jack: float = 0.040
-	FloraPalette.add_branch_chain(
-		b,
-		"bulong_kem",
-		[Vector3(-arm_x, y_lo_tail + 0.012, z_jack), Vector3(arm_x, y_lo_tail + 0.012, z_jack)],
-		[0.011, 0.011],
-		8,
-		col_steel_lo,
-		col_steel_hi,
-		true,
-		true
-	)
-	var y_jack_box_top: float = 1.690
-	var y_jack_box_bot: float = 1.340
-	_box_span(b, "thep_son_trang_xam", x_jack - 0.023, x_jack + 0.023, y_jack_box_bot, y_jack_box_top, z_jack - 0.023, z_jack + 0.023, col_steel_lo, col_steel_hi, true)
-	for jy_ear: float in [y_jack_box_bot + 0.040, y_jack_box_top - 0.040]:
-		_box_span(b, "thep_son_trang_xam", 0.016, x_jack + 0.018, jy_ear - 0.014, jy_ear + 0.014, z_jack + 0.023, z_pole - 0.036, col_steel_lo, col_steel_hi, true)
-	FloraPalette.add_branch_chain(
-		b,
-		"bulong_kem",
-		[Vector3(x_jack, y_jack_box_top - 0.004, z_jack), Vector3(x_jack, y_lo_tail + 0.012, z_jack)],
-		[0.0115, 0.0115],
-		8,
-		col_steel_lo,
-		col_steel_hi,
-		false,
-		true
-	)
-	# Tay quay kích gập gọn sát mặt sau cột (đỡ thò ngang khi nhìn chính diện view_front)
-	FloraPalette.add_branch_chain(
-		b,
-		"vien_den_muc_tieu",
-		[
-			Vector3(x_jack, y_jack_box_bot + 0.05, z_jack - 0.023),
-			Vector3(x_jack, y_jack_box_bot + 0.05, z_jack - 0.068),
-			Vector3(x_jack, y_jack_box_bot - 0.055, z_jack - 0.068),
-		],
-		[0.0075, 0.0075, 0.0095],
-		6,
-		col_dark_lo,
-		col_dark_hi,
-		false,
-		true
-	)
+	_box_span(b, "thep_son_trang", -(arm_x - arm_hw - 0.001), arm_x - arm_hw - 0.001, y_mid_boom_u - 0.015, y_mid_boom_u + 0.015, z_mid_boom - 0.015, z_mid_boom + 0.015, col_steel_lo, col_steel_hi, true)
+	_box_span(b, "thep_son_trang", -(arm_x - arm_hw - 0.001), arm_x - arm_hw - 0.001, y_mid_boom_l - 0.015, y_mid_boom_l + 0.015, z_mid_boom - 0.015, z_mid_boom + 0.015, col_steel_lo, col_steel_hi, true)
 
 	# -------------------------------------------------------------------------
-	# 4. KHUNG THÉP CHỮ H ĐỠ LƯNG BẢNG & BẢNG RỔ COMPOSITE TRẮNG (1.80 x 1.05 m)
+	# 4. KHUNG CHỮ H ĐỠ LƯNG BẢNG & BẢNG RỔ TRẮNG ĐỤC (1.80 x 1.05 x 0.04 m)
 	# -------------------------------------------------------------------------
-	var z_hframe_0: float = board_back_z - 0.038 # +0.838 m
-	var z_hframe_1: float = board_back_z - 0.003 # +0.873 m
-	var h_span_top: float = minf(0.45, board_hx * 0.50)
-	var h_span_bot: float = minf(0.29, board_hx * 0.34)
-	_box_span(b, "thep_son_trang_xam", -h_span_top, h_span_top, y_up_head - 0.022, y_up_head + 0.022, z_hframe_0, z_hframe_1, col_steel_lo, col_steel_hi, true)
-	_box_span(b, "thep_son_trang_xam", -h_span_bot, h_span_bot, y_lo_head - 0.022, y_lo_head + 0.022, z_hframe_0, z_hframe_1, col_steel_lo, col_steel_hi, true)
+	var h_frame_z0: float = board_back_z - 0.032
+	var h_frame_z1: float = board_back_z
+	var h_bar_t: float = 0.034
+	var h_left_x: float = -0.340
+	var h_right_x: float = 0.340
+	_box_span(b, "thep_son_trang", h_left_x, h_right_x, y_up_head - h_bar_t * 0.5, y_up_head + h_bar_t * 0.5, h_frame_z0, h_frame_z1, col_steel_lo, col_steel_hi, true)
+	_box_span(b, "thep_son_trang", h_left_x, h_right_x, y_lo_head - h_bar_t * 0.5, y_lo_head + h_bar_t * 0.5, h_frame_z0, h_frame_z1, col_steel_lo, col_steel_hi, true)
+	for hx_p: float in [-arm_x, arm_x, h_left_x + 0.02, h_right_x - 0.02]:
+		_box_span(b, "thep_son_trang", hx_p - 0.016, hx_p + 0.016, y_lo_head - 0.02, y_up_head + 0.02, h_frame_z0 + 0.002, h_frame_z1, col_steel_lo, col_steel_hi, true)
 
-	# Nút bịt nhựa đen 2 đầu thanh ngang khung H lưng bảng + bulông xiết lưng bảng (rõ nét ở view_back đúng IMG_5332!)
-	for side_cap: float in [-1.0, 1.0]:
-		var cx_top: float = side_cap * h_span_top
-		var cx_bot: float = side_cap * h_span_bot
-		_box_span(b, "vien_den_muc_tieu", minf(cx_top, cx_top + side_cap * 0.006), maxf(cx_top, cx_top + side_cap * 0.006), y_up_head - 0.023, y_up_head + 0.023, z_hframe_0 - 0.0005, z_hframe_1 + 0.0005, col_dark_lo, col_dark_hi, true)
-		_box_span(b, "vien_den_muc_tieu", minf(cx_bot, cx_bot + side_cap * 0.006), maxf(cx_bot, cx_bot + side_cap * 0.006), y_lo_head - 0.023, y_lo_head + 0.023, z_hframe_0 - 0.0005, z_hframe_1 + 0.0005, col_dark_lo, col_dark_hi, true)
-		_emit_bolt(b, "bulong_kem", Vector3(side_cap * (h_span_top - 0.045), y_up_head, z_hframe_0), Vector3.FORWARD, 0.009, 0.008)
-		_emit_bolt(b, "bulong_kem", Vector3(side_cap * (h_span_bot - 0.040), y_lo_head, z_hframe_0), Vector3.FORWARD, 0.009, 0.008)
-
-	for side: float in [-1.0, 1.0]:
-		var vx: float = side * arm_x
-		_box_span(b, "thep_son_trang_xam", vx - 0.020, vx + 0.020, y_lo_head + 0.023, y_up_head - 0.023, z_hframe_0 + 0.001, z_hframe_1 - 0.001, col_steel_lo, col_steel_hi, true)
-		FloraPalette.add_branch_chain(
-			b,
-			"thep_son_trang_xam",
-			[
-				Vector3(vx, lerpf(y_up_pole, y_up_head, 0.60), lerpf(z_pole, z_arm_head, 0.60)),
-				Vector3(side * minf(0.41, board_hx * 0.46), y_up_head, z_hframe_0 + 0.017),
-			],
-			[0.015, 0.015],
-			6,
-			col_steel_lo,
-			col_steel_hi,
-			true,
-			true
-		)
-
-	# Tấm bảng rổ composite đúc nguyên khối 1.80 x 1.05 m:
-	var rim_trim: float = 0.008
+	# Tấm bảng rổ composite trắng đục 1.80 x 1.05 x 0.04 m
+	var rim_trim: float = 0.010
 	_box_span(b, "thep_vien_bang", -board_hx, board_hx, board_bot_y, board_bot_y + rim_trim, board_back_z, board_front_z, col_steel_lo, col_steel_hi, true)
 	_box_span(b, "thep_vien_bang", -board_hx, board_hx, board_top_y - rim_trim, board_top_y, board_back_z, board_front_z, col_steel_lo, col_steel_hi, true)
 	_box_span(b, "thep_vien_bang", -board_hx, -board_hx + rim_trim, board_bot_y + rim_trim, board_top_y - rim_trim, board_back_z, board_front_z, col_steel_lo, col_steel_hi, true)
 	_box_span(b, "thep_vien_bang", board_hx - rim_trim, board_hx, board_bot_y + rim_trim, board_top_y - rim_trim, board_back_z, board_front_z, col_steel_lo, col_steel_hi, true)
 
-	# Mặt trước composite trắng sáng sắc nét
 	var in_hx: float = board_hx - rim_trim
 	var in_y0: float = board_bot_y + rim_trim
 	var in_y1: float = board_top_y - rim_trim
 	var core_split_z: float = board_back_z + 0.014
-	_box_span(b, "bang_ro_trang", -in_hx, in_hx, in_y0, in_y1, core_split_z, board_front_z, Color(0.90, 0.91, 0.94), Color(0.96, 0.97, 0.98), true)
+	_box_span(b, "bang_ro_trang", -in_hx, in_hx, in_y0, in_y1, core_split_z, board_front_z, Color(0.92, 0.93, 0.95), Color(0.99, 0.99, 0.99), true)
 
-	# Mặt lưng bảng composite đúc khay lõm xám xi măng rõ gân nổi (IMG_5332.jpg, tách bạch khỏi khung thép H ở view_back!)
+	# Mặt lưng bảng màu xám sáng có gân nổi
 	var rib_w: float = 0.056
-	var back_lo := Color(0.72, 0.74, 0.79)
-	var back_hi := Color(0.88, 0.89, 0.92)
-	_box_span(b, "bang_ro_lung_xam", -(in_hx - rib_w), in_hx - rib_w, in_y0 + rib_w, in_y1 - rib_w, board_back_z + 0.009, core_split_z, back_lo, back_hi, true)
+	var back_lo := Color(0.80, 0.82, 0.85)
+	var back_hi := Color(0.93, 0.94, 0.96)
+	_box_span(b, "bang_ro_lung_xam", -(in_hx - rib_w), in_hx - rib_w, in_y0 + rib_w, in_y1 - rib_w, board_back_z + 0.008, core_split_z, back_lo, back_hi, true)
 	_box_span(b, "bang_ro_lung_xam", -in_hx, in_hx, in_y0, in_y0 + rib_w, board_back_z, core_split_z, back_lo, back_hi, true)
 	_box_span(b, "bang_ro_lung_xam", -in_hx, in_hx, in_y1 - rib_w, in_y1, board_back_z, core_split_z, back_lo, back_hi, true)
 	_box_span(b, "bang_ro_lung_xam", -in_hx, -(in_hx - rib_w), in_y0 + rib_w, in_y1 - rib_w, board_back_z, core_split_z, back_lo, back_hi, true)
 	_box_span(b, "bang_ro_lung_xam", in_hx - rib_w, in_hx, in_y0 + rib_w, in_y1 - rib_w, board_back_z, core_split_z, back_lo, back_hi, true)
-	_box_span(b, "bang_ro_lung_xam", -0.30, 0.30, y_lo_head - 0.055, y_up_head + 0.045, board_back_z - 0.002, board_back_z + 0.009, back_lo, back_hi, true)
+	_box_span(b, "bang_ro_lung_xam", -0.30, 0.30, y_lo_head - 0.055, y_up_head + 0.045, board_back_z - 0.002, board_back_z + 0.008, back_lo, back_hi, true)
 
-	# Ô vuông mục tiêu đen chuẩn FIBA (0.59 x 0.45 m, nét dày 0.050 m) nổi 2.4mm trên mặt trước bảng
-	var tgt_hx: float = 0.295
-	var tgt_t: float = 0.050
-	var tgt_y0: float = rim_height + 0.025 # 3.075 m
-	var tgt_y1: float = tgt_y0 + 0.450 # 3.525 m
+	# Viền khung ngoài bảng rổ (0.045 m) & Ô vuông ngắm ném bóng chuẩn FIBA (0.59 x 0.45 m, nét 0.045 m) nhô sạch +0.008 m
 	var tgt_z0: float = board_front_z - 0.001
-	var tgt_z1: float = board_front_z + 0.0024
-	_box_span(b, "vien_den_muc_tieu", -tgt_hx, tgt_hx, tgt_y0, tgt_y0 + tgt_t, tgt_z0, tgt_z1, col_dark_lo, col_dark_hi, true)
-	_box_span(b, "vien_den_muc_tieu", -tgt_hx, tgt_hx, tgt_y1 - tgt_t, tgt_y1, tgt_z0, tgt_z1, col_dark_lo, col_dark_hi, true)
-	_box_span(b, "vien_den_muc_tieu", -tgt_hx, -tgt_hx + tgt_t, tgt_y0 + tgt_t, tgt_y1 - tgt_t, tgt_z0, tgt_z1, col_dark_lo, col_dark_hi, true)
-	_box_span(b, "vien_den_muc_tieu", tgt_hx - tgt_t, tgt_hx, tgt_y0 + tgt_t, tgt_y1 - tgt_t, tgt_z0, tgt_z1, col_dark_lo, col_dark_hi, true)
+	var tgt_z1: float = board_front_z + 0.008
+	var edge_t: float = 0.045
+	var col_tgt_lo := Color(0.92, 0.93, 0.95)
+	var col_tgt_hi := Color.WHITE
+	_box_span(b, "vien_muc_tieu_bang", -in_hx + 0.006, in_hx - 0.006, in_y0 + 0.006, in_y0 + 0.006 + edge_t, tgt_z0, tgt_z1, col_tgt_lo, col_tgt_hi, true)
+	_box_span(b, "vien_muc_tieu_bang", -in_hx + 0.006, in_hx - 0.006, in_y1 - 0.006 - edge_t, in_y1 - 0.006, tgt_z0, tgt_z1, col_tgt_lo, col_tgt_hi, true)
+	_box_span(b, "vien_muc_tieu_bang", -in_hx + 0.006, -in_hx + 0.006 + edge_t, in_y0 + 0.006 + edge_t, in_y1 - 0.006 - edge_t, tgt_z0, tgt_z1, col_tgt_lo, col_tgt_hi, true)
+	_box_span(b, "vien_muc_tieu_bang", in_hx - 0.006 - edge_t, in_hx - 0.006, in_y0 + 0.006 + edge_t, in_y1 - 0.006 - edge_t, tgt_z0, tgt_z1, col_tgt_lo, col_tgt_hi, true)
 
-	# Tem logo nhà sản xuất góc trên bên trái bảng rổ (a443cd2602_s099 & IMG_5253)
+	var tgt_hx: float = 0.295 # rộng 0.59 m
+	var tgt_t: float = 0.045
+	var tgt_y0: float = rim_height + 0.025 # 3.075 m
+	var tgt_y1: float = tgt_y0 + 0.450 # cao 0.45 m
+	_box_span(b, "vien_muc_tieu_bang", -tgt_hx, tgt_hx, tgt_y0, tgt_y0 + tgt_t, tgt_z0, tgt_z1, col_tgt_lo, col_tgt_hi, true)
+	_box_span(b, "vien_muc_tieu_bang", -tgt_hx, tgt_hx, tgt_y1 - tgt_t, tgt_y1, tgt_z0, tgt_z1, col_tgt_lo, col_tgt_hi, true)
+	_box_span(b, "vien_muc_tieu_bang", -tgt_hx, -tgt_hx + tgt_t, tgt_y0 + tgt_t, tgt_y1 - tgt_t, tgt_z0, tgt_z1, col_tgt_lo, col_tgt_hi, true)
+	_box_span(b, "vien_muc_tieu_bang", tgt_hx - tgt_t, tgt_hx, tgt_y0 + tgt_t, tgt_y1 - tgt_t, tgt_z0, tgt_z1, col_tgt_lo, col_tgt_hi, true)
+
 	if show_brand_labels:
-		var bx0: float = -board_hx + 0.068
+		var bx0: float = -in_hx + 0.006 + edge_t + 0.014
 		var bx1: float = bx0 + 0.245
-		var by1: float = board_top_y - 0.048
+		var by1: float = in_y1 - 0.006 - edge_t - 0.012
 		var by0: float = by1 - 0.064
-		_emit_quad_xy(b, "tem_logo_bang", bx0, bx1, by0, by1, board_front_z + 0.0018)
+		_emit_quad_xy(b, "tem_logo_bang", bx0, bx1, by0, by1, board_front_z + 0.003)
 
 	# -------------------------------------------------------------------------
-	# 5. BẢN MÃ GÂN TĂNG CỨNG, VÀNH RỔ THÉP Ø 0.45M (Y = 3.05M) & LƯỚI DÂY DÙ TRẮNG 3D
+	# 5. BẢN MÃ GÂN TĂNG CỨNG, VÀNH RỔ THÉP ĐỎ CAM Ø 0.45M (Y = 3.05M) & LƯỚI DÙ TRẮNG
 	# -------------------------------------------------------------------------
 	var brk_z0: float = board_front_z - 0.001
 	var brk_z1: float = hoop_cz - r_rim_major + 0.005
@@ -619,16 +565,11 @@ func _build(root: Node3D) -> void:
 
 	var hoop_center := Vector3(0.0, hoop_cy, hoop_cz)
 	_emit_torus_xz(b, "vanh_ro_cam_do", hoop_center, r_rim_major, r_rim_tube, 28, 8, col_rim_lo, col_rim_hi)
-	# Vòng gân thép nhỏ chạy dưới bụng vành rổ để luồn 12 móc treo lưới (chuẩn FIBA ở góc ngước view_low_detail)
 	_emit_torus_xz(b, "vanh_ro_cam_do", hoop_center + Vector3(0.0, -r_rim_tube - 0.004, 0.0), r_rim_major - 0.005, 0.0036, 24, 6, col_rim_lo, col_rim_hi)
 	_emit_basketball_net_3d(b, hoop_center, r_rim_major - 0.006, r_rim_tube)
 
 	root.add_child(b.commit("TruBongRoMesh", true))
 
-
-# =============================================================================
-# CÁC HÀM HÌNH HỌC CƠ KHÍ CHUYÊN BIỆT (KÍN MẶT ĐÁY `bottom = true`, 0 Z-FIGHTING)
-# =============================================================================
 
 func _box_span(b: Builder, key: String, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, lo: Color, hi: Color, bottom: bool) -> void:
 	var sx: float = absf(x1 - x0)
@@ -958,8 +899,8 @@ func _emit_basketball_net_3d(b: Builder, hoop_center: Vector3, hook_r: float, ri
 	var tier_r: Array[float] = [hook_r, hook_r * 0.83, hook_r * 0.68, hook_r * 0.57, hook_r * 0.54, hook_r * 0.56]
 	var n_tiers: int = tier_dy.size()
 
-	var col_net_lo := Color(0.78, 0.81, 0.87)
-	var col_net_hi := Color(0.90, 0.91, 0.94)
+	var col_net_lo := Color(0.84, 0.86, 0.89)
+	var col_net_hi := Color(0.96, 0.97, 0.98)
 
 	for k: int in range(hooks):
 		var ang_h: float = TAU * float(k) / float(hooks)

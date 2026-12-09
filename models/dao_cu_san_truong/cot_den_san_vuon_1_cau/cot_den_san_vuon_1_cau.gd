@@ -23,7 +23,7 @@ const CONC_HI := Color(0.87, 0.86, 0.83)
 		post_height = clampf(v, 1.90, 3.80)
 		_queue()
 
-@export_range(0.22, 0.44, 0.01) var globe_diameter: float = 0.32:
+@export_range(0.22, 0.44, 0.01) var globe_diameter: float = 0.40:
 	set(v):
 		globe_diameter = clampf(v, 0.22, 0.44)
 		_queue()
@@ -75,13 +75,13 @@ func _create_materials() -> Dictionary:
 		),
 		"cast_iron_base": Kit._smat(
 			11,
-			["#12191c", "#1f2a2d", "#2e3d3f", "#435555"],
-			{"texel": 32.0, "rough": 0.58, "spec": 0.30, "bump": 0.26, "moss": 0.08}
+			["#16181a", "#23262a", "#32363c", "#454a52"],
+			{"texel": 32.0, "rough": 0.68, "spec": 0.22, "bump": 0.26, "moss": 0.08}
 		),
 		"cast_iron_shaft": Kit._smat(
 			11,
-			["#12191c", "#1f2a2d", "#2f3e40", "#445656"],
-			{"texel": 32.0, "rough": 0.52, "spec": 0.34, "bump": 0.14}
+			["#16181a", "#23262a", "#32363c", "#454a52"],
+			{"texel": 32.0, "rough": 0.66, "spec": 0.22, "bump": 0.14}
 		),
 		"rubber_gasket": Kit._smat(
 			11,
@@ -95,11 +95,11 @@ func _create_materials() -> Dictionary:
 		),
 		"globe_white": Kit._smat(
 			11,
-			["#5c6573", "#798392", "#959fac", "#aeb4bd"],
+			["#c8c6be", "#d8d6ce", "#e8e6e0", "#f6f5f0"],
 			{
 				"texel": 32.0,
-				"rough": 0.68,
-				"spec": 0.14,
+				"rough": 0.62,
+				"spec": 0.18,
 				"bump": 0.01,
 				"emissive": lamp_emissive,
 				"emit_color": Color("#fff2cc"),
@@ -490,13 +490,13 @@ func _build_top_capital_and_cup(b: Builder, y_cap_bot: float, y_cup_bot: float, 
 
 
 func _build_pmma_globe(b: Builder, y_center: float, radius: float) -> void:
-	# Quả cầu PMMA trắng sữa Ø 0.32m: giữ khối cầu 3D rõ & tách biên sạch ở cả góc nắng gắt (view_back)
+	# Quả cầu PMMA trắng sữa ngà Ø 0.38..0.42 m: giữ khối cầu 3D rõ & không lóa mất viền
 	var lon_segs: int = 24
 	var lat_segs: int = 16
 	var center := Vector3(0.0, y_center, 0.0)
-	var col_bot := Color(0.58, 0.62, 0.70)
-	var col_mid := Color(0.70, 0.73, 0.77)
-	var col_top := Color(0.78, 0.79, 0.80)
+	var col_bot := Color(0.78, 0.80, 0.86)
+	var col_mid := Color(0.92, 0.92, 0.92)
+	var col_top := Color(0.98, 0.98, 0.96)
 
 	for i: int in range(lat_segs):
 		var t0: float = float(i) / float(lat_segs)
