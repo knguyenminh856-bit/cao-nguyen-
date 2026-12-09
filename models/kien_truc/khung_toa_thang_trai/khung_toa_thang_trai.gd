@@ -136,6 +136,7 @@ func _build(root: Node3D) -> void:
 	mats["ban_go_nau_cu"] = Palette._smat(11, ["#4A311E", "#63432A", "#7C5637", "#946B47"], {"rough": 0.72, "spec": 0.22, "bump": 0.04})
 	mats["khung_sat_gi"] = Palette._smat(11, ["#2D2622", "#3E342E", "#52443C", "#66554B"], {"rough": 0.68, "spec": 0.34, "bump": 0.04})
 	mats["vo_dieu_hoa_trang_nga"] = Palette._smat(11, ["#C4BFAE", "#DAD6C6", "#ECE8DA", "#F7F4E8"], {"rough": 0.42, "spec": 0.48, "bump": 0.02})
+	mats["len_chan_tuong_bazan"] = Palette._smat(0, ["#28241E", "#373129", "#473F35", "#574E42"], {"rough": 0.96, "spec": 0.03, "bump": 0.09, "moss": 0.0})
 
 	# Safe fallbacks for shared palette keys
 	if not mats.has("co_bon_cay"):
@@ -225,17 +226,14 @@ func _build(root: Node3D) -> void:
 		b.boxp("tuong_kem_dam", Vector3((x_wall_w + sgate_vest_x) * 0.5, y_plinth_top * 0.5, (z_sgate_b + z_wall_s) * 0.5),
 			Vector3(sgate_vest_x - x_wall_w, y_plinth_top, west_sg_s_len), c_ao_base, c_hi)
 
-	# West rear dark charcoal split-stone base cladding ("op_chan_da_xam"), split cleanly at South stairwell gate bi=6
-	for seg_w: Array in [[z_wall_n - 0.02, z_sgate_a], [z_sgate_b, z_wall_s + 0.02]]:
+	# West rear basalt-earth & damp moss plinth weathering band (y = 0.0 .. 0.36 m), skipping water tank [1.75..3.65] & South gate bi=6
+	var y_plinth_band := 0.36
+	var x_w_plinth_in := x_wall_w + 0.002
+	for seg_w: Array in [[z_wall_n, 1.75], [3.65, z_sgate_a], [z_sgate_b, z_wall_s - 0.003]]:
 		var z_wa: float = seg_w[0]
 		var z_wb: float = seg_w[1]
-		if z_wb > z_wa + 0.1:
-			var zw_c := (z_wa + z_wb) * 0.5
-			var zw_l := z_wb - z_wa
-			b.boxp("op_chan_da_xam", Vector3(x_wall_w - 0.014, (0.115 + 0.435) * 0.5, zw_c),
-				Vector3(0.028, 0.320, zw_l), Color(0.76, 0.78, 0.82), Color.WHITE)
-			b.box("gach_op_cam", Transform3D(Basis(), Vector3(x_wall_w - 0.016, (0.435 + 0.456) * 0.5, zw_c)),
-				Vector3(0.032, 0.021, zw_l), Color(0.86, 0.80, 0.78), Color.WHITE, true)
+		if z_wb > z_wa + 0.05:
+			_emit_plinth_band_z(b, x_w_plinth_in, x_wall_w - 0.012, z_wa, z_wb, 0.0, 0.32, y_plinth_band)
 
 	# South Gable split-stone plinth facing (North gable West half handles its own split-stone plinth)
 	var gable_plinth_x0 := x_wall_w - 0.03
@@ -357,13 +355,21 @@ func _build(root: Node3D) -> void:
 	var c_wall_lo := Color(0.85, 0.85, 0.84)
 	var c_west_ext_lo := Color(0.88, 0.86, 0.80)
 
-	# West exterior aged cream-yellow lime plaster skin [x_wall_w .. x_wall_w + 0.02] (preserves East/interior 100%)
-	b.boxp("tuong_vang_kem_bac", Vector3(x_wall_w + 0.01, y0 + total_wall_h * 0.5, (z_wall_n + z_sgate_a) * 0.5),
-		Vector3(0.02, total_wall_h, z_sgate_a - z_wall_n), c_west_ext_lo, c_hi)
-	b.boxp("tuong_vang_kem_bac", Vector3(x_wall_w + 0.01, y0 + total_wall_h * 0.5, (z_sgate_b + z_wall_s) * 0.5),
-		Vector3(0.02, total_wall_h, z_wall_s - z_sgate_b), c_west_ext_lo, c_hi)
+	# West exterior aged cream-yellow lime plaster skin [x_wall_w .. x_wall_w + 0.02] down to y = 0.34 m plinth band
+	var west_wall_h := y_top - y_plinth_band
+	b.boxp("tuong_vang_kem_bac", Vector3(x_wall_w + 0.01, y_plinth_band + west_wall_h * 0.5, (z_wall_n + z_sgate_a) * 0.5),
+		Vector3(0.02, west_wall_h, z_sgate_a - z_wall_n), c_west_ext_lo, c_hi)
+	b.boxp("tuong_vang_kem_bac", Vector3(x_wall_w + 0.01, y_plinth_band + west_wall_h * 0.5, (z_sgate_b + z_wall_s) * 0.5),
+		Vector3(0.02, west_wall_h, z_wall_s - z_sgate_b), c_west_ext_lo, c_hi)
 	b.box("tuong_vang_kem_bac", Transform3D(Basis(), Vector3(x_wall_w + 0.01, (y_sgate_top + y_top) * 0.5, (z_sgate_a + z_sgate_b) * 0.5)),
 		Vector3(0.02, y_top - y_sgate_top, z_sgate_b - z_sgate_a), c_west_ext_lo, c_hi, true)
+	# Subtle damp capillary stain gradient directly above the 0.34 m plinth band (skipping tank & gate)
+	for seg_st: Array in [[z_wall_n, 1.75], [3.65, z_sgate_a], [z_sgate_b, z_wall_s - 0.003]]:
+		var z_sa: float = seg_st[0]
+		var z_sb: float = seg_st[1]
+		if z_sb > z_sa + 0.05:
+			b.boxp("tuong_vang_kem_bac", Vector3(x_wall_w + 0.003, y_plinth_band + 0.11, (z_sa + z_sb) * 0.5),
+				Vector3(0.010, 0.22, z_sb - z_sa), Color(0.78, 0.74, 0.66), Color(0.92, 0.90, 0.84))
 
 	# (a) bi = 0 full North room block [x_west_skin .. x_part] x [y0 .. y_top] x [z_wall_n .. z_nsw_lo]
 	# Split at x = -0.45 so East half stays recessed (+0.04 m) behind the proud raw red-brown brick cladding (-Z)
@@ -1192,14 +1198,14 @@ func _build_west_rear_apron_and_drain(
 	z_sgate_a: float,
 	z_sgate_b: float
 ) -> void:
-	# 1. Clean 0.65m concrete apron stained with warm red-brown highland dust
+	# 1. Clean 0.65m weathered concrete apron with subtle highland dust along West wall
 	var x_apron_in := x_wall_w # -4.60
 	var x_apron_out := x_wall_w - 0.65 # -5.25
 	var y_apron := 0.118
 	var z_len := z_hi - z_lo
 	var z_mid := (z_lo + z_hi) * 0.5
 	b.boxp("xi_mang_xam", Vector3((x_apron_in + x_apron_out) * 0.5, y_apron * 0.5, z_mid),
-		Vector3(x_apron_in - x_apron_out, y_apron, z_len), Color(0.82, 0.73, 0.63), Color(1.0, 0.91, 0.80))
+		Vector3(x_apron_in - x_apron_out, y_apron, z_len), Color(0.76, 0.73, 0.68), Color(0.95, 0.92, 0.87))
 
 	# 2. Perforated precast concrete drainage trench ('tam_dan_muong') with sealed North/South end curbs
 	var x_tr_in := x_apron_out # -5.25
@@ -1217,9 +1223,9 @@ func _build_west_rear_apron_and_drain(
 		var z_cn0 := sgn_c * (z_wall_s + 0.12)
 		var z_cn1 := sgn_c * (z_wall_s + 0.55)
 		b.boxp("xi_mang_xam", Vector3(((x_tr_out - 0.06) + (x_wall_w - 0.04)) * 0.5, 0.016, (z_cn0 + z_cn1) * 0.5),
-			Vector3((x_wall_w - 0.04) - (x_tr_out - 0.06), 0.032, absf(z_cn1 - z_cn0)), Color(0.80, 0.72, 0.64), Color(0.96, 0.88, 0.80))
+			Vector3((x_wall_w - 0.04) - (x_tr_out - 0.06), 0.032, absf(z_cn1 - z_cn0)), Color(0.76, 0.72, 0.67), Color(0.94, 0.90, 0.85))
 
-	# 32 discrete 'tam_dan_muong' precast concrete slabs (skip drain slots under the water tank pad & South gate bridge)
+	# 32 discrete 'tam_dan_muong' precast concrete slabs (skip drain slots under water tank pad, T-branch landing & South gate bridge)
 	var z_s0 := z_lo + 0.04
 	var z_s1 := z_hi - 0.04
 	var n_slabs := 32
@@ -1229,7 +1235,7 @@ func _build_west_rear_apron_and_drain(
 		var z_slab_c := z_s0 + (float(si) + 0.5) * slab_len
 		b.boxp("tam_dan_muong", Vector3(x_slab_c, (0.076 + 0.115) * 0.5, z_slab_c),
 			Vector3(0.415, 0.039, slab_len - 0.014), Color(0.84, 0.82, 0.79), Color(0.98, 0.96, 0.93))
-		if (z_slab_c >= 1.40 and z_slab_c <= 4.00) or (z_slab_c >= z_sgate_a and z_slab_c <= z_sgate_b):
+		if (z_slab_c >= 1.40 and z_slab_c <= 5.28) or (z_slab_c >= z_sgate_a and z_slab_c <= z_sgate_b):
 			continue
 		for z_off: float in [-0.18, 0.18]:
 			var z_slot := z_slab_c + z_off
@@ -1240,9 +1246,19 @@ func _build_west_rear_apron_and_drain(
 				Vector3(x_slab_c + 0.008, 0.1156, z_slot - 0.085),
 				Vector3.UP, Color.WHITE, Color.WHITE)
 
-	# Concrete bridge pad crossing the West trench in front of the South folding gate (z_sgate_a .. z_sgate_b)
-	b.boxp("xi_mang_xam", Vector3((x_tr_out - 0.14 + x_apron_out) * 0.5, 0.118 * 0.5, (z_sgate_a + z_sgate_b) * 0.5),
-		Vector3(x_apron_out - (x_tr_out - 0.14), 0.118, z_sgate_b - z_sgate_a), Color(0.80, 0.74, 0.68), Color(0.96, 0.90, 0.84))
+	# Weathered grey concrete bridge pads mating 0 mm with East brick walkway ends (world_x = -16.93 -> local_x = -5.83)
+	var x_bridge_out := -5.84
+	var bridge_w := x_apron_out - x_bridge_out
+	var bridge_cx := (x_bridge_out + x_apron_out) * 0.5
+	var y_bridge := 0.117
+	var c_br_lo := Color(0.73, 0.72, 0.69)
+	var c_br_hi := Color(0.92, 0.91, 0.88)
+	# (a) T-branch landing pad at world_z = -7.0 (local_z = +4.55, z in [3.95..5.25] flush against water tank pad at z = 3.95)
+	b.boxp("xi_mang_xam", Vector3(bridge_cx, y_bridge * 0.5, (3.95 + 5.25) * 0.5),
+		Vector3(bridge_w, y_bridge, 5.25 - 3.95), c_br_lo, c_br_hi)
+	# (b) South folding-gate bridge pad at bi=6 (local_z = +12.73, z_sgate_a .. z_sgate_b)
+	b.boxp("xi_mang_xam", Vector3(bridge_cx, y_bridge * 0.5, (z_sgate_a + z_sgate_b) * 0.5),
+		Vector3(bridge_w, y_bridge, z_sgate_b - z_sgate_a), c_br_lo, c_br_hi)
 
 
 func _build_west_water_tank(b: RefCounted, x_wall_w: float) -> void:
@@ -1450,18 +1466,19 @@ func _build_north_gable_facade(
 	# West half [x_wall_w-0.03 .. -0.45]: warm cream-yellow plaster + 6 small square windows (2 cols x 3 floors)
 	# East half [-0.45 .. x_gable_pil_e]: exposed red-brown brick from ground to roof + 3 old wood desk/bench sets
 	var x_split := -0.45
-	var x_w_outer := x_wall_w - 0.03
+	var x_w_outer := x_wall_w
 	var w_half_w := x_split - x_w_outer
 	var w_half_cx := (x_w_outer + x_split) * 0.5
 	var z_face_n := z_wall_n - 0.028
+	var y_plinth_band := 0.36
+	var w_wall_h := y_top - y_plinth_band
 
-	# 1. West half: split-stone plinth base + warm cream-yellow wall + subtle damp ground stain
-	b.boxp("da_che_chan_tuong", Vector3(w_half_cx, y0 * 0.5, z_face_n),
-		Vector3(w_half_w, y0, 0.056), Color(0.88, 0.88, 0.90), Color.WHITE)
-	b.boxp("tuong_vang_kem_bac", Vector3(w_half_cx, y0 + total_wall_h * 0.5, z_face_n),
-		Vector3(w_half_w, total_wall_h, 0.056), Color(0.88, 0.86, 0.80), c_hi)
-	b.boxp("tuong_vang_kem_bac", Vector3(w_half_cx, y0 + 0.25, z_face_n - 0.004),
-		Vector3(w_half_w, 0.50, 0.050), Color(0.76, 0.72, 0.64), Color(0.88, 0.84, 0.76))
+	# 1. West half: basalt-earth & damp moss plinth band (y = 0.0 .. 0.36 m) + warm cream-yellow wall + subtle damp ground stain
+	_emit_plinth_band_x(b, x_w_outer - 0.012, x_split, z_wall_n, z_wall_n - 0.068, 0.0, 0.32, y_plinth_band)
+	b.boxp("tuong_vang_kem_bac", Vector3(w_half_cx, y_plinth_band + w_wall_h * 0.5, z_face_n),
+		Vector3(w_half_w, w_wall_h, 0.056), Color(0.88, 0.86, 0.80), c_hi)
+	b.boxp("tuong_vang_kem_bac", Vector3(w_half_cx, y_plinth_band + 0.18, z_face_n - 0.002),
+		Vector3(w_half_w, 0.36, 0.054), Color(0.76, 0.72, 0.64), Color(0.90, 0.87, 0.80))
 
 	# 6 small square louver/glass windows (0.68 x 0.68 m) with crisp white raised moulding (0.12 m wide, 0.065 m proud)
 	var win_xs: Array[float] = [-3.35, -1.75]
@@ -1491,6 +1508,70 @@ func _build_north_gable_facade(
 
 	# 3. 3 old brown wooden desk + bench sets neatly parked against the foot of the North brick wall
 	_build_north_gable_old_desks(b, z_brick_front)
+
+
+func _emit_plinth_band_z(
+	b: RefCounted,
+	x_in: float,
+	x_out: float,
+	za: float,
+	zb: float,
+	y_bot: float,
+	y_mid: float,
+	y_top: float
+) -> void:
+	var c_band_lo := Color(0.62, 0.58, 0.52)
+	var c_band_hi := Color(0.96, 0.94, 0.90)
+	var c_lip_lo := Color(0.84, 0.82, 0.78)
+	var c_lip_hi := Color(1.0, 0.98, 0.95)
+	var zc := (za + zb) * 0.5
+	var z_len := zb - za
+	var y_lip_top := lerpf(y_mid, y_top, 0.65)
+	var x_lip := x_out - 0.004
+	b.boxp("len_chan_tuong_bazan", Vector3((x_in + x_out) * 0.5, (y_bot + y_mid) * 0.5, zc),
+		Vector3(absf(x_in - x_out), y_mid - y_bot, z_len), c_band_lo, c_band_hi)
+	b.box("len_chan_tuong_bazan", Transform3D(Basis(), Vector3((x_in + x_lip) * 0.5, (y_mid + y_lip_top) * 0.5, zc)),
+		Vector3(absf(x_in - x_lip), y_lip_top - y_mid, z_len), c_lip_lo, c_lip_hi, true)
+	var n_chamfer := Vector3(-0.62, 0.78, 0.0).normalized()
+	b.quad("len_chan_tuong_bazan",
+		Vector3(x_lip, y_lip_top, za), Vector3(x_lip, y_lip_top, zb),
+		Vector3(x_in, y_top, zb), Vector3(x_in, y_top, za),
+		n_chamfer, c_lip_lo, c_lip_hi)
+
+
+func _emit_plinth_band_x(
+	b: RefCounted,
+	xa: float,
+	xb: float,
+	z_in: float,
+	z_out: float,
+	y_bot: float,
+	y_mid: float,
+	y_top: float
+) -> void:
+	var c_band_lo := Color(0.62, 0.58, 0.52)
+	var c_band_hi := Color(0.96, 0.94, 0.90)
+	var c_lip_lo := Color(0.84, 0.82, 0.78)
+	var c_lip_hi := Color(1.0, 0.98, 0.95)
+	var y_lip_top := lerpf(y_mid, y_top, 0.65)
+	var x_lip_a := xa - 0.004
+	var z_lip := z_out - 0.004
+	b.boxp("len_chan_tuong_bazan", Vector3((xa + xb) * 0.5, (y_bot + y_mid) * 0.5, (z_in + z_out) * 0.5),
+		Vector3(xb - xa, y_mid - y_bot, absf(z_in - z_out)), c_band_lo, c_band_hi)
+	b.box("len_chan_tuong_bazan", Transform3D(Basis(), Vector3((x_lip_a + xb) * 0.5, (y_mid + y_lip_top) * 0.5, (z_in + z_lip) * 0.5)),
+		Vector3(xb - x_lip_a, y_lip_top - y_mid, absf(z_in - z_lip)), c_lip_lo, c_lip_hi, true)
+	var x_miter_in := xa + 0.014
+	var z_miter_in := z_in - 0.056
+	var n_chamfer_n := Vector3(0.0, 0.78, -0.62).normalized()
+	b.quad("len_chan_tuong_bazan",
+		Vector3(x_lip_a, y_lip_top, z_lip), Vector3(xb, y_lip_top, z_lip),
+		Vector3(xb, y_top, z_miter_in), Vector3(x_miter_in, y_top, z_miter_in),
+		n_chamfer_n, c_lip_lo, c_lip_hi)
+	var n_chamfer_w := Vector3(-0.62, 0.78, 0.0).normalized()
+	b.quad("len_chan_tuong_bazan",
+		Vector3(x_lip_a, y_lip_top, z_in), Vector3(x_lip_a, y_lip_top, z_lip),
+		Vector3(x_miter_in, y_top, z_miter_in), Vector3(x_miter_in, y_top, z_in),
+		n_chamfer_w, c_lip_lo, c_lip_hi)
 
 
 func _add_north_small_square_window_x(
