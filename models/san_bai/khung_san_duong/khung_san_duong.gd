@@ -731,15 +731,20 @@ void fragment() {
 	float dw_aux = sd_segment(p, vec2(-43.73, 6.50), vec2(-16.93, 1.18)) + 0.325;
 	float dist_walk = min(min(min(dw0, dw1), min(dw2, dw3)), min(dw_tj, dw_aux)) - 0.825;
 
-	// 3. Vùng đất đỏ bazan & lá khô ôm mềm tự nhiên quanh sân, rào Tây & hàng cây Đông (không đè vào lòng đường mòn)
+	// 3. Vùng đất đỏ bazan & lá khô ôm mềm tự nhiên quanh sân, rào Tây & hàng cây Đông (không đè vào lòng đường mòn, không tràn sang Đông đường gạch)
+	float x_path = (p.y <= 14.50)
+		? mix(-35.20, -45.572, clamp((p.y - (-30.50)) / 45.00, 0.0, 1.0))
+		: mix(-45.572, -35.60, clamp((p.y - 14.50) / 6.65, 0.0, 1.0));
+	float east_path_clip = smoothstep(x_path + 0.10, x_path - 0.55, p.x);
+
 	float wobble = (vnoise(tc * 0.32 + vec2(1.9, 4.3)) - 0.5) * 0.95 + (vnoise(tc * 0.85) - 0.5) * 0.35;
-	float court_soil = 1.0 - smoothstep(0.55, 2.45, dist_court + wobble);
+	float court_soil = (1.0 - smoothstep(0.55, 2.45, dist_court + wobble)) * east_path_clip;
 
 	float west_wob = (vnoise(vec2(tc.y * 0.25, 2.1)) - 0.5) * 1.10 + (vnoise(tc * 0.75) - 0.5) * 0.40;
 	float west_soil = 1.0 - smoothstep(-80.4, -78.6, p.x + west_wob);
 
 	float d_east_strip = sd_box(p, vec2(-46.40, -28.50), vec2(-41.00, 14.20));
-	float east_soil = (1.0 - smoothstep(-0.20, 1.45, d_east_strip + wobble * 0.70)) * (1.0 - smoothstep(14.5, 16.0, p.y));
+	float east_soil = (1.0 - smoothstep(-0.20, 1.45, d_east_strip + wobble * 0.70)) * (1.0 - smoothstep(14.5, 16.0, p.y)) * east_path_clip;
 
 	float tree_pocket_nw = smoothstep(0.66, 0.86, vnoise(tc * 0.14 + vec2(7.3, 2.1))) * (1.0 - smoothstep(-68.0, -66.5, p.x)) * (1.0 - smoothstep(-11.0, -9.5, p.y));
 	float tree_pocket_sw = smoothstep(0.68, 0.88, vnoise(tc * 0.14 + vec2(3.1, 9.7))) * (1.0 - smoothstep(-60.0, -54.0, p.x)) * smoothstep(15.2, 17.0, p.y);

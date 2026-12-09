@@ -1174,27 +1174,6 @@ snap_to_ground = false
 position = Vector3(-72.5, 0.18, -5.8)
 snap_to_ground = false
 
-[node name="GheDa_SanTheDuc_01" parent="VatPhamNho" instance=ExtResource("26_ghe_da")]
-position = Vector3(-45.1, 0.0, -1.8)
-rotation = Vector3(0.0, -1.5708, 0.0)
-snap_to_ground = false
-bench_style = 0
-granito_tone = 0
-
-[node name="GheDa_SanTheDuc_02" parent="VatPhamNho" instance=ExtResource("26_ghe_da")]
-position = Vector3(-45.2, 0.0, 3.6)
-rotation = Vector3(0.0, -1.5708, 0.0)
-snap_to_ground = false
-bench_style = 1
-granito_tone = 0
-
-[node name="GheDa_SanTheDuc_03" parent="VatPhamNho" instance=ExtResource("26_ghe_da")]
-position = Vector3(-45.55, 0.0, 8.8)
-rotation = Vector3(0.0, -1.5708, 0.0)
-snap_to_ground = false
-bench_style = 2
-granito_tone = 1
-
 [node name="CotDen_KhuTay_01" parent="VatPhamNho" instance=ExtResource("36_cot_den_1_cau")]
 position = Vector3(-21.8, 0.0, -32.85)
 snap_to_ground = false
