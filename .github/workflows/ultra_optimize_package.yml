@@ -1,4 +1,4 @@
-name: Ultra Optimize & Package (Cloud Bake + Web 5x + Win64)
+name: Ultra Optimize & Package (Cloud Bake + Web Ultra 18x + Win64 + Release)
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -36,7 +36,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             xvfb mesa-utils libgl1 libgl1-mesa-dri libglx-mesa0 \
             libxcursor1 libxi6 libxinerama1 libxrandr2 \
-            brotli python3-pil unzip wget curl ca-certificates jq
+            python3-pil zip unzip wget curl ca-certificates jq git
           glxinfo -B || true
 
       - name: Cache Godot 4.7.2-stable Linux & Export Templates
@@ -118,6 +118,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --path . -s tools/ultra_bake/bake_ultra_campus.gd
           test -s build_baked/truong_cao_nguyen_ultra.scn
           test -s build_baked/west_ground_albedo.res
+          test -s build_baked/pat_super_atlas.res
           xvfb-run -a -s "-screen 0 1280x720x24" godot --headless --import --path . || true
           ls -lh build_baked/
 
@@ -125,8 +126,14 @@ jobs:
         run: |
           set -euo pipefail
           xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --path . -s tools/ultra_bake/benchmark_before_after.gd
-          test -s build_baked/BENCHMARK_REPORT.md
-          cat build_baked/BENCHMARK_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          test -s bench_out/BENCHMARK_REPORT.md
+          test -s bench_out/benchmark_report.json
+          cat bench_out/BENCHMARK_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          # build_baked/ must hold runtime .scn/.res only (0 benchmark PNG leaking into .pck)
+          if ls build_baked/*.png >/dev/null 2>&1; then
+            echo "::error::PNG files found in build_baked/ (must live in bench_out/)"
+            exit 1
+          fi
 
       - name: Cloud Export Web Ultra & Windows 64-bit Ultra
         run: |
@@ -180,7 +187,35 @@ jobs:
           python3 tools/ultra_bake/postprocess_web_ultra.py dist/web
           test -s dist/web/index.wasm.gzbin
           test -s dist/web/index.pck.gzbin
+          test -s dist/web/compression_report.json
+          test ! -e dist/web/index.wasm
+          test ! -e dist/web/index.pck
           ls -lh dist/web/ dist/win64/
+
+          # 1-click public release assets
+          rm -rf release_assets
+          mkdir -p release_assets
+          (cd dist/web && zip -r -9 -q ../../release_assets/CaoNguyen-Web-Ultra.zip .)
+          (cd dist/win64 && zip -r -9 -q ../../release_assets/CaoNguyen-Win64-Ultra.zip .)
+          cp bench_out/BENCHMARK_REPORT.md bench_out/benchmark_report.json release_assets/
+          cp dist/web/compression_report.json release_assets/
+          if [ -s bench_out/benchmark_visual_proof.png ]; then
+            cp bench_out/benchmark_visual_proof.png release_assets/
+          else
+            echo "::warning::bench_out/benchmark_visual_proof.png missing"
+          fi
+          ls -lh release_assets/
+
+          {
+            echo ""
+            echo "### 📦 Release Assets (\`ultra-latest\`)"
+            echo ""
+            echo "| File | Size |"
+            echo "| :--- | ---: |"
+            for f in release_assets/*; do
+              echo "| \`$(basename "$f")\` | $(du -h "$f" | cut -f1) ($(stat -c %s "$f") bytes) |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload CaoNguyen-Web-Ultra Artifact
         uses: actions/upload-artifact@v4
@@ -200,13 +235,49 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: CaoNguyen-Benchmark-Proof
-          path: |
-            build_baked/BENCHMARK_REPORT.md
-            build_baked/benchmark_report.json
-            build_baked/benchmark_visual_proof.png
-            build_baked/benchmark_*.png
+          path: bench_out/
+          include-hidden-files: false
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Move ultra-latest tag to this commit
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          git tag -f ultra-latest "$GITHUB_SHA"
+          git push -f origin refs/tags/ultra-latest
+
+      - name: Publish Public 1-Click Release (ultra-latest)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ultra-latest
+          target_commitish: ${{ github.sha }}
+          name: "Cao Nguyên Ultra — Bản Đóng Gói Tối Ưu Cực Đại"
+          body_path: bench_out/BENCHMARK_REPORT.md
+          files: release_assets/*
+          prerelease: false
+          make_latest: true
+          fail_on_unmatched_files: true
+
+      - name: Push Web Ultra to gh-pages branch
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          PAGES_DIR="$(mktemp -d)"
+          cp -a dist/web/. "$PAGES_DIR/"
+          touch "$PAGES_DIR/.nojekyll"
+          cd "$PAGES_DIR"
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy Web Ultra from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+          echo "gh-pages updated -> enable Settings > Pages > Deploy from branch: gh-pages / (root)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload GitHub Pages Artifact
         uses: actions/upload-pages-artifact@v3

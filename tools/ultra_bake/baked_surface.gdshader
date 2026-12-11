@@ -1,25 +1,15 @@
-// Pre-baked HD-2D architectural & prop surface shader (100% gl_compatibility / WebGL2).
-// Replaces procedural pat() x 3 + per-pixel face_uv(dFdx/dFdy) with:
-//   1. Pre-computed planar object-space UV stored in vertex UV at Cloud AOT Bake time.
-//   2. Single Nearest repeat_enable 256x256 RGBA8 lookup (R=ramp_v, G=dhx, B=dhy, A=moss_noise), 0% seam bleeding.
-//   3. Distance LOD: skips cotangent dFdx/dFdy normal perturbation when dist > 22.0m or bump <= 0.01.
+// Pre-baked HD-2D architectural & prop surface shader V2 (100% gl_compatibility / WebGL2).
+// Collapses ~280+ surface/concrete/ext_surf ShaderMaterials into ONE single shared ShaderMaterial via:
+//   1. Pre-computed planar object-space UV stored in vertex UV, and material palette index stored in UV2.x.
+//   2. 7-row float32 RGBA Palette LUT fetched via texelFetch(palette_lut, ivec2(m_id, 0..6), 0).
+//   3. Single pat_super_atlas RGBA8 lookup via exact integer texelFetch (0% atlas border bleeding, 100% crisp Nearest).
+//   4. Distance LOD: skips cotangent dFdx/dFdy normal perturbation when dist > 15.0m (dist_sq >= 225.0) or bump <= 0.01.
 shader_type spatial;
 render_mode cull_back;
 #include "res://hd2d/shaders/common.gdshaderinc"
 
-uniform sampler2D pat_tex : filter_nearest, repeat_enable;
-uniform vec2 uv_to_pat = vec2(0.125, 0.125); // 32 texels/m over 256px = 1.0 / 8.0m = 0.125
-uniform vec3 c0 : source_color = vec3(0.2);
-uniform vec3 c1 : source_color = vec3(0.4);
-uniform vec3 c2 : source_color = vec3(0.6);
-uniform vec3 c3 : source_color = vec3(0.8);
-uniform float rough = 0.85;
-uniform float bump = 1.0;
-uniform float moss = 0.0;
-uniform float emissive = 0.0;
-uniform vec3 emit_color : source_color = vec3(1.0, 0.62, 0.3);
-uniform float spec = 0.5;
-uniform int special_mode = 0; // 0: standard ramp4, 1: EXT_SURF brick light mortar (p.x>0.85->c3), 2: dark grout (p.x<0.15->c0)
+uniform sampler2D pat_atlas : filter_nearest, repeat_disable;
+uniform sampler2D palette_lut : filter_nearest, repeat_disable;
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -48,7 +38,37 @@ void fragment() {
 	if (CAMERA_POSITION_WORLD.y < water_level && wpos.y < water_level) {
 		discard;
 	}
-	vec4 pt = texture(pat_tex, UV * uv_to_pat);
+
+	int m_id = max(int(floor(UV2.x + 0.5)), 0);
+	vec4 r0 = texelFetch(palette_lut, ivec2(m_id, 0), 0); // c0_lin.rgb, rough
+	vec4 r1 = texelFetch(palette_lut, ivec2(m_id, 1), 0); // c1_lin.rgb, spec
+	vec4 r2 = texelFetch(palette_lut, ivec2(m_id, 2), 0); // c2_lin.rgb, bump
+	vec4 r3 = texelFetch(palette_lut, ivec2(m_id, 3), 0); // c3_lin.rgb, moss
+	vec4 r4 = texelFetch(palette_lut, ivec2(m_id, 4), 0); // ecol_lin.rgb, emissive
+	vec4 r5 = texelFetch(palette_lut, ivec2(m_id, 5), 0); // atlas_x, atlas_y, tile_w, tile_h
+	vec4 r6 = texelFetch(palette_lut, ivec2(m_id, 6), 0); // texel_v, special_mode, 0, 0
+
+	vec3 c0 = r0.rgb;
+	float rough_v = r0.a;
+	vec3 c1 = r1.rgb;
+	float spec_v = r1.a;
+	vec3 c2 = r2.rgb;
+	float bump_v = r2.a;
+	vec3 c3 = r3.rgb;
+	float moss_v = r3.a;
+	vec3 emit_col = r4.rgb;
+	float emis_v = r4.a;
+
+	ivec2 atlas_off = ivec2(int(r5.x + 0.5), int(r5.y + 0.5));
+	ivec2 t_sz = max(ivec2(int(r5.z + 0.5), int(r5.w + 0.5)), ivec2(1));
+	ivec2 p_raw = ivec2(floor(UV * r6.x));
+	// Shift negative coordinates by an exact positive multiple of t_sz so % operands are strictly >= 0 on all WebGL2/GLES3 drivers.
+	ivec2 neg_amt = max(-p_raw, ivec2(0));
+	ivec2 p_pos = p_raw + ((neg_amt / t_sz) + ivec2(1)) * t_sz;
+	ivec2 p_mod = p_pos % t_sz;
+	vec4 pt = texelFetch(pat_atlas, atlas_off + p_mod, 0);
+
+	int special_mode = int(r6.y + 0.5);
 	float big = vnoise(wpos.xz * 0.11 + vec2(wpos.y * 0.07));
 	vec3 col;
 	if (special_mode == 1 && pt.r > 0.85) {
@@ -62,8 +82,8 @@ void fragment() {
 	}
 
 	float up = clamp(wnrm.y, 0.0, 1.0);
-	if (moss > 0.001) {
-		if (pt.a > 1.0 - moss * (0.3 + up * 0.6)) {
+	if (moss_v > 0.001) {
+		if (pt.a > 1.0 - moss_v * (0.3 + up * 0.6)) {
 			col = ramp4(
 				pt.r * 0.8 + 0.1,
 				vec3(0.03, 0.06, 0.04),
@@ -77,12 +97,12 @@ void fragment() {
 	col *= COLOR.rgb;
 	float wet = wetness * (0.5 + 0.5 * up);
 	ALBEDO = col * (1.0 - wet * 0.35);
-	ROUGHNESS = mix(rough, 0.15, wet);
-	SPECULAR = spec;
+	ROUGHNESS = mix(rough_v, 0.15, wet);
+	SPECULAR = spec_v;
 
 	vec3 cam_delta = CAMERA_POSITION_WORLD - wpos;
 	float dist_sq = dot(cam_delta, cam_delta);
-	if (bump > 0.01 && dist_sq < 484.0) {
+	if (bump_v > 0.01 && dist_sq < 225.0) {
 		vec3 T;
 		vec3 B;
 		cotangent(NORMAL, VERTEX, UV, T, B);
@@ -94,11 +114,11 @@ void fragment() {
 		if (abs(dhy) < 0.012) {
 			dhy = 0.0;
 		}
-		float lod_w = 1.0 - smoothstep(289.0, 484.0, dist_sq);
-		NORMAL = normalize(NORMAL - (T * dhx + B * dhy) * (bump * 0.6 * lod_w));
+		float lod_w = 1.0 - smoothstep(144.0, 225.0, dist_sq);
+		NORMAL = normalize(NORMAL - (T * dhx + B * dhy) * (bump_v * 0.6 * lod_w));
 	}
 
-	if (emissive > 0.0) {
-		EMISSION = emit_color * emissive * (0.7 + 0.6 * pt.r);
+	if (emis_v > 0.0) {
+		EMISSION = emit_col * emis_v * (0.7 + 0.6 * pt.r);
 	}
 }

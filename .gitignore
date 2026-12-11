@@ -13,3 +13,5 @@ __pycache__/
 *.pyc
 build_baked/
 dist/
+bench_out/
+release_assets/

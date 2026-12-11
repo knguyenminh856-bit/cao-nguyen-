@@ -1,8 +1,8 @@
 extends Node3D
 ## Scene khởi động siêu tốc cho bản đóng gói Cao Nguyên Ultra (.pck Web & Windows 64-bit).
 ## - Nạp trực tiếp res://build_baked/truong_cao_nguyen_ultra.scn (< 0.2 s, 0 chạy sinh mesh thủ tục).
-## - Ánh sáng Golden Hour / Night + Environment ACES Filmic siêu nhẹ:
-##   MSAA_DISABLED, 0 SubViewport phản chiếu, 0 TiltShift screen/depth copy, SHADOW_PARALLEL_2_SPLITS (68 m).
+## - Ánh sáng Golden Hour / Night + Environment ACES Filmic chuẩn HD-2D:
+##   MSAA_DISABLED, Sky AUTOMATIC radiance 128, REFLECTION_SOURCE_SKY, Glow HDR Screen (tự tắt ở 0.75x), SHADOW_PARALLEL_2_SPLITS (72 m / 50 m).
 ## - Tương thích 100% điều khiển đi bộ 1.70 m (NguoiTest1m7: WASD/chuột + cảm ứng điện thoại mượt gọn),
 ##   nút chuyển nhanh ⚡ Siêu Mượt (0.75x) / ✨ Sắc Nét (1.0x) và bộ đếm FPS / Draw Calls / RAM trực tiếp.
 
@@ -64,6 +64,9 @@ func _ready() -> void:
 		if sa == "--no-hud" or sa == "--bench" or sa.begins_with("--shot="):
 			hud_on = false
 
+	RenderingServer.global_shader_parameter_set("wind_dir", Vector2(0.85, 0.52).normalized())
+	RenderingServer.global_shader_parameter_set("water_level", -1000.0)
+
 	_configure_viewport_ultra(false)
 	_setup_environment()
 	_setup_sun()
@@ -73,7 +76,7 @@ func _ready() -> void:
 	_setup_hud()
 
 	cold_load_ms = float(Time.get_ticks_usec() - t0) / 1000.0
-	print("[ULTRA_BOOT] Loaded in %.2f ms (MSAA=OFF, 2-Split Shadow 68m, Zero Post-Copy)" % cold_load_ms)
+	print("[ULTRA_BOOT] Loaded in %.2f ms (MSAA=OFF, 2-Split Shadow 72m, Sky=AUTOMATIC)" % cold_load_ms)
 
 
 func _configure_viewport_ultra(use_fast_075: bool) -> void:
@@ -85,6 +88,10 @@ func _configure_viewport_ultra(use_fast_075: bool) -> void:
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = 0.75 if use_fast_075 else 1.0
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	if env != null:
+		env.glow_enabled = not use_fast_075
+	if sun != null:
+		sun.directional_shadow_max_distance = 50.0 if use_fast_075 else 72.0
 
 
 func _setup_environment() -> void:
@@ -94,31 +101,44 @@ func _setup_environment() -> void:
 	sky_mat = ShaderMaterial.new()
 	sky_mat.shader = SKY_SHADER
 	sky.sky_material = sky_mat
-	sky.radiance_size = Sky.RADIANCE_SIZE_64
-	sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	sky.process_mode = Sky.PROCESS_MODE_AUTOMATIC
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.glow_enabled = false
+	env.glow_enabled = not ultra_fast_scale
+	env.glow_normalized = false
+	env.glow_intensity = 0.55
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.0
+	env.glow_hdr_scale = 1.8
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	var glow_levels: Array[float] = [0.0, 0.6, 1.0, 1.0, 0.8, 0.5, 0.3]
+	for i in range(7):
+		env.set_glow_level(i, glow_levels[i])
 	env.ssao_enabled = false
 	env.ssr_enabled = false
 	env.sdfgi_enabled = false
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 52.0
-	env.fog_depth_end = 235.0
+	env.fog_depth_begin = 48.0
+	env.fog_depth_end = 230.0
 	env.fog_depth_curve = 1.35
-	env.fog_aerial_perspective = 0.35
-	env.fog_sky_affect = 0.18
-	env.fog_sun_scatter = 0.22
+	env.fog_aerial_perspective = 0.38
+	env.fog_sky_affect = 0.20
+	env.fog_sun_scatter = 0.25
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.10
+	env.adjustment_brightness = 0.99
+	env.adjustment_contrast = 1.07
+	env.adjustment_saturation = 1.12
 
+	var attrs := CameraAttributesPractical.new()
 	var we := WorldEnvironment.new()
 	we.name = "UltraWorldEnv"
 	we.environment = env
+	we.camera_attributes = attrs
 	add_child(we)
 
 
@@ -127,13 +147,13 @@ func _setup_sun() -> void:
 	sun.name = "UltraSun"
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 68.0
-	sun.directional_shadow_split_1 = 0.22
+	sun.directional_shadow_max_distance = 50.0 if ultra_fast_scale else 72.0
+	sun.directional_shadow_split_1 = 0.10
 	sun.directional_shadow_blend_splits = false
 	sun.light_angular_distance = 0.0
-	sun.shadow_blur = 0.85
-	sun.shadow_bias = 0.045
-	sun.shadow_normal_bias = 1.25
+	sun.shadow_blur = 1.1
+	sun.shadow_bias = 0.038
+	sun.shadow_normal_bias = 1.2
 	add_child(sun)
 
 
@@ -332,7 +352,7 @@ func _on_jump_pressed() -> void:
 func _sun_dir(az_deg: float, el_deg: float) -> Vector3:
 	var az := deg_to_rad(az_deg)
 	var el := deg_to_rad(el_deg)
-	return Vector3(cos(el) * sin(az), sin(el), cos(el) * cos(az)).normalized()
+	return Vector3(cos(el) * sin(az), sin(el), -cos(el) * cos(az)).normalized()
 
 
 func _lerp_hex(a: String, b: String, k: float) -> Color:
@@ -344,16 +364,19 @@ func _apply_lighting(n: float) -> void:
 	RenderingServer.global_shader_parameter_set("rain", 0.0)
 	RenderingServer.global_shader_parameter_set("wetness", 0.0)
 	RenderingServer.global_shader_parameter_set("wind_strength", 1.0)
+	RenderingServer.global_shader_parameter_set("wind_dir", Vector2(0.85, 0.52).normalized())
+	RenderingServer.global_shader_parameter_set("water_level", -1000.0)
 
 	var to_light := _sun_dir(sun_golden.x, sun_golden.y).slerp(_sun_dir(moon.x, moon.y), n)
 	sun.transform = Transform3D(Basis.looking_at(-to_light, Vector3.UP), Vector3.ZERO)
 	sun.light_color = _lerp_hex("#ffb46e", "#8fa8ff", n)
-	sun.light_energy = lerpf(4.4, 0.65, n) * 0.72
+	sun.light_energy = lerpf(4.4, 0.6, n) * 0.72
 
 	env.ambient_light_energy = lerpf(0.68, 0.62, n)
 	env.ambient_light_sky_contribution = 0.48
 	env.ambient_light_color = _lerp_hex("#6f7fb8", "#2a3a78", n)
 	env.fog_light_color = _lerp_hex("#d8c2a8", "#1e2a50", n)
+	env.glow_hdr_threshold = lerpf(1.0, 1.3, n)
 	env.fog_density = lerpf(0.85, 0.95, n)
 	env.tonemap_exposure = lerpf(1.0, 1.15, n)
 
