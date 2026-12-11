@@ -385,6 +385,9 @@ func _build_plinth_and_steps(b: Builder, hp: float) -> void:
 		var d1 := total_run * float(s + 1) / float(n_steps)
 		var left_end := -3.05 if show_portico else 0.0
 		var right_start := 3.05 if show_portico else 0.0
+		# IMG_5524: flat pink tiles under the two fixed bench bays west of the north portico.
+		# Stairs remain in the western access bay, not continuously below the benches.
+		var west_access_end := -11.95 if show_portico else left_end
 
 		# Thân cổ bậc ốp liền đá mài vàng/đỏ khớp mặt bậc phía trên có bóng Contact AO (Góc 08 Action 2)
 		var lo_rv := Color(0.78, 0.74, 0.68)
@@ -395,26 +398,27 @@ func _build_plinth_and_steps(b: Builder, hp: float) -> void:
 		var xe_n1 := X_E_CORR_START - d0
 		_box_mm(b, "da_mai_vang", xw_n0, y_s0, zn_r0, -15.83, y_s1 - tr_h, zn_r1, lo_rv, hi_rv, false)
 		_box_mm(b, "da_mai_do", -15.83, y_s0, zn_r0, -12.77, y_s1 - tr_h, zn_r1, lo_rv, hi_rv, false)
-		_box_mm(b, "da_mai_vang", -12.77, y_s0, zn_r0, left_end, y_s1 - tr_h, zn_r1, lo_rv, hi_rv, false)
+		_box_mm(b, "da_mai_vang", -12.77, y_s0, zn_r0, west_access_end, y_s1 - tr_h, zn_r1, lo_rv, hi_rv, false)
 		_box_mm(b, "da_mai_vang", right_start, y_s0, zn_r0, 12.77, y_s1 - tr_h, zn_r1, lo_rv, hi_rv, false)
 		_box_mm(b, "da_mai_do", 12.77, y_s0, zn_r0, 15.93, y_s1 - tr_h, zn_r1, lo_rv, hi_rv, false)
 		_box_mm(b, "da_mai_vang", 15.93, y_s0, zn_r0, xe_n1, y_s1 - tr_h, zn_r1, lo_rv, hi_rv, false)
-		_box_mm(b, "da_mai_vang", X_W_CORR_END + d0, y_s0, zn_r1, X_W_CORR_END + d1, y_s1 - tr_h, Z_MAX, lo_rv, hi_rv, false)
-		_box_mm(b, "da_mai_vang", X_E_CORR_START - d1, y_s0, zn_r1, X_E_CORR_START - d0, y_s1 - tr_h, Z_MAX, lo_rv, hi_rv, false)
+		# IMG_5529 + scan f480: no steps under the longitudinal west railing.
+		# Retain the perpendicular north access steps and the east and south stairs.
+		_box_mm(b, "da_mai_vang", X_E_CORR_START - d1, y_s0, zn_r1, X_E_CORR_START - d0, y_s1 - tr_h, (10.86 if show_stair_screens else Z_MAX), lo_rv, hi_rv, false)
 
 		# Mặt bậc đá mài dày 3.2cm đua mũi +1.6cm (xen thảm đỏ da_mai_do ở 2 lối lên góc Bắc [-15.83..-12.77] & [12.77..15.93], disjoint 100%)
 		var zn_t0 := Z_N_CORR_END + d0
 		var zn_t1 := Z_N_CORR_END + d1 + tr_ov
 		_box_mm(b, "da_mai_vang", xw_n0, y_s1 - tr_h, zn_t0, -15.83, y_s1, zn_t1, lo_tm, Color.WHITE, true)
 		_box_mm(b, "da_mai_do", -15.83, y_s1 - tr_h, zn_t0, -12.77, y_s1, zn_t1, lo_tm_do, hi_tm_do, true)
-		_box_mm(b, "da_mai_vang", -12.77, y_s1 - tr_h, zn_t0, left_end, y_s1, zn_t1, lo_tm, Color.WHITE, true)
+		_box_mm(b, "da_mai_vang", -12.77, y_s1 - tr_h, zn_t0, west_access_end, y_s1, zn_t1, lo_tm, Color.WHITE, true)
 
 		_box_mm(b, "da_mai_vang", right_start, y_s1 - tr_h, zn_t0, 12.77, y_s1, zn_t1, lo_tm, Color.WHITE, true)
 		_box_mm(b, "da_mai_do", 12.77, y_s1 - tr_h, zn_t0, 15.93, y_s1, zn_t1, lo_tm_do, hi_tm_do, true)
 		_box_mm(b, "da_mai_vang", 15.93, y_s1 - tr_h, zn_t0, xe_n1, y_s1, zn_t1, lo_tm, Color.WHITE, true)
 
-		_box_mm(b, "da_mai_vang", X_W_CORR_END + d0, y_s1 - tr_h, zn_t1, X_W_CORR_END + d1 + tr_ov, y_s1, Z_MAX, lo_tm, Color.WHITE, true)
-		_box_mm(b, "da_mai_vang", X_E_CORR_START - d1 - tr_ov, y_s1 - tr_h, zn_t1, X_E_CORR_START - d0, y_s1, Z_MAX, lo_tm, Color.WHITE, true)
+
+		_box_mm(b, "da_mai_vang", X_E_CORR_START - d1 - tr_ov, y_s1 - tr_h, zn_t1, X_E_CORR_START - d0, y_s1, (10.86 if show_stair_screens else Z_MAX), lo_tm, Color.WHITE, true)
 
 	# Bậc tam cấp ở 2 đầu hành lang phía Nam (z = +14.75) ốp đá mài 2 tông Vàng - Đỏ - Vàng cả mặt bậc & cổ bậc
 	var lo_rs_s := Color(0.78, 0.74, 0.68)
@@ -1072,7 +1076,7 @@ func _build_inner_colonnade_and_openings(b: Builder, b_glass: Builder, f: int, f
 				_build_corridor_parapet_z(b, xa, xb, z_n_col, y0)
 		else:
 			if not is_center and i != 0 and i != 6:
-				_build_corridor_bench_z(b, xa, xb, z_n_col, y0, 1.0)
+				_build_corridor_bench_z(b, xa, xb, z_n_col, y0, 1.0, 0.030 if show_portico and i in [1,2] else 0.0)
 
 	# Tường mặt Nam cầu nối T3 + cửa kính lớn 6 cột × 3 hàng = 18 ô (Z in [-3.85 .. -3.70], X in [-2.32 .. +2.32], Y in [7.32 .. 9.72])
 	if f == f_cnt - 1:
@@ -1203,17 +1207,27 @@ func _build_inner_colonnade_and_openings(b: Builder, b_glass: Builder, f: int, f
 		if f >= 1:
 			if is_last_bay and f == 1:
 				_build_loggia_f2_bay_x(b, b_glass, za, zb, x_w_col, y0, y1 - cur_lintel_h, 1.0)
-				_build_loggia_f2_bay_x(b, b_glass, za, zb, x_e_col, y0, y1 - cur_lintel_h, -1.0)
+				if show_stair_screens:
+					_east_court_tower_panel(b,za,zb,x_e_col,y0,y1,f)
+				else:
+					_build_loggia_f2_bay_x(b, b_glass, za, zb, x_e_col, y0, y1 - cur_lintel_h, -1.0)
 			elif is_last_bay and f == 2:
 				_build_loggia_f3_bay_x(b, b_glass, za, zb, x_w_col, y0, y1 - cur_lintel_h, 1.0)
-				_build_loggia_f3_bay_x(b, b_glass, za, zb, x_e_col, y0, y1 - cur_lintel_h, -1.0)
+				if show_stair_screens:
+					_east_court_tower_panel(b,za,zb,x_e_col,y0,y1,f)
+				else:
+					_build_loggia_f3_bay_x(b, b_glass, za, zb, x_e_col, y0, y1 - cur_lintel_h, -1.0)
 			else:
 				_build_corridor_parapet_x(b, za, zb, x_w_col, y0, 1.0)
 				_build_corridor_parapet_x(b, za, zb, x_e_col, y0, -1.0)
 		else:
+			# One level, knee-high terrazzo guard/seat along the inner west wing,
+			# broken by the existing square piers, NOT a bank of steps.
+			_build_corridor_bench_x(b, za, zb, x_w_col, y0, 1.0, 0.030)
 			if idx >= 1 and idx <= 3:
-				_build_corridor_bench_x(b, za, zb, x_w_col, y0, 1.0)
 				_build_corridor_bench_x(b, za, zb, x_e_col, y0, -1.0)
+			elif is_last_bay and show_stair_screens:
+				_east_court_tower_gate(b,x_e_col,za,zb,y0)
 
 	# Cửa lớp & cửa sổ dọc tường hành lang cánh Tây (x = -18.95) & cánh Đông (x = +19.05)
 	var side_bays: Array = [
@@ -1395,6 +1409,118 @@ func _build_corridor_end_tall_window_z(b: Builder, cx: float, y0: float, z_w: fl
 		_box_mm(b, "khung_cua_xam", cx - hw + sw, ym - 0.016, z_w + dir_z * 0.020, cx + hw - sw, ym + 0.016, z_w + dir_z * 0.044, lo_dk, hi_dk, true)
 	_box_mm(b, "khung_cua_xam", cx - 0.010, y_win0, z_w + dir_z * 0.015, cx + 0.010, y_win1, z_w + dir_z * 0.021, lo_dk, hi_dk, false)
 
+
+# Photo IMG_71711, courtyard-facing last bay of the east wing only. These
+# screens are extruded, open concrete. No glazing, opaque backing or decal.
+func _east_screen_cell(b: Builder, front: float, back: float, z0: float, z1: float, y0: float, y1: float) -> void:
+	var corners: Array[Vector2] = [Vector2(z0,y1),Vector2(z1,y1),Vector2(z1,y0),Vector2(z0,y0)]
+	var mid := Vector2((z0+z1)*0.5,(y0+y1)*0.5)
+	var key := "bong_gio_trang_kem"
+	var skin := Color(0.97,0.975,0.96)
+	var rear := Color(0.68,0.71,0.73)
+	for wedge in 4:
+		var tri: Array[Vector2] = [corners[wedge],corners[(wedge+1)%4],mid]
+		if wedge == 0:
+			# The upper triangle is solid. Left, bottom and right triangles are through-open.
+			for xx: float in [front,back]:
+				var n := Vector3.LEFT if xx==front else Vector3.RIGHT
+				var c := skin if xx==front else rear
+				_tri_auto(b,key,Vector3(xx,tri[0].y,tri[0].x),Vector3(xx,tri[1].y,tri[1].x),
+						Vector3(xx,tri[2].y,tri[2].x),n,c,c,c)
+			continue
+		var centroid := (tri[0]+tri[1]+tri[2])/3.0
+		var hole: Array[Vector2] = []
+		for v: Vector2 in tri:
+			hole.append(centroid.lerp(v,0.72))
+		for i in 3:
+			var k := (i+1)%3
+			var hi := hole[i]
+			var hk := hole[k]
+			for xx: float in [front,back]:
+				var n := Vector3.LEFT if xx==front else Vector3.RIGHT
+				var c := skin if xx==front else rear
+				_quad_auto(b,key,Vector3(xx,tri[i].y,tri[i].x),Vector3(xx,tri[k].y,tri[k].x),
+						Vector3(xx,hk.y,hk.x),Vector3(xx,hi.y,hi.x),n,c,c)
+			var inside := centroid-(hi+hk)*0.5
+			_quad_auto(b,key,Vector3(front,hi.y,hi.x),Vector3(front,hk.y,hk.x),
+					Vector3(back,hk.y,hk.x),Vector3(back,hi.y,hi.x),Vector3(0,inside.y,inside.x),rear,skin)
+
+func _east_court_tower_panel(b: Builder, z0: float,z1: float,xc: float,base: float,ceil_y: float,level: int) -> void:
+	var front := xc-0.35
+	var back := xc-0.07
+	var k := "bong_gio_trang_kem"
+	var lo := Color(0.80,0.84,0.84)
+	var hi := Color(0.98,0.98,0.96)
+	var a := base+0.18
+	if level==1:
+		a=base+0.54
+		# Broad cream plinth in front of the local pink return fascia.
+		_box_mm(b,k,front-0.29,base-0.21,z0-0.10,back,a,z1+0.10,lo,hi,true)
+	else:
+		_box_mm(b,k,front-0.075,base-0.33,z0-0.018,back,a,z1+0.018,lo,hi,true)
+	var top := ceil_y-0.065
+	var cz0 := z0+0.67
+	var cz1 := z1-0.67
+	# Narrow white outer frames and two partition piers.
+	for span: Vector2 in [Vector2(z0,z0+0.105),Vector2(cz0-0.11,cz0),Vector2(cz1,cz1+0.11),Vector2(z1-0.105,z1)]:
+		_box_mm(b,k,front,a,span.x,back,top,span.y,lo,hi,false)
+	_box_mm(b,k,front,a,z0+0.105,back,a+0.075,z1-0.105,lo,hi,true)
+	_box_mm(b,k,front,top-0.075,z0+0.105,back,top,z1-0.105,lo,hi,true)
+	var bottom := a+0.075
+	var upper := top-0.075
+	for row in 3:
+		var y0 := lerpf(bottom,upper,row/3.0)
+		var y1 := lerpf(bottom,upper,(row+1)/3.0)
+		for col in 2:
+			_east_screen_cell(b,front,back,lerpf(cz0,cz1,col/2.0),lerpf(cz0,cz1,(col+1)/2.0),y0,y1)
+	for span: Vector2 in [Vector2(z0+0.105,cz0-0.11),Vector2(cz1+0.11,z1-0.105)]:
+		for i in 9:
+			var py := lerpf(bottom,upper,(float(i)+0.5)/9.0)
+			b.box(k,Transform3D(Basis(Vector3.BACK,deg_to_rad(13.0)),Vector3((front+back)*0.5,py,(span.x+span.y)*0.5)),
+					Vector3(back-front-0.012,0.077,span.y-span.x),lo,hi,true)
+
+func _east_court_tower_gate(b: Builder, xc: float,z0: float,z1: float,y0: float) -> void:
+	# The gate is recessed in the right-hand side of this bay; the left lane
+	# remains open to the existing staircase, without modifying its flights.
+	var x := xc+0.74
+	var za := z0+1.15
+	var zb := z1-0.09
+	var bottom := y0+0.028
+	var top := y0+2.66
+	var k := "khung_cua_xam_than"
+	# Local two-riser threshold (max projection .48 m, same old footprint).
+	var sill0 := z0+0.12
+	var sill1 := z1-0.10
+	_box_mm(b,"gach_them_hong_be",X_E_CORR_START-0.48,0.01,sill0,X_E_CORR_START,0.16,sill1,Color(0.77,0.73,0.70),Color.WHITE,true)
+	_box_mm(b,"gach_them_hong_be",X_E_CORR_START-0.26,0.16,sill0,X_E_CORR_START,0.305,sill1,Color(0.82,0.78,0.73),Color.WHITE,true)
+	_box_mm(b,"gach_hanh_lang_kem",X_E_CORR_START-0.085,0.305,sill0,X_E_CORR_START,y0,sill1,Color(0.86,0.83,0.78),Color.WHITE,true)
+	var lo := Color(0.56,0.58,0.57)
+	var hi := Color(0.78,0.81,0.79)
+	_box_mm(b,k,x-0.063,y0,za-0.045,x+0.063,top+0.06,za,lo,hi,false)
+	_box_mm(b,k,x-0.063,y0,zb,x+0.063,top+0.06,zb+0.045,lo,hi,false)
+	_box_mm(b,k,x-0.063,top,za,x+0.063,top+0.06,zb,lo,hi,true)
+	_box_mm(b,k,x-0.052,y0,za,x+0.052,bottom,zb,lo,hi,true)
+	_box_mm(b,"cot_trang",x-0.08,top+0.06,za-0.045,x+0.095,y0+3.17,zb+0.045,Color(0.68,0.71,0.70),Color(0.85,0.87,0.84),true)
+	for i in 20:
+		var za_i := lerpf(za,zb,i/20.0)
+		var zb_i := lerpf(za,zb,(i+1)/20.0)
+		var mid := (za_i+zb_i)*0.5
+		# Folded galvanized leaves, not widely-spaced black prison bars. Two
+		# differently angled faces catch daylight; a narrow gap remains per fold.
+		var az := za_i+0.008
+		var bz := zb_i-0.008
+		var leaf := "thep_ma_kem"
+		var pale := Color(0.70,0.73,0.72)
+		var recessed := Color(0.40,0.44,0.44)
+		_quad_auto(b,leaf,Vector3(x+0.012,bottom,az),Vector3(x-0.032,bottom,mid),
+				Vector3(x-0.032,top,mid),Vector3(x+0.012,top,az),Vector3.LEFT,recessed,pale)
+		_quad_auto(b,leaf,Vector3(x-0.032,bottom,mid),Vector3(x+0.015,bottom,bz),
+				Vector3(x+0.015,top,bz),Vector3(x-0.032,top,mid),Vector3.LEFT,pale,recessed)
+		for hh in [0.60,1.30,2.02]:
+			_beam_between(b,k,Vector3(x-0.038,bottom+hh,za_i),Vector3(x-0.038,bottom+hh+0.12,zb_i),
+					0.012,0.014,lo,hi,true)
+			_beam_between(b,k,Vector3(x-0.04,bottom+hh+0.12,za_i),Vector3(x-0.04,bottom+hh,zb_i),
+					0.012,0.014,lo,hi,true)
 
 func _build_loggia_f2_bay_x(
 	b: Builder,
@@ -1608,7 +1734,7 @@ func _build_wall_sanitizer_z(b: Builder, cx: float, cy: float, z_wall: float, di
 	_box_mm(b, "lam_trang_sang", cx - 0.012, cy + 0.200, z_sp0, cx + 0.012, cy + 0.216, z_sp1, lo_b, hi_b, true)
 
 
-func _build_corridor_bench_z(b: Builder, x0: float, x1: float, z_c: float, y0: float, _dir_z_out: float = 1.0) -> void:
+func _build_corridor_bench_z(b: Builder, x0: float, x1: float, z_c: float, y0: float, _dir_z_out: float = 1.0, lift: float = 0.0) -> void:
 	var span := x1 - x0
 	if span < 0.25:
 		return
@@ -1621,24 +1747,26 @@ func _build_corridor_bench_z(b: Builder, x0: float, x1: float, z_c: float, y0: f
 	if span >= 2.0:
 		for t_l: float in [1.0 / 3.0, 2.0 / 3.0]:
 			var px := lerpf(x0, x1, t_l)
-			_box_mm(b, "cot_trang", px - 0.055, y0, z_c - 0.155, px + 0.055, y0 + 0.362, z_c - 0.085, lo_pr, hi_pr, false)
-			_box_mm(b, "cot_trang", px - 0.055, y0 + 0.095, z_c - 0.085, px + 0.055, y0 + 0.362, z_c + 0.085, lo_pr, hi_pr, false)
-			_box_mm(b, "cot_trang", px - 0.055, y0, z_c + 0.085, px + 0.055, y0 + 0.362, z_c + 0.155, lo_pr, hi_pr, false)
+			_box_mm(b, "cot_trang", px - 0.055, y0, z_c - 0.155, px + 0.055, y0 + 0.362 + lift, z_c - 0.085, lo_pr, hi_pr, false)
+			_box_mm(b, "cot_trang", px - 0.055, y0 + 0.095, z_c - 0.085, px + 0.055, y0 + 0.362 + lift, z_c + 0.085, lo_pr, hi_pr, false)
+			_box_mm(b, "cot_trang", px - 0.055, y0, z_c + 0.085, px + 0.055, y0 + 0.362 + lift, z_c + 0.155, lo_pr, hi_pr, false)
 	elif span >= 0.70:
 		for px_e: float in [x0 + 0.055, x1 - 0.055]:
-			_box_mm(b, "cot_trang", px_e - 0.055, y0, z_c - 0.155, px_e + 0.055, y0 + 0.362, z_c - 0.085, lo_pr, hi_pr, false)
-			_box_mm(b, "cot_trang", px_e - 0.055, y0 + 0.095, z_c - 0.085, px_e + 0.055, y0 + 0.362, z_c + 0.085, lo_pr, hi_pr, false)
-			_box_mm(b, "cot_trang", px_e - 0.055, y0, z_c + 0.085, px_e + 0.055, y0 + 0.362, z_c + 0.155, lo_pr, hi_pr, false)
+			_box_mm(b, "cot_trang", px_e - 0.055, y0, z_c - 0.155, px_e + 0.055, y0 + 0.362 + lift, z_c - 0.085, lo_pr, hi_pr, false)
+			_box_mm(b, "cot_trang", px_e - 0.055, y0 + 0.095, z_c - 0.085, px_e + 0.055, y0 + 0.362 + lift, z_c + 0.085, lo_pr, hi_pr, false)
+			_box_mm(b, "cot_trang", px_e - 0.055, y0, z_c + 0.085, px_e + 0.055, y0 + 0.362 + lift, z_c + 0.155, lo_pr, hi_pr, false)
 	else:
-		_box_mm(b, "cot_trang", x0, y0 + 0.095, z_c - 0.12, x1, y0 + 0.362, z_c + 0.12, lo_pr, hi_pr, false)
+		_box_mm(b, "cot_trang", x0, y0 + 0.095, z_c - 0.12, x1, y0 + 0.362 + lift, z_c + 0.12, lo_pr, hi_pr, false)
 	# Mặt ghế đá mài vàng 3 lớp bo mép disjoint Y (bottom = true)
-	_box_mm(b, "da_mai_vang", x0, y0 + 0.362, z_c - 0.165, x1, y0 + 0.374, z_c + 0.165, Color(0.78, 0.74, 0.66), Color(0.88, 0.84, 0.76), true)
-	_box_mm(b, "da_mai_vang", x0, y0 + 0.374, z_c - 0.215, x1, y0 + 0.432, z_c + 0.215, Color(0.92, 0.88, 0.80), Color.WHITE, true)
-	_box_mm(b, "da_mai_vang", x0, y0 + 0.432, z_c - 0.208, x1, y0 + 0.442, z_c + 0.208, Color(0.96, 0.94, 0.88), Color.WHITE, false)
+	_box_mm(b, "da_mai_vang", x0, y0 + 0.362 + lift, z_c - 0.165, x1, y0 + 0.374 + lift, z_c + 0.165, Color(0.78, 0.74, 0.66), Color(0.88, 0.84, 0.76), true)
+	_box_mm(b, "da_mai_vang", x0, y0 + 0.374 + lift, z_c - 0.215, x1, y0 + 0.432 + lift, z_c + 0.215, Color(0.92, 0.88, 0.80), Color.WHITE, true)
+	_box_mm(b, "da_mai_vang", x0, y0 + 0.432 + lift, z_c - 0.208, x1, y0 + 0.442 + lift, z_c + 0.208, Color(0.96, 0.94, 0.88), Color.WHITE, false)
 
 
-func _build_corridor_bench_x(b: Builder, z0: float, z1: float, x_c: float, y0: float, _dir_x_out: float = 1.0) -> void:
+func _build_corridor_bench_x(b: Builder, z0: float, z1: float, x_c: float, y0: float, _dir_x_out: float = 1.0, lift: float = 0.0) -> void:
 	var span := z1 - z0
+	# Broader rectangular masonry piers, recessed below the chamfered continuous cap.
+	var support_half := 0.165 if lift > 0.0 else 0.055
 	if span < 0.25:
 		return
 	var lo_cb := Color(0.90, 0.89, 0.86)
@@ -1649,19 +1777,19 @@ func _build_corridor_bench_x(b: Builder, z0: float, z1: float, x_c: float, y0: f
 	if span >= 2.0:
 		for t_l: float in [1.0 / 3.0, 2.0 / 3.0]:
 			var pz := lerpf(z0, z1, t_l)
-			_box_mm(b, "cot_trang", x_c - 0.155, y0, pz - 0.055, x_c - 0.085, y0 + 0.362, pz + 0.055, lo_pr, hi_pr, false)
-			_box_mm(b, "cot_trang", x_c - 0.085, y0 + 0.095, pz - 0.055, x_c + 0.085, y0 + 0.362, pz + 0.055, lo_pr, hi_pr, false)
-			_box_mm(b, "cot_trang", x_c + 0.085, y0, pz - 0.055, x_c + 0.155, y0 + 0.362, pz + 0.055, lo_pr, hi_pr, false)
+			_box_mm(b, "cot_trang", x_c - 0.155, y0, pz - support_half, x_c - 0.085, y0 + 0.362 + lift, pz + support_half, lo_pr, hi_pr, false)
+			_box_mm(b, "cot_trang", x_c - 0.085, y0 + 0.095, pz - support_half, x_c + 0.085, y0 + 0.362 + lift, pz + support_half, lo_pr, hi_pr, false)
+			_box_mm(b, "cot_trang", x_c + 0.085, y0, pz - support_half, x_c + 0.155, y0 + 0.362 + lift, pz + support_half, lo_pr, hi_pr, false)
 	elif span >= 0.70:
 		for pz_e: float in [z0 + 0.055, z1 - 0.055]:
-			_box_mm(b, "cot_trang", x_c - 0.155, y0, pz_e - 0.055, x_c - 0.085, y0 + 0.362, pz_e + 0.055, lo_pr, hi_pr, false)
-			_box_mm(b, "cot_trang", x_c - 0.085, y0 + 0.095, pz_e - 0.055, x_c + 0.085, y0 + 0.362, pz_e + 0.055, lo_pr, hi_pr, false)
-			_box_mm(b, "cot_trang", x_c + 0.085, y0, pz_e - 0.055, x_c + 0.155, y0 + 0.362, pz_e + 0.055, lo_pr, hi_pr, false)
+			_box_mm(b, "cot_trang", x_c - 0.155, y0, pz_e - 0.055, x_c - 0.085, y0 + 0.362 + lift, pz_e + 0.055, lo_pr, hi_pr, false)
+			_box_mm(b, "cot_trang", x_c - 0.085, y0 + 0.095, pz_e - 0.055, x_c + 0.085, y0 + 0.362 + lift, pz_e + 0.055, lo_pr, hi_pr, false)
+			_box_mm(b, "cot_trang", x_c + 0.085, y0, pz_e - 0.055, x_c + 0.155, y0 + 0.362 + lift, pz_e + 0.055, lo_pr, hi_pr, false)
 	else:
-		_box_mm(b, "cot_trang", x_c - 0.12, y0 + 0.095, z0, x_c + 0.12, y0 + 0.362, z1, lo_pr, hi_pr, false)
-	_box_mm(b, "da_mai_vang", x_c - 0.165, y0 + 0.362, z0, x_c + 0.165, y0 + 0.374, z1, Color(0.78, 0.74, 0.66), Color(0.88, 0.84, 0.76), true)
-	_box_mm(b, "da_mai_vang", x_c - 0.215, y0 + 0.374, z0, x_c + 0.215, y0 + 0.432, z1, Color(0.92, 0.88, 0.80), Color.WHITE, true)
-	_box_mm(b, "da_mai_vang", x_c - 0.208, y0 + 0.432, z0, x_c + 0.208, y0 + 0.442, z1, Color(0.96, 0.94, 0.88), Color.WHITE, false)
+		_box_mm(b, "cot_trang", x_c - 0.12, y0 + 0.095, z0, x_c + 0.12, y0 + 0.362 + lift, z1, lo_pr, hi_pr, false)
+	_box_mm(b, "da_mai_vang", x_c - 0.165, y0 + 0.362 + lift, z0, x_c + 0.165, y0 + 0.374 + lift, z1, Color(0.78, 0.74, 0.66), Color(0.88, 0.84, 0.76), true)
+	_box_mm(b, "da_mai_vang", x_c - 0.215, y0 + 0.374 + lift, z0, x_c + 0.215, y0 + 0.432 + lift, z1, Color(0.92, 0.88, 0.80), Color.WHITE, true)
+	_box_mm(b, "da_mai_vang", x_c - 0.208, y0 + 0.432 + lift, z0, x_c + 0.208, y0 + 0.442 + lift, z1, Color(0.96, 0.94, 0.88), Color.WHITE, false)
 
 
 # =============================================================================
@@ -3401,6 +3529,14 @@ func _build_south_gable_facades(b: Builder, f_cnt: int, h_plinth: float, h_floor
 			var yf := h_plinth + float(f) * h_floor
 			var lx0 := loggia_x0 if loggia_x0 < 0.0 else (loggia_x0 + 0.38)
 			var lx1 := (loggia_x1 - 0.38) if loggia_x0 < 0.0 else loggia_x1
+			# IMG_5530 + IMG_71711: the two rooms facing the courtyard corner
+			# have an open-sided end gallery immediately beside the breeze blocks.
+			# It is not a third window wall or another screen; leave the corridor
+			# behind its end guard open, preserving the pier, floor and gable masonry.
+			if loggia_x0 > 0.0 and show_stair_screens:
+				var edge_z := Z_MAX-0.10
+				_build_railing_span(b,Vector3(lx0,yf,edge_z),Vector3(lx1,yf,edge_z),0.95,1.06,true,true)
+				continue
 			var y_ceil_f := yf + h_floor - slab_h
 			var y_win_lo := yf + 0.62
 			var y_win_hi := minf(yf + 2.60, y_ceil_f - 0.04)

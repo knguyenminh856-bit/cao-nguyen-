@@ -9,6 +9,14 @@ extends "res://hd2d/core/gen.gd"
 
 const Palette := preload("res://textures/cao_nguyen/blockout_palette.gd")
 
+# Existing east apron + service covers, only lightly proud of the adjacent yard
+# (0.028 in the campus). This surface level resolves mesh overlap, not a survey.
+const EAST_APRON_WIDTH := 0.52
+const EAST_DRAIN_WIDTH := 0.26
+const EAST_APRON_TOP := 0.042
+const EAST_COVER_THICK := 0.010
+var _east_entry_treads: Array[AABB] = []
+
 @export var total_width := 9.40:
 	set(v):
 		total_width = maxf(5.0, v)
@@ -69,6 +77,7 @@ func footprint_world() -> Rect2:
 
 
 func _build(root: Node3D) -> void:
+	_east_entry_treads.clear()
 	var b := Builder.new()
 	var mats: Dictionary = Palette.materials().duplicate()
 
@@ -323,9 +332,9 @@ func _build(root: Node3D) -> void:
 				Vector3(x_strip_e - x_strip_d, f1_tile_t, zn_b - zn_a), c_f1_lo, Color.WHITE, true)
 
 	# Continuous East concrete apron reaching flush to the East drain strip
-	b.boxp("xi_mang_xam", Vector3(((x_col_e - 0.02) + (x_col_e + 0.50)) * 0.5, 0.013, 0.0),
-		Vector3(0.52, 0.026, total_length), c_ao_mid, c_hi)
-	_build_east_drain_strip(b, x_col_e + 0.50, -hl + 0.05, hl - 0.05)
+	b.boxp("xi_mang_xam", Vector3(x_col_e - 0.02 + EAST_APRON_WIDTH * 0.5, EAST_APRON_TOP * 0.5, 0.0),
+		Vector3(EAST_APRON_WIDTH, EAST_APRON_TOP, total_length), c_ao_mid, c_hi)
+	_build_east_drain_strip(b, x_col_e - 0.02 + EAST_APRON_WIDTH, -hl + 0.05, hl - 0.05)
 
 	# Gable-foot hollow brick planters, column pedestals & 2-way porch steps (Góc 14 & Góc 17)
 	_build_gable_planters_and_porch_steps(
@@ -887,6 +896,7 @@ func _add_two_tone_step_run_x(
 		var y_b: float = st[1]
 		var xa: float = st[2]
 		var xb: float = st[3]
+		_east_entry_treads.append(AABB(Vector3(xa, y_a, z_a), Vector3(xb - xa, y_b - y_a, z_b - z_a)))
 		var yc: float = (y_a + y_b) * 0.5
 		var hs: float = y_b - y_a
 		var xc: float = (xa + xb) * 0.5
@@ -981,32 +991,52 @@ func _add_two_tone_step_run_z(
 		Vector3(span_x, 0.026, 0.024), Color(0.92, 0.90, 0.86), Color.WHITE, true)
 
 
+# A foot bridges the narrow joints/painted slot mouths. Do not use this level
+# elsewhere in the yard, for upper floors, or in place of entrance stair treads.
+func sample_east_apron_y(world_xz: Vector2) -> float:
+	var p := to_local(Vector3(world_xz.x, global_position.y, world_xz.y))
+	var inner := total_width * 0.5 - 0.18 - 0.02
+	var across := p.x - inner
+	var half_len := total_length * 0.5
+	if across < 0.0 or across > EAST_APRON_WIDTH + EAST_DRAIN_WIDTH or absf(p.z) > half_len:
+		return NAN
+	if across > EAST_APRON_WIDTH and absf(p.z) > half_len - 0.05:
+		return NAN
+	var y := EAST_APRON_TOP
+	for tread in _east_entry_treads:
+		if p.x >= tread.position.x and p.x <= tread.end.x and p.z >= tread.position.z and p.z <= tread.end.z:
+			y = maxf(y, tread.end.y)
+	return to_global(Vector3(p.x, y, p.z)).y
+
+
 func _build_east_drain_strip(b: RefCounted, x_in: float, z_a: float, z_b: float) -> void:
-	var w_x := 0.26
+	var w_x := EAST_DRAIN_WIDTH
+	var backing_y := EAST_APRON_TOP - EAST_COVER_THICK
+	var slot_y := EAST_APRON_TOP + 0.0008
 	var x_c := x_in + w_x * 0.5
 	var total_z := z_b - z_a
 	if total_z <= 1.0:
 		return
-	b.boxp("hoc_toi_sanh", Vector3(x_c, 0.008, (z_a + z_b) * 0.5),
-		Vector3(w_x, 0.016, total_z - 0.04), Color(0.75, 0.75, 0.78), Color.WHITE)
+	b.boxp("hoc_toi_sanh", Vector3(x_c, backing_y * 0.5, (z_a + z_b) * 0.5),
+		Vector3(w_x, backing_y, total_z - 0.04), Color(0.75, 0.75, 0.78), Color.WHITE)
 	for z_ec: float in [z_a + 0.01, z_b - 0.01]:
-		b.boxp("bo_via_da", Vector3(x_c, 0.013, z_ec),
-			Vector3(w_x, 0.026, 0.02), Color(0.74, 0.72, 0.70), Color(0.92, 0.90, 0.88))
+		b.boxp("bo_via_da", Vector3(x_c, EAST_APRON_TOP * 0.5, z_ec),
+			Vector3(w_x, EAST_APRON_TOP, 0.02), Color(0.74, 0.72, 0.70), Color(0.92, 0.90, 0.88))
 	var n_slabs := maxi(8, int(round(total_z / 0.62)))
 	var step_z := total_z / float(n_slabs)
 	for si in n_slabs:
 		var zc := z_a + (float(si) + 0.5) * step_z
-		b.boxp("tam_dan_muong", Vector3(x_c, 0.021, zc),
-			Vector3(w_x - 0.01, 0.010, step_z - 0.016), Color(0.78, 0.74, 0.69), Color(0.96, 0.92, 0.87))
+		b.boxp("tam_dan_muong", Vector3(x_c, EAST_APRON_TOP - EAST_COVER_THICK * 0.5, zc),
+			Vector3(w_x - 0.01, EAST_COVER_THICK, step_z - 0.016), Color(0.78, 0.74, 0.69), Color(0.96, 0.92, 0.87))
 		for dx: float in [-0.055, 0.055]:
 			for dz: float in [-0.14, 0.14]:
 				var xh := x_c + dx
 				var zh := zc + dz
 				b.quad("hoc_toi_sanh",
-					Vector3(xh - 0.012, 0.0268, zh - 0.018),
-					Vector3(xh - 0.012, 0.0268, zh + 0.018),
-					Vector3(xh + 0.012, 0.0268, zh + 0.018),
-					Vector3(xh + 0.012, 0.0268, zh - 0.018),
+					Vector3(xh - 0.012, slot_y, zh - 0.018),
+					Vector3(xh - 0.012, slot_y, zh + 0.018),
+					Vector3(xh + 0.012, slot_y, zh + 0.018),
+					Vector3(xh + 0.012, slot_y, zh - 0.018),
 					Vector3.UP, Color.WHITE, Color.WHITE)
 
 

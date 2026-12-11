@@ -1,0 +1,229 @@
+name: Ultra Optimize & Package (Cloud Bake + Web 5x + Win64)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ultra-package-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7.2-stable"
+  GODOT_TEMPLATE_DIR: "4.7.2.stable"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  GALLIUM_DRIVER: "llvmpipe"
+
+jobs:
+  bake-benchmark-and-package:
+    name: Cloud Bake, Benchmark & Package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux OpenGL3, Xvfb & compression tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb mesa-utils libgl1 libgl1-mesa-dri libglx-mesa0 \
+            libxcursor1 libxi6 libxinerama1 libxrandr2 \
+            brotli python3-pil unzip wget curl ca-certificates jq
+          glxinfo -B || true
+
+      - name: Cache Godot 4.7.2-stable Linux & Export Templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/godot-ultra
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64-templates-v1
+
+      - name: Download & install Godot 4.7.2-stable + Export Templates
+        run: |
+          set -euo pipefail
+          CACHE_DIR="$HOME/.cache/godot-ultra"
+          mkdir -p "$CACHE_DIR" "$HOME/.local/bin" "$HOME/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}"
+
+          LINUX_ZIP="$CACHE_DIR/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64.zip"
+          TPZ_FILE="$CACHE_DIR/Godot_v${{ env.GODOT_VERSION }}_export_templates.tpz"
+
+          resolve_asset_url() {
+            local pattern="$1"
+            local direct_url="$2"
+            if curl -fsSLI "$direct_url" >/dev/null 2>&1; then
+              echo "$direct_url"
+              return 0
+            fi
+            for repo in "godotengine/godot" "godotengine/godot-builds"; do
+              local api_url="https://api.github.com/repos/${repo}/releases/tags/${{ env.GODOT_VERSION }}"
+              local found
+              found=$(curl -fsSL "$api_url" 2>/dev/null | jq -r --arg pat "$pattern" '.assets[]?.browser_download_url | select(test($pat))' | head -n1 || true)
+              if [ -n "$found" ]; then
+                echo "$found"
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          if [ ! -s "$LINUX_ZIP" ]; then
+            BIN_URL=$(resolve_asset_url "linux\\.x86_64\\.zip$" \
+              "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64.zip")
+            echo "Downloading Godot binary from: $BIN_URL"
+            wget -q -O "$LINUX_ZIP" "$BIN_URL"
+          fi
+
+          if [ ! -s "$TPZ_FILE" ]; then
+            TPZ_URL=$(resolve_asset_url "stable_export_templates\\.tpz$" \
+              "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_export_templates.tpz")
+            echo "Downloading Export Templates from: $TPZ_URL"
+            wget -q -O "$TPZ_FILE" "$TPZ_URL"
+          fi
+
+          TMP_UNPACK=$(mktemp -d)
+          unzip -q -o "$LINUX_ZIP" -d "$TMP_UNPACK/bin"
+          GODOT_BIN=$(find "$TMP_UNPACK/bin" -type f -name "Godot*linux.x86_64" | head -n1)
+          chmod +x "$GODOT_BIN"
+          cp "$GODOT_BIN" "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+          unzip -q -o "$TPZ_FILE" -d "$TMP_UNPACK/tpl"
+          if [ -d "$TMP_UNPACK/tpl/templates" ]; then
+            cp -a "$TMP_UNPACK/tpl/templates/." "$HOME/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/"
+          else
+            cp -a "$TMP_UNPACK/tpl/." "$HOME/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/"
+          fi
+          rm -rf "$TMP_UNPACK"
+
+          "$HOME/.local/bin/godot" --version
+          ls -lh "$HOME/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}" | head -n 20
+
+      - name: Import project resources cleanly
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --headless --import --path . || true
+
+      - name: Cloud AOT Bake (truong_cao_nguyen_ultra.scn)
+        run: |
+          set -euo pipefail
+          mkdir -p build_baked
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --path . -s tools/ultra_bake/bake_ultra_campus.gd
+          test -s build_baked/truong_cao_nguyen_ultra.scn
+          test -s build_baked/west_ground_albedo.res
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --headless --import --path . || true
+          ls -lh build_baked/
+
+      - name: Cloud Before/After Benchmark
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --path . -s tools/ultra_bake/benchmark_before_after.gd
+          test -s build_baked/BENCHMARK_REPORT.md
+          cat build_baked/BENCHMARK_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cloud Export Web Ultra & Windows 64-bit Ultra
+        run: |
+          set -euo pipefail
+          cp project.godot /tmp/project.godot.bak
+          if [ -f export_presets.cfg ]; then
+            cp export_presets.cfg /tmp/export_presets.cfg.bak
+          fi
+
+          restore_configs() {
+            cp /tmp/project.godot.bak project.godot
+            if [ -f /tmp/export_presets.cfg.bak ]; then
+              cp /tmp/export_presets.cfg.bak export_presets.cfg
+            else
+              rm -f export_presets.cfg
+            fi
+          }
+          trap restore_configs EXIT
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("project.godot")
+          txt = p.read_text(encoding="utf-8")
+          txt = re.sub(
+              r'^run/main_scene=.*$',
+              'run/main_scene="res://tools/ultra_bake/ultra_standalone_boot.tscn"',
+              txt,
+              flags=re.MULTILINE,
+          )
+          if re.search(r'^anti_aliasing/quality/msaa_3d=.*$', txt, flags=re.MULTILINE):
+              txt = re.sub(
+                  r'^anti_aliasing/quality/msaa_3d=.*$',
+                  'anti_aliasing/quality/msaa_3d=0',
+                  txt,
+                  flags=re.MULTILINE,
+              )
+          else:
+              txt = txt.replace("[rendering]\n", "[rendering]\n\nanti_aliasing/quality/msaa_3d=0\n", 1)
+          p.write_text(txt, encoding="utf-8")
+          PY
+
+          cp tools/ultra_bake/export_ultra_presets.cfg export_presets.cfg
+          mkdir -p dist/web dist/win64
+
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --headless --import --path . || true
+          godot --headless --path . --export-release "Web Ultra" dist/web/index.html
+          godot --headless --path . --export-release "Windows Desktop Ultra" dist/win64/CaoNguyen_Ultra_Win64.exe
+
+          python3 tools/ultra_bake/postprocess_web_ultra.py dist/web
+          test -s dist/web/index.wasm.gzbin
+          test -s dist/web/index.pck.gzbin
+          ls -lh dist/web/ dist/win64/
+
+      - name: Upload CaoNguyen-Web-Ultra Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CaoNguyen-Web-Ultra
+          path: dist/web/
+          retention-days: 30
+
+      - name: Upload CaoNguyen-Win64-Ultra Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CaoNguyen-Win64-Ultra
+          path: dist/win64/
+          retention-days: 30
+
+      - name: Upload CaoNguyen-Benchmark-Proof Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CaoNguyen-Benchmark-Proof
+          path: |
+            build_baked/BENCHMARK_REPORT.md
+            build_baked/benchmark_report.json
+            build_baked/benchmark_visual_proof.png
+            build_baked/benchmark_*.png
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload GitHub Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        continue-on-error: true
+        with:
+          path: dist/web
+
+  deploy-pages:
+    name: Deploy Web Ultra to GitHub Pages
+    needs: bake-benchmark-and-package
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

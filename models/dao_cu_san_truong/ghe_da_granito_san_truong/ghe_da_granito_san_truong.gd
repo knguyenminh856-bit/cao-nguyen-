@@ -20,9 +20,9 @@ const AO_UNDER: Color = Color(0.55, 0.58, 0.67)
 		bench_length = clampf(v, 0.90, 1.80)
 		_queue()
 
-@export_enum("VietinBank (Xanh Dương)", "Đoàn KTSP (Chữ Trắng)", "Trơn Không Chữ") var bench_style: int = 0:
+@export_enum("VietinBank (Xanh Dương)", "Đoàn KTSP (Chữ Trắng)", "Trơn Không Chữ", "Lớp 12A4 (2024-2025)") var bench_style: int = 0:
 	set(v):
-		bench_style = clampi(v, 0, 2)
+		bench_style = clampi(v, 0, 3)
 		_queue()
 
 @export_enum("Xám Sáng Đá Mài", "Xám Xanh Rêu") var granito_tone: int = 0:
@@ -701,6 +701,13 @@ func _make_backrest_decal_image(style: int) -> Image:
 						img.set_pixel(px, py, c_red if dy < 5.6 else c_red_dk)
 					else:
 						img.set_pixel(px, py, c_blue_hi if dy < -4.0 else (c_blue if dist < r_out - 1.2 else c_blue_dk))
+	elif style == 3:
+		# dot01_p15_G17: inscription on the west bench of the paired green seats.
+		var ink := Color.html("#f0f3f7")
+		var shadow := Color.html("#454c57")
+		_draw_small_text(img, "TẬP THỂ LỚP 12A4", 34, 4, ink, shadow)
+		_draw_small_text(img, "NĂM HỌC 2024 - 2025", 25, 14, ink, shadow)
+		_draw_small_text(img, "KÍNH TẶNG", 49, 23, ink, shadow)
 	else:
 		# Style 1: "DOAN KTSP DH TAY NGUYEN / 2022 - 2023 / KINH TANG" chữ trắng sắc nét (đúng IMG_5398.jpg)
 		var c_white := Color.html("#f0f3f7")
@@ -814,6 +821,20 @@ func _vietinbank_glyphs() -> Dictionary:
 
 func _draw_small_text(img: Image, text: String, ox: int, oy: int, fg: Color, bg: Color) -> void:
 	var font: Dictionary = {
+		"C": [".###", "#...", "#...", "#...", ".###"],
+		"L": ["#...", "#...", "#...", "#...", "####"],
+		"M": ["#...#", "##.##", "#.#.#", "#...#", "#...#"],
+		"1": [".#.", "##.", ".#.", ".#.", "###"],
+		"4": ["#..#", "#..#", "####", "...#", "...#"],
+		"5": ["####", "#...", "###.", "...#", "###."],
+		# Accented capitals begin three pixels above the other letters.
+		"Ậ": ["....", ".##.", "#..#", ".##.", "#..#", "####", "#..#", "#..#", "....", "..#."],
+		"Ể": ["..##", "...#", ".##.", "####", "#...", "###.", "#...", "####"],
+		"Ớ": ["...#.", "..#..", "....#", ".###.", "#..#.", "#..#.", "#..#.", ".##.."],
+		"Ă": ["....", "#..#", ".##.", ".##.", "#..#", "####", "#..#", "#..#"],
+		"Ọ": ["....", "....", "....", ".##.", "#..#", "#..#", "#..#", ".##.", "....", "..#."],
+		"Í": ["..#", ".#.", "...", "###", ".#.", ".#.", ".#.", "###"],
+		"Ặ": ["....", "#..#", ".##.", ".##.", "#..#", "####", "#..#", "#..#", "....", "..#."],
 		"A": [".##.", "#..#", "####", "#..#", "#..#"],
 		"D": ["###.", "#..#", "#..#", "#..#", "###."],
 		"E": ["####", "#...", "###.", "#...", "####"],
@@ -840,6 +861,7 @@ func _draw_small_text(img: Image, text: String, ox: int, oy: int, fg: Color, bg:
 	for i: int in range(text.length()):
 		var ch: String = text[i]
 		var rows: Array = font.get(ch, font[" "])
+		var y_shift := -3 if "ẬỂỚĂỌÍẶ".contains(ch) else 0
 		var gw: int = 0
 		for ry: int in range(rows.size()):
 			var rs: String = String(rows[ry])
@@ -847,8 +869,8 @@ func _draw_small_text(img: Image, text: String, ox: int, oy: int, fg: Color, bg:
 			for rx: int in range(rs.length()):
 				if rs[rx] == "#":
 					var px: int = cx + rx
-					var py: int = oy + ry
-					if px + 1 < w and py + 1 < h:
+					var py: int = oy + ry + y_shift
+					if px + 1 >= 0 and px + 1 < w and py + 1 >= 0 and py + 1 < h:
 						img.set_pixel(px + 1, py + 1, bg)
 					if px >= 0 and px < w and py >= 0 and py < h:
 						img.set_pixel(px, py, fg)

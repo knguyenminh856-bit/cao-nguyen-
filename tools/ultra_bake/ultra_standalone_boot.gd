@@ -1,0 +1,509 @@
+extends Node3D
+## Scene khởi động siêu tốc cho bản đóng gói Cao Nguyên Ultra (.pck Web & Windows 64-bit).
+## - Nạp trực tiếp res://build_baked/truong_cao_nguyen_ultra.scn (< 0.2 s, 0 chạy sinh mesh thủ tục).
+## - Ánh sáng Golden Hour / Night + Environment ACES Filmic siêu nhẹ:
+##   MSAA_DISABLED, 0 SubViewport phản chiếu, 0 TiltShift screen/depth copy, SHADOW_PARALLEL_2_SPLITS (68 m).
+## - Tương thích 100% điều khiển đi bộ 1.70 m (NguoiTest1m7: WASD/chuột + cảm ứng điện thoại mượt gọn),
+##   nút chuyển nhanh ⚡ Siêu Mượt (0.75x) / ✨ Sắc Nét (1.0x) và bộ đếm FPS / Draw Calls / RAM trực tiếp.
+
+const ULTRA_SCN_PATH := "res://build_baked/truong_cao_nguyen_ultra.scn"
+const FALLBACK_SCN_PATH := "res://maps/truong_cao_nguyen/truong_cao_nguyen.tscn"
+const SKY_SHADER := preload("res://hd2d/shaders/sky.gdshader")
+
+@export var focus: Vector3 = Vector3(12.0, 2.5, -2.0)
+@export var distance: float = 148.0
+@export var fov: float = 21.0
+@export var sun_golden: Vector2 = Vector2(-40.0, 27.0)
+@export var moon: Vector2 = Vector2(-6.0, 20.0)
+
+# Giao diện tương thích 100% với characters/nguoi_test_1m7/nguoi_test_1m7.gd và benchmark_before_after.gd
+var cam: Camera3D
+var tilt: Variant = null
+var env: Environment
+var sun: DirectionalLight3D
+var sky_mat: ShaderMaterial
+
+var _has_cam_pose: bool = false
+var _cam_pose_pos: Vector3 = Vector3.ZERO
+var _cam_pose_look: Vector3 = Vector3.ZERO
+var hud_on: bool = true
+
+var yaw_deg: float = -24.0
+var pitch_deg: float = 22.0
+var zoom: float = 0.0
+var pan_offset: Vector3 = Vector3.ZERO
+
+var night: float = 0.0
+var night_target: float = 0.0
+var ultra_fast_scale: bool = false
+var cold_load_ms: float = 0.0
+
+var _campus_node: Node3D
+var _actor: Node3D
+var _hud_layer: CanvasLayer
+var _perf_label: Label
+var _btn_scale: Button
+var _btn_mode: Button
+var _btn_light: Button
+var _touch_box: Control
+var _joy_base: Panel
+var _joy_knob: Panel
+
+var _perf_timer: float = 0.0
+var _orbit_dragging: bool = false
+var _pan_dragging: bool = false
+var _joy_touch_idx: int = -1
+var _look_touch_idx: int = -1
+var _joy_vec: Vector2 = Vector2.ZERO
+
+
+func _ready() -> void:
+	var t0 := Time.get_ticks_usec()
+	for arg in OS.get_cmdline_user_args():
+		var sa := String(arg)
+		if sa == "--no-hud" or sa == "--bench" or sa.begins_with("--shot="):
+			hud_on = false
+
+	_configure_viewport_ultra(false)
+	_setup_environment()
+	_setup_sun()
+	_setup_camera()
+	_apply_lighting(0.0)
+	_load_baked_campus()
+	_setup_hud()
+
+	cold_load_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+	print("[ULTRA_BOOT] Loaded in %.2f ms (MSAA=OFF, 2-Split Shadow 68m, Zero Post-Copy)" % cold_load_ms)
+
+
+func _configure_viewport_ultra(use_fast_075: bool) -> void:
+	ultra_fast_scale = use_fast_075
+	var vp := get_viewport()
+	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.use_taa = false
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = 0.75 if use_fast_075 else 1.0
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+
+
+func _setup_environment() -> void:
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = SKY_SHADER
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.glow_enabled = false
+	env.ssao_enabled = false
+	env.ssr_enabled = false
+	env.sdfgi_enabled = false
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 52.0
+	env.fog_depth_end = 235.0
+	env.fog_depth_curve = 1.35
+	env.fog_aerial_perspective = 0.35
+	env.fog_sky_affect = 0.18
+	env.fog_sun_scatter = 0.22
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.10
+
+	var we := WorldEnvironment.new()
+	we.name = "UltraWorldEnv"
+	we.environment = env
+	add_child(we)
+
+
+func _setup_sun() -> void:
+	sun = DirectionalLight3D.new()
+	sun.name = "UltraSun"
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 68.0
+	sun.directional_shadow_split_1 = 0.22
+	sun.directional_shadow_blend_splits = false
+	sun.light_angular_distance = 0.0
+	sun.shadow_blur = 0.85
+	sun.shadow_bias = 0.045
+	sun.shadow_normal_bias = 1.25
+	add_child(sun)
+
+
+func _setup_camera() -> void:
+	cam = Camera3D.new()
+	cam.name = "UltraCamera3D"
+	cam.fov = fov
+	cam.near = 0.25
+	cam.far = 420.0
+	cam.current = true
+	add_child(cam)
+	_update_orbit_camera()
+
+
+func _load_baked_campus() -> void:
+	var candidates: Array[String] = [ULTRA_SCN_PATH, FALLBACK_SCN_PATH]
+	for scn_path in candidates:
+		if not ResourceLoader.exists(scn_path):
+			continue
+		var packed := load(scn_path) as PackedScene
+		if packed == null:
+			push_error("[ULTRA_BOOT] Could not load scene resource: " + scn_path)
+			continue
+		var inst := packed.instantiate()
+		if inst is Node3D:
+			_campus_node = inst as Node3D
+			add_child(_campus_node)
+			_actor = _campus_node.get_node_or_null("NguoiTest1m7") as Node3D
+			if _actor == null:
+				_actor = _campus_node.find_child("NguoiTest1m7", true, false) as Node3D
+			return
+		if inst != null:
+			inst.queue_free()
+	push_error("[ULTRA_BOOT] Failed to load both ULTRA_SCN_PATH and FALLBACK_SCN_PATH!")
+
+
+func _setup_hud() -> void:
+	_hud_layer = CanvasLayer.new()
+	_hud_layer.name = "UltraHUD"
+	_hud_layer.layer = 10
+	_hud_layer.visible = hud_on
+	add_child(_hud_layer)
+
+	# 1. Góc trái trên: Bộ đếm FPS / Draw Calls / Triangles / RAM
+	var perf_panel := PanelContainer.new()
+	perf_panel.position = Vector2(12, 10)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.08, 0.11, 0.76)
+	sb.corner_radius_top_left = 8
+	sb.corner_radius_top_right = 8
+	sb.corner_radius_bottom_left = 8
+	sb.corner_radius_bottom_right = 8
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	perf_panel.add_theme_stylebox_override("panel", sb)
+
+	_perf_label = Label.new()
+	_perf_label.add_theme_font_size_override("font_size", 13)
+	_perf_label.add_theme_color_override("font_color", Color(0.76, 0.98, 0.82))
+	_perf_label.text = "⚡ ULTRA READY..."
+	perf_panel.add_child(_perf_label)
+	_hud_layer.add_child(perf_panel)
+
+	# 2. Góc phải trên: Thanh nút chuyển độ phân giải, góc nhìn & giờ sáng
+	var bar := HBoxContainer.new()
+	bar.anchor_left = 1.0
+	bar.anchor_right = 1.0
+	bar.offset_left = -520.0
+	bar.offset_right = -12.0
+	bar.offset_top = 10.0
+	bar.offset_bottom = 46.0
+	bar.alignment = BoxContainer.ALIGNMENT_END
+	bar.add_theme_constant_override("separation", 8)
+	_hud_layer.add_child(bar)
+
+	_btn_scale = _make_hud_button("✨ Sắc Nét (1.0x)")
+	_btn_scale.pressed.connect(_on_toggle_scale)
+	bar.add_child(_btn_scale)
+
+	_btn_mode = _make_hud_button("🚶 Đi Bộ 1.7m")
+	_btn_mode.pressed.connect(_on_cycle_walk_mode)
+	bar.add_child(_btn_mode)
+
+	_btn_light = _make_hud_button("☀️ Hoàng Hôn")
+	_btn_light.pressed.connect(_on_toggle_lighting)
+	bar.add_child(_btn_light)
+
+	# 3. Cụm cảm ứng điện thoại mượt gọn (Joystick trái + nút Nhảy phải)
+	_touch_box = Control.new()
+	_touch_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_layer.add_child(_touch_box)
+	_touch_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	_joy_base = Panel.new()
+	_joy_base.size = Vector2(116, 116)
+	_joy_base.anchor_top = 1.0
+	_joy_base.anchor_bottom = 1.0
+	_joy_base.offset_left = 26.0
+	_joy_base.offset_right = 142.0
+	_joy_base.offset_top = -144.0
+	_joy_base.offset_bottom = -28.0
+	_joy_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var jb_style := StyleBoxFlat.new()
+	jb_style.bg_color = Color(0.10, 0.14, 0.18, 0.36)
+	jb_style.border_color = Color(0.85, 0.92, 1.0, 0.42)
+	jb_style.set_border_width_all(2)
+	jb_style.set_corner_radius_all(58)
+	_joy_base.add_theme_stylebox_override("panel", jb_style)
+	_touch_box.add_child(_joy_base)
+
+	_joy_knob = Panel.new()
+	_joy_knob.size = Vector2(46, 46)
+	_joy_knob.position = Vector2(35, 35)
+	_joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var jk_style := StyleBoxFlat.new()
+	jk_style.bg_color = Color(0.92, 0.96, 1.0, 0.68)
+	jk_style.set_corner_radius_all(23)
+	_joy_knob.add_theme_stylebox_override("panel", jk_style)
+	_joy_base.add_child(_joy_knob)
+
+	var btn_jump := _make_hud_button("⤴ Nhảy")
+	btn_jump.anchor_left = 1.0
+	btn_jump.anchor_right = 1.0
+	btn_jump.anchor_top = 1.0
+	btn_jump.anchor_bottom = 1.0
+	btn_jump.offset_left = -112.0
+	btn_jump.offset_right = -24.0
+	btn_jump.offset_top = -92.0
+	btn_jump.offset_bottom = -44.0
+	btn_jump.pressed.connect(_on_jump_pressed)
+	_touch_box.add_child(btn_jump)
+
+
+func _make_hud_button(txt: String) -> Button:
+	var b := Button.new()
+	b.text = txt
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 13)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.10, 0.14, 0.20, 0.84)
+	sb.border_color = Color(0.45, 0.72, 0.95, 0.55)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(7)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 5
+	b.add_theme_stylebox_override("normal", sb)
+	var sb_h := sb.duplicate() as StyleBoxFlat
+	sb_h.bg_color = Color(0.18, 0.26, 0.36, 0.92)
+	b.add_theme_stylebox_override("hover", sb_h)
+	b.add_theme_stylebox_override("pressed", sb_h)
+	return b
+
+
+func _on_toggle_scale() -> void:
+	_configure_viewport_ultra(not ultra_fast_scale)
+	if _btn_scale != null:
+		_btn_scale.text = "⚡ Siêu Mượt (0.75x)" if ultra_fast_scale else "✨ Sắc Nét (1.0x)"
+
+
+func _on_cycle_walk_mode() -> void:
+	if _actor == null:
+		return
+	var cur := int(_actor.get("walk_mode"))
+	var nxt := (cur + 1) % 3
+	_actor.set("walk_mode", nxt)
+	_sync_mode_button_text(nxt)
+
+
+func _sync_mode_button_text(m: int) -> void:
+	if _btn_mode == null:
+		return
+	if m == 1:
+		_btn_mode.text = "🚶 Góc 1 (1.7m)"
+	elif m == 2:
+		_btn_mode.text = "🏃 Góc 3 (1.7m)"
+	else:
+		_btn_mode.text = "🦅 Toàn Cảnh"
+
+
+func _on_toggle_lighting() -> void:
+	night_target = 1.0 if night_target < 0.5 else 0.0
+	if _btn_light != null:
+		_btn_light.text = "🌙 Ban Đêm" if night_target > 0.5 else "☀️ Hoàng Hôn"
+
+
+func _on_jump_pressed() -> void:
+	if _actor != null and bool(_actor.get("_on_ground")):
+		_actor.set("_vel_y", 4.2)
+		_actor.set("_on_ground", false)
+
+
+func _sun_dir(az_deg: float, el_deg: float) -> Vector3:
+	var az := deg_to_rad(az_deg)
+	var el := deg_to_rad(el_deg)
+	return Vector3(cos(el) * sin(az), sin(el), cos(el) * cos(az)).normalized()
+
+
+func _lerp_hex(a: String, b: String, k: float) -> Color:
+	return Color.html(a).lerp(Color.html(b), k)
+
+
+func _apply_lighting(n: float) -> void:
+	RenderingServer.global_shader_parameter_set("night", n)
+	RenderingServer.global_shader_parameter_set("rain", 0.0)
+	RenderingServer.global_shader_parameter_set("wetness", 0.0)
+	RenderingServer.global_shader_parameter_set("wind_strength", 1.0)
+
+	var to_light := _sun_dir(sun_golden.x, sun_golden.y).slerp(_sun_dir(moon.x, moon.y), n)
+	sun.transform = Transform3D(Basis.looking_at(-to_light, Vector3.UP), Vector3.ZERO)
+	sun.light_color = _lerp_hex("#ffb46e", "#8fa8ff", n)
+	sun.light_energy = lerpf(4.4, 0.65, n) * 0.72
+
+	env.ambient_light_energy = lerpf(0.68, 0.62, n)
+	env.ambient_light_sky_contribution = 0.48
+	env.ambient_light_color = _lerp_hex("#6f7fb8", "#2a3a78", n)
+	env.fog_light_color = _lerp_hex("#d8c2a8", "#1e2a50", n)
+	env.fog_density = lerpf(0.85, 0.95, n)
+	env.tonemap_exposure = lerpf(1.0, 1.15, n)
+
+	sky_mat.set_shader_parameter("zenith", _lerp_hex("#5f86c4", "#0a1430", n))
+	sky_mat.set_shader_parameter("horizon", _lerp_hex("#ffc48c", "#30406e", n))
+	sky_mat.set_shader_parameter("below", _lerp_hex("#9a8a7a", "#141a30", n))
+	sky_mat.set_shader_parameter("sun_glow", _lerp_hex("#ff8a40", "#3a5aa0", n))
+	sky_mat.set_shader_parameter("disc", lerpf(0.99955, 0.99925, n))
+
+
+func _cam_fwd_from(y_deg: float, p_deg: float) -> Vector3:
+	var yr := deg_to_rad(y_deg)
+	var pr := deg_to_rad(p_deg)
+	return Vector3(sin(yr) * cos(pr), -sin(pr), -cos(yr) * cos(pr)).normalized()
+
+
+func _update_orbit_camera() -> void:
+	if cam == null:
+		return
+	if _has_cam_pose and not _cam_pose_pos.is_equal_approx(_cam_pose_look):
+		cam.fov = fov
+		cam.near = 0.10
+		cam.global_position = _cam_pose_pos
+		cam.look_at(_cam_pose_look, Vector3.UP)
+		return
+	var cur_dist := clampf(distance + zoom, 4.0, 260.0)
+	var fwd := _cam_fwd_from(yaw_deg, pitch_deg)
+	var target_pt := focus + pan_offset
+	cam.fov = fov
+	cam.near = 0.35 if cur_dist > 22.0 else 0.12
+	cam.global_position = target_pt - fwd * cur_dist
+	cam.look_at(target_pt, Vector3.UP)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	var in_walk := _actor != null and int(_actor.get("walk_mode")) != 0
+
+	# Điều khiển cảm ứng đa điểm (Joystick di chuyển bên trái + Xoay mắt bên phải)
+	if e is InputEventScreenTouch:
+		var st := e as InputEventScreenTouch
+		if st.pressed:
+			var joy_center := _joy_base.global_position + _joy_base.size * 0.5 if _joy_base != null else Vector2(84, 600)
+			if in_walk and _joy_touch_idx == -1 and st.position.distance_to(joy_center) <= 90.0:
+				_joy_touch_idx = st.index
+				_update_joystick(st.position, joy_center)
+			elif _look_touch_idx == -1:
+				_look_touch_idx = st.index
+		else:
+			if st.index == _joy_touch_idx:
+				_joy_touch_idx = -1
+				_joy_vec = Vector2.ZERO
+				if _joy_knob != null:
+					_joy_knob.position = Vector2(35, 35)
+			elif st.index == _look_touch_idx:
+				_look_touch_idx = -1
+		return
+
+	if e is InputEventScreenDrag:
+		var sd := e as InputEventScreenDrag
+		if sd.index == _joy_touch_idx and _joy_base != null:
+			_update_joystick(sd.position, _joy_base.global_position + _joy_base.size * 0.5)
+		elif sd.index == _look_touch_idx:
+			if in_walk and _actor != null:
+				_actor.set("_look_yaw", float(_actor.get("_look_yaw")) - sd.relative.x * 0.0045)
+				_actor.set("_look_pitch", clampf(float(_actor.get("_look_pitch")) - sd.relative.y * 0.0038, -1.25, 1.25))
+			else:
+				yaw_deg += sd.relative.x * 0.28
+				pitch_deg = clampf(pitch_deg + sd.relative.y * 0.22, 7.0, 85.0)
+		return
+
+	# Điều khiển chuột Toàn Cảnh khi walk_mode == 0
+	if not in_walk:
+		if e is InputEventMouseButton:
+			var mb := e as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_RIGHT:
+				_orbit_dragging = mb.pressed
+			elif mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_MIDDLE:
+				_pan_dragging = mb.pressed
+			elif mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+				zoom = clampf(zoom - 8.0, -distance + 5.0, 120.0)
+			elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+				zoom = clampf(zoom + 8.0, -distance + 5.0, 120.0)
+		elif e is InputEventMouseMotion:
+			var mm := e as InputEventMouseMotion
+			if _orbit_dragging:
+				yaw_deg += mm.relative.x * 0.26
+				pitch_deg = clampf(pitch_deg + mm.relative.y * 0.20, 7.0, 85.0)
+			elif _pan_dragging:
+				var fwd_flat := _cam_fwd_from(yaw_deg, 0.0)
+				var right_flat := fwd_flat.cross(Vector3.UP).normalized()
+				var pan_scale := clampf((distance + zoom) * 0.0016, 0.02, 0.45)
+				pan_offset -= (right_flat * mm.relative.x - fwd_flat * mm.relative.y) * pan_scale
+
+
+func _update_joystick(pos: Vector2, center: Vector2) -> void:
+	var delta := pos - center
+	var max_r := 42.0
+	if delta.length() > max_r:
+		delta = delta.normalized() * max_r
+	if _joy_knob != null:
+		_joy_knob.position = Vector2(35, 35) + delta
+	_joy_vec = Vector2(delta.x / max_r, -delta.y / max_r)
+
+
+func _process(delta: float) -> void:
+	if _hud_layer != null and _hud_layer.visible != hud_on:
+		_hud_layer.visible = hud_on
+
+	if absf(night - night_target) > 0.001:
+		night = move_toward(night, night_target, delta * 0.65)
+		_apply_lighting(night)
+
+	var cur_mode := int(_actor.get("walk_mode")) if _actor != null else 0
+	if _touch_box != null:
+		_touch_box.visible = hud_on and (cur_mode != 0)
+	_sync_mode_button_text(cur_mode)
+
+	if _joy_touch_idx != -1 and _actor != null and cur_mode != 0:
+		_actor.set("_pad_mx", _joy_vec.x)
+		_actor.set("_pad_mz", _joy_vec.y)
+		_actor.set("_pad_timer", 0.15)
+
+	if cur_mode == 0:
+		var orbit_k := float(int(Input.is_key_pressed(KEY_E)) - int(Input.is_key_pressed(KEY_Q)))
+		if absf(orbit_k) > 0.01:
+			yaw_deg += orbit_k * delta * 64.0
+		var pitch_k := float(int(Input.is_key_pressed(KEY_Z)) - int(Input.is_key_pressed(KEY_X)))
+		if absf(pitch_k) > 0.01:
+			pitch_deg = clampf(pitch_deg + pitch_k * delta * 32.0, 7.0, 85.0)
+		_update_orbit_camera()
+	elif _has_cam_pose:
+		_update_orbit_camera()
+
+	if hud_on and _perf_label != null:
+		_perf_timer -= delta
+		if _perf_timer <= 0.0:
+			_perf_timer = 0.35
+			var fps := Engine.get_frames_per_second()
+			var frame_ms := 1000.0 / maxf(fps, 1.0)
+			var draws := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+			var prims := int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+			var ram_mb := Performance.get_monitor(Performance.MEMORY_STATIC) / (1024.0 * 1024.0)
+			var vram_mb := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / (1024.0 * 1024.0)
+			var scale_tag := "0.75x" if ultra_fast_scale else "1.0x"
+			_perf_label.text = "⚡ %d FPS (%.1f ms) | Draw Calls: %d | Tris: %dk | RAM: %.0f MB | VRAM: %.0f MB [%s]" % [
+				int(round(fps)),
+				frame_ms,
+				draws,
+				int(round(float(prims) / 1000.0)),
+				ram_mb,
+				vram_mb,
+				scale_tag,
+			]

@@ -15,12 +15,30 @@ const WALK_OPEN_PTS := [
 ]
 
 const X_COURT_EAST := -46.400
+# Field-registered anchors, approximate centers; keep aligned with SanDoTay/Dong.
+const U_YARD_TREE_WEST := Vector2(23.60, -6.40)
+const U_YARD_TREE_EAST := Vector2(43.00, -7.55)
+const U_TREE_WELL_HALF := 1.34
+const U_TREE_WELL_RIM := 0.11
+const U_TREE_LIP_RISE := 0.080
+const U_TREE_SOIL_Y := 0.026
+# Local RGB-D 2026-12-11 + IMG_5523..5526. The wall-side edge follows the
+# two existing drain runs. No mirrored bed at the east portico.
+const U_WEST_BED_NW := Vector2(17.94, -14.26)
+const U_WEST_BED_CAP_X := 29.77
+const U_WEST_BED_RETURN_Z := 1.54
+const U_WEST_FIRST_WIDTH := 1.82
+const U_WEST_RETURN_WIDTH := 1.76
+const U_WEST_BEND_R := 0.72
+const U_WEST_BED_RIM := 0.125
+const U_WEST_BED_RISE := 0.135
+const U_WEST_BED_SOIL := -0.035
+var _u_west_outline := PackedVector2Array()
+var _u_west_soil := PackedVector2Array()
+
 const CENTRAL_BRANCH_Z := -7.00
 const CENTRAL_BRANCH_X_EAST := -16.930
 const CENTRAL_BRANCH_WIDTH := 1.28
-const AUX_SOUTH_BRANCH_Z_START := 6.50
-const AUX_SOUTH_BRANCH_Z_END := 1.18
-const AUX_SOUTH_BRANCH_WIDTH := 1.00
 
 const TAM_DAN_MUONG_SHADER_CODE := """
 shader_type spatial;
@@ -728,8 +746,7 @@ void fragment() {
 	float dw2 = sd_segment(p, vec2(-35.60, 21.15), vec2(-6.625, 21.15));
 	float dw3 = sd_segment(p, vec2(-6.625, 21.15), vec2(-6.625, 3.485));
 	float dw_tj = sd_segment(p, vec2(-40.62, -7.00), vec2(-16.93, -7.00)) + 0.185;
-	float dw_aux = sd_segment(p, vec2(-43.73, 6.50), vec2(-16.93, 1.18)) + 0.325;
-	float dist_walk = min(min(min(dw0, dw1), min(dw2, dw3)), min(dw_tj, dw_aux)) - 0.825;
+	float dist_walk = min(min(min(dw0, dw1), min(dw2, dw3)), dw_tj) - 0.825;
 
 	// 3. Vùng đất đỏ bazan & lá khô ôm mềm tự nhiên quanh sân, rào Tây & hàng cây Đông (không đè vào lòng đường mòn, không tràn sang Đông đường gạch)
 	float x_path = (p.y <= 14.50)
@@ -1193,6 +1210,7 @@ var _mat_be_tong_san: ShaderMaterial = null
 var _mat_xi_mang_duong: ShaderMaterial = null
 var _mat_dat_la_kho: ShaderMaterial = null
 var _mat_dat_bazan: ShaderMaterial = null
+var _mat_dat_hong_u: ShaderMaterial = null
 var _mat_tham_la_kho: ShaderMaterial = null
 var _mat_vb_xanh: ShaderMaterial = null
 var _mat_vb_xanh_sang: ShaderMaterial = null
@@ -1405,7 +1423,7 @@ func _seg_out_normal(a: Vector2, b_pt: Vector2, fallback: Vector3) -> Vector3:
 
 
 ## Lấy mẫu tuyến hở G1: bo cung tròn bán kính r_eff tại P1..P3, chèn ngưỡng bê tông đầu P0 (`start_cap_len`) & P4 (`end_cap_len`),
-## và chèn điểm ngắt bó vỉa trong cho nhánh chữ T (Z = -7.00) & lối gạch phụ phía Nam (Z ≈ +6.50 -> +1.18).
+## Only the field-confirmed central T opens the inner curb.
 func _sample_open_ribbon_centerline(pts: Array[Vector2], r_target: float, segs: int, min_r: float, half_w: float, _curb_w: float, start_cap_len: float = 0.28, end_cap_len: float = 0.25) -> Dictionary:
 	var n := pts.size()
 	var arc_segs := maxi(4, segs)
@@ -1481,8 +1499,6 @@ func _sample_open_ribbon_centerline(pts: Array[Vector2], r_target: float, segs: 
 	for i in range(1, n - 1):
 		if i == 1 and dirs[0].y > 0.01:
 			var d0 := dirs[0]
-			var n0_right := Vector2(-d0.y, d0.x)
-			var main_in_ext0 := pts[0] - n0_right * half_w
 
 			# 1. Ngã ba chữ T giữa (Z = -7.00, rộng 1.28 m)
 			var tj_hw := CENTRAL_BRANCH_WIDTH * 0.5
@@ -1491,7 +1507,7 @@ func _sample_open_ribbon_centerline(pts: Array[Vector2], r_target: float, segs: 
 			var p_tj_n_y := z_tj_n_ext + d0.x * half_w
 			var p_tj_s_y := z_tj_s_ext + d0.x * half_w
 			var pos_tj_n := pts[0] + d0 * ((p_tj_n_y - pts[0].y) / d0.y)
-			var pos_tj_s := pts[0] + d0 * ((p_tj_s_y - pts[0].y) / d0.y)
+			var pos_tj_s := pts[0] + d0 * ((p_tj_s_y - pts[0].y) / d0.y + tj_hw)
 			if pos_tj_n.y > start_cap_pos.y + 0.02 and pos_tj_n.y < t_in[1].y - 0.02:
 				samples.append({
 					"pos": pos_tj_n,
@@ -1505,31 +1521,6 @@ func _sample_open_ribbon_centerline(pts: Array[Vector2], r_target: float, segs: 
 					"tan": d0,
 					"corner_idx": -1,
 					"in_branch": "tj",
-				})
-
-			# 2. Lối gạch phụ phía Nam tách tại Z = +6.50 đi chéo vào (-16.930, +1.18)
-			var aux_start := pts[0] + d0 * ((AUX_SOUTH_BRANCH_Z_START - pts[0].y) / d0.y)
-			var aux_end := Vector2(CENTRAL_BRANCH_X_EAST, AUX_SOUTH_BRANCH_Z_END)
-			var aux_dir := (aux_end - aux_start).normalized()
-			var aux_n_north := Vector2(aux_dir.y, -aux_dir.x)
-			var aux_hw := AUX_SOUTH_BRANCH_WIDTH * 0.5
-			var q_aux_n := _intersect_rays_2d(main_in_ext0, d0, aux_start + aux_n_north * aux_hw, aux_dir)
-			var q_aux_s := _intersect_rays_2d(main_in_ext0, d0, aux_start - aux_n_north * aux_hw, aux_dir)
-			var pos_aux_n := q_aux_n + n0_right * half_w
-			var pos_aux_s := q_aux_s + n0_right * half_w
-			if pos_aux_n.y > pos_tj_s.y + 0.02 and pos_aux_n.y < t_in[1].y - 0.02:
-				samples.append({
-					"pos": pos_aux_n,
-					"tan": d0,
-					"corner_idx": -1,
-					"in_branch": "aux",
-				})
-			if pos_aux_s.y > pos_aux_n.y + 0.02 and pos_aux_s.y < t_in[1].y - 0.02:
-				samples.append({
-					"pos": pos_aux_s,
-					"tan": d0,
-					"corner_idx": -1,
-					"in_branch": "aux",
 				})
 
 		if deltas[i] < 0.02 or deltas[i] > PI - 0.02:
@@ -1674,6 +1665,77 @@ func _build_storm_drain(b: Builder, cx: float, cz: float, along_x: bool, yc: flo
 			_slab_rect(b, "khung_thep_xam", cx + ts0, cx + ts1, cz - half_tie, cz + half_tie, y_pit, y_tie, lo_rim, hi_rim)
 
 
+# Eastern U wing only: measured relative to the NE corner, scan 3a76705be9.
+# Row = (world Z, earth depth below surrounding paving at the outside of the service
+# edge, pocket width). End/outer shoulders are blends, not surveyed boundaries.
+const U_EAST_LIP_X := 60.06
+const U_EAST_FIELD_ROWS := [
+	Vector3(-23.30, 0.000, 0.22), Vector3(-22.79, 0.112, 0.93),
+	Vector3(-22.20, 0.286, 1.56), Vector3(-21.50, 0.367, 1.82),
+	Vector3(-20.37, 0.366, 1.86), Vector3(-19.49, 0.379, 1.83),
+	Vector3(-18.13, 0.363, 1.77), Vector3(-17.54, 0.351, 1.83),
+	Vector3(-16.40, 0.335, 1.86), Vector3(-15.75, 0.336, 1.81),
+	Vector3(-15.14, 0.164, 1.21), Vector3(-14.52, 0.000, 0.22),
+]
+
+
+func _u_east_dirt_row(record: Vector3, grade: float) -> Array[Vector3]:
+	var pts: Array[Vector3] = []
+	# Broad walked earth beyond the step; the lateral shoulder meets intact paving
+	# without a fabricated kerb. Irregularity is in the bank, never in the covers.
+	for sample: Vector2 in [Vector2(0.0, 1.00), Vector2(0.26, 1.015),
+			Vector2(0.59, 1.00), Vector2(0.74, 0.86), Vector2(0.88, 0.41), Vector2(1.0, 0.0)]:
+		pts.append(Vector3(U_EAST_LIP_X + record.z * sample.x, grade - record.y * sample.y, record.x))
+	return pts
+
+
+func _build_u_east_dirt(b: Builder, rkey: String, grade: float, lo: Color, hi: Color) -> void:
+	var za: float = U_EAST_FIELD_ROWS.front().x
+	var zb: float = U_EAST_FIELD_ROWS.back().x
+	_slab_rect(b, rkey, 59.40, 62.20, -26.20, za, 0.0, grade, lo, hi)
+	_slab_rect(b, rkey, 59.40, 64.65, zb, 3.30, 0.0, grade, lo, hi)
+	_slab_rect(b, rkey, 59.40, U_EAST_LIP_X, za, zb, 0.0, grade, lo, hi)
+	for i in range(U_EAST_FIELD_ROWS.size() - 1):
+		var row0 := _u_east_dirt_row(U_EAST_FIELD_ROWS[i], grade)
+		var row1 := _u_east_dirt_row(U_EAST_FIELD_ROWS[i + 1], grade)
+		var outer: float = 62.20 if row0[0].z < -19.49 else 64.65
+		_slab_poly(b, rkey, [Vector2(row0[-1].x,row0[0].z), Vector2(outer,row0[0].z),
+				Vector2(outer,row1[0].z), Vector2(row1[-1].x,row1[0].z)], 0.0, grade, lo, hi)
+		for j in range(row0.size() - 1):
+			var a := row0[j]
+			var c := row1[j + 1]
+			for p: Array in [[a,row0[j + 1],c], [a,c,row1[j]]]:
+				var n: Vector3 = (p[2] - p[0]).cross(p[1] - p[0]).normalized()
+				b.tri("dat_hong_u", p, [n,n,n], Builder.NO_UV, [Color.WHITE,Color.WHITE,Color.WHITE])
+		# Original curb already covers y >= 0; connect from below its bottom to
+		# the actual dirt edge. No daylight and no duplicate face on the curb.
+		if minf(row0[0].y, row1[0].y) < 0.0:
+			var aa := row0[0]
+			var bb := row1[0]
+			if aa.y > 0.0:
+				aa = aa.lerp(bb, aa.y / (aa.y - bb.y))
+			if bb.y > 0.0:
+				bb = bb.lerp(aa, bb.y / (bb.y - aa.y))
+			var top0 := Vector3(aa.x, 0.0, aa.z)
+			var top1 := Vector3(bb.x, 0.0, bb.z)
+			if aa.y < -0.00001:
+				b.tri("thanh_muong_be_tong", [aa,top0,top1], [Vector3.RIGHT,Vector3.RIGHT,Vector3.RIGHT], Builder.NO_UV, [lo,hi,hi])
+			if bb.y < -0.00001:
+				b.tri("thanh_muong_be_tong", [aa,top1,bb], [Vector3.RIGHT,Vector3.RIGHT,Vector3.RIGHT], Builder.NO_UV, [lo,hi,lo])
+
+
+func sample_u_east_dirt_y(world_xz: Vector2) -> float:
+	var p := to_local(Vector3(world_xz.x, global_position.y, world_xz.y))
+	# The narrow construction joints do not swallow a standing foot. These
+	# support bands retain the built U drain cross-section; never sample rooms.
+	if p.z >= -26.252 and p.z < -0.59 and p.x >= 59.452 and p.x <= U_EAST_LIP_X:
+		var y := 0.078 if p.x < 59.56 else (0.076 if p.x < 59.985 else 0.080)
+		return to_global(Vector3(p.x,y,p.z)).y
+	if p.z < U_EAST_FIELD_ROWS.front().x or p.z > U_EAST_FIELD_ROWS.back().x or p.x <= U_EAST_LIP_X or p.x > 61.94:
+		return NAN
+	return sample_west_surface_y(world_xz)
+
+
 ## Mạng đường bê tông nội bộ khe cắt máy 3m×3m chia mảng rời nhau tuyệt đối (0% chồng mặt),
 ## kèm 8 cụm song chắn cống sát rãnh chân bó vỉa & vỉa hè gạch đỏ 3 hàng nguyên viên ngoài hàng rào Nam.
 func _build_concrete_network(b: Builder, b_curb: Builder = null) -> void:
@@ -1700,8 +1762,7 @@ func _build_concrete_network(b: Builder, b_curb: Builder = null) -> void:
 	# 2. Dải dọc giữa Tòa trái [-15.8..-6.4] và Tòa chữ U [7.5..59.4] (phủ liền dưới bồn G1), chân hồi Nam Tòa trái & hẻm Đông đồng bộ Nhà xe Đông
 	_slab_rect(b, rkey, -15.8, -6.58, 2.90, 3.30, 0.0, yc, lo, hi)
 	_slab_rect(b, rkey, -6.4, 7.5, -23.4, 3.3, 0.0, yc, lo, hi)
-	_slab_rect(b, rkey, 59.4, 62.2, -26.2, -19.49, 0.0, yc, lo, hi)
-	_slab_rect(b, rkey, 59.4, 64.65, -19.49, 3.3, 0.0, yc, lo, hi)
+	_build_u_east_dirt(b, rkey, yc, lo, hi)
 	_slab_rect(b, rkey, 64.65, 70.05, 1.8, 3.3, 0.0, yc, lo, hi)
 	var east_shed_chamfer: Array[Vector2] = [
 		Vector2(69.3, 3.3),
@@ -1986,6 +2047,115 @@ func _paint_courtyard_curve_xz(b: Builder, key: String, x0: float, z0: float, x1
 
 
 ## Sân gạch đỏ lòng chữ U & hệ rãnh mương thoát nước đậy tấm đan bê tông quanh chân bậc tam cấp + vạch sơn trắng trước sảnh U.
+# No second copy of well coordinates/heights in the character controller.
+# Outside the bounded courtyard openings, the existing walk model applies.
+func sample_u_tree_well_y(world_xz: Vector2) -> float:
+	var p := to_local(Vector3(world_xz.x, global_position.y, world_xz.y))
+	var pt := Vector2(p.x, p.z)
+	if pt.x >= U_WEST_BED_NW.x and pt.x <= U_WEST_BED_CAP_X and pt.y >= U_WEST_BED_NW.y and pt.y <= U_WEST_BED_RETURN_Z:
+		if _u_west_outline.is_empty():
+			_u_west_outline = PackedVector2Array(_u_west_bed_loop(0.0))
+			_u_west_soil = PackedVector2Array(_u_west_bed_loop(U_WEST_BED_RIM))
+		if Geometry2D.is_point_in_polygon(pt,_u_west_outline):
+			var y := U_WEST_BED_SOIL if Geometry2D.is_point_in_polygon(pt,_u_west_soil) else courtyard_height + U_WEST_BED_RISE
+			return to_global(Vector3(p.x,y,p.z)).y
+	for center: Vector2 in [U_YARD_TREE_WEST, U_YARD_TREE_EAST]:
+		var delta := Vector2(p.x, p.z) - center
+		var side := maxf(absf(delta.x), absf(delta.y))
+		if side <= U_TREE_WELL_HALF:
+			var y := courtyard_height + U_TREE_LIP_RISE if side >= U_TREE_WELL_HALF - U_TREE_WELL_RIM else U_TREE_SOIL_Y
+			return to_global(Vector3(p.x, y, p.z)).y
+	return NAN
+
+
+# Both old trees stand in individual soil openings, not on an uninterrupted tile.
+# Split only this rectangle around its opening; the central markings and drains keep
+# their existing geometry. The curb fills the opening perimeter, with no tile below.
+func _build_u_tree_tile_band(b: Builder, curb: Builder, x0: float, x1: float, z0: float, z1: float,
+		center: Vector2, yr: float, lo: Color, hi: Color, curb_lo: Color, curb_hi: Color) -> void:
+	var left := center.x - U_TREE_WELL_HALF
+	var right := center.x + U_TREE_WELL_HALF
+	var top := center.y - U_TREE_WELL_HALF
+	var bottom := center.y + U_TREE_WELL_HALF
+	var rim := U_TREE_WELL_RIM
+	var lip_y := yr + U_TREE_LIP_RISE
+	if center == U_YARD_TREE_WEST:
+		_u_west_paving(b, x0, x1, z0, top, yr, lo, hi)
+		_u_west_paving(b, x0, x1, bottom, z1, yr, lo, hi)
+		_u_west_paving(b, x0, left, top, bottom, yr, lo, hi)
+		_u_west_paving(b, right, x1, top, bottom, yr, lo, hi)
+	else:
+		_slab_rect(b, "gach_do_san", x0, x1, z0, top, 0.0, yr, lo, hi)
+		_slab_rect(b, "gach_do_san", x0, x1, bottom, z1, 0.0, yr, lo, hi)
+		_slab_rect(b, "gach_do_san", x0, left, top, bottom, 0.0, yr, lo, hi)
+		_slab_rect(b, "gach_do_san", right, x1, top, bottom, 0.0, yr, lo, hi)
+	_slab_rect(curb, "bo_via_da", left, right, top, top + rim, 0.0, lip_y, curb_lo, curb_hi)
+	_slab_rect(curb, "bo_via_da", left, right, bottom - rim, bottom, 0.0, lip_y, curb_lo, curb_hi)
+	_slab_rect(curb, "bo_via_da", left, left + rim, top + rim, bottom - rim, 0.0, lip_y, curb_lo, curb_hi)
+	_slab_rect(curb, "bo_via_da", right - rim, right, top + rim, bottom - rim, 0.0, lip_y, curb_lo, curb_hi)
+	_slab_rect(b, "dat_la_kho_vuon", left + rim, right - rim, top + rim, bottom - rim,
+		0.0, U_TREE_SOIL_Y, Color(0.78, 0.72, 0.66), Color(0.96, 0.92, 0.85))
+
+
+# Registered to the existing north-portico/west-wing axes. Both cap and bend
+# are constrained by this map; these coordinates are not claimed as survey control.
+func _u_west_bed_loop(inset: float) -> Array[Vector2]:
+	var l := U_WEST_BED_NW.x + inset
+	var n := U_WEST_BED_NW.y + inset
+	var e := U_WEST_BED_CAP_X - inset
+	var s := U_WEST_BED_RETURN_Z - inset
+	var xi := U_WEST_BED_NW.x + U_WEST_RETURN_WIDTH - inset
+	var zi := U_WEST_BED_NW.y + U_WEST_FIRST_WIDTH - inset
+	var center := Vector2(U_WEST_BED_NW.x + U_WEST_RETURN_WIDTH + U_WEST_BEND_R, U_WEST_BED_NW.y + U_WEST_FIRST_WIDTH + U_WEST_BEND_R)
+	var points: Array[Vector2] = [Vector2(l,n),Vector2(e,n),Vector2(e,zi)]
+	for i in 9:
+		var a := -PI * 0.5 - (PI * 0.5) * i / 8.0
+		points.append(center + Vector2(cos(a),sin(a)) * (U_WEST_BEND_R + inset))
+	points.append(Vector2(xi,s))
+	points.append(Vector2(l,s))
+	return points
+
+func _u_west_paving(b: Builder, x0: float, x1: float, z0: float, z1: float, yr: float, lo: Color, hi: Color) -> void:
+	if z0 >= U_WEST_BED_RETURN_Z or x0 >= U_WEST_BED_CAP_X or z1 <= U_WEST_BED_NW.y:
+		_slab_rect(b,"gach_do_san",x0,x1,z0,z1,0.0,yr,lo,hi)
+		return
+	# Clip the tile itself, don't hide tile/terrain under a decorative soil overlay.
+	var tile := PackedVector2Array([Vector2(x0,z0),Vector2(x1,z0),Vector2(x1,z1),Vector2(x0,z1)])
+	for piece in Geometry2D.clip_polygons(tile, PackedVector2Array(_u_west_bed_loop(0.0))):
+		var pts: Array[Vector2] = []
+		pts.assign(piece)
+		_slab_poly(b,"gach_do_san",pts,0.0,yr,lo,hi)
+
+func _build_u_west_palm_bed(b: Builder, curb: Builder, yr: float, lo_r: Color, hi_r: Color) -> void:
+	_u_west_paving(b,17.94,29.84,-14.26,-10.24,yr,lo_r,hi_r)
+	var outer := _u_west_bed_loop(0.0)
+	var inner := _u_west_bed_loop(U_WEST_BED_RIM)
+	var lip := yr + U_WEST_BED_RISE
+	var low := Color(0.75,0.73,0.69)
+	var high := Color(1.0,0.98,0.91)
+	for i in outer.size():
+		var j := (i+1) % outer.size()
+		var seg: Array[Vector2] = [outer[i],outer[j],inner[j],inner[i]]
+		_slab_poly(curb,"thanh_muong_be_tong",seg,U_WEST_BED_SOIL-0.015,lip,low,high)
+	_slab_poly(b,"dat_la_kho_vuon",inner,U_WEST_BED_SOIL-0.02,U_WEST_BED_SOIL,
+		Color(0.65,0.60,0.51),Color(0.88,0.81,0.70))
+
+	# Only the three little patches visible around the first palm in IMG_5523/24.
+	# No continuous ornamental grass/shrub border. Low leaves are not colliders.
+	for tuft: Vector2 in [Vector2(28.57, -13.13), Vector2(28.40, -13.37), Vector2(27.55, -13.97)]:
+		for i in 6:
+			var a := float(i) * 2.40 + tuft.y
+			var d := Vector2(cos(a), sin(a))
+			var t := Vector2(-d.y, d.x)
+			var foot := tuft + d * 0.032
+			var mid := foot + d * (0.070 + float(i % 2) * 0.021)
+			var tip := foot + d * (0.12 + float(i % 3) * 0.026)
+			var shade := Color(0.68, 0.72, 0.49)
+			b.quad("co_bon_cay", _v3(foot, U_WEST_BED_SOIL + 0.006), _v3(mid + t * 0.027, U_WEST_BED_SOIL + 0.079),
+				_v3(tip, U_WEST_BED_SOIL + 0.112 + 0.016 * float(i % 3)), _v3(mid - t * 0.027, U_WEST_BED_SOIL + 0.079),
+				Vector3.UP, shade, Color(0.91, 0.97, 0.76))
+
+
 func _build_red_courtyard(b: Builder, b_curb: Builder) -> void:
 	var yr := courtyard_height
 	var tw := 0.46
@@ -2018,9 +2188,10 @@ func _build_red_courtyard(b: Builder, b_curb: Builder) -> void:
 	_build_drain_trench_run_z(b_curb, 49.06, -14.26, 3.30, tw, yr, true, false, true)
 
 	# 3. Các mảng sân gạch đỏ gach_do_san phẳng sạch khớp phẳng khít 100% mép trong mương
-	_slab_rect(b, "gach_do_san", 17.94, 29.84, -14.26, -10.24, 0.0, yr, lo_r, hi_r)
+	_build_u_west_palm_bed(b, b_curb, yr, lo_r, hi_r)
 	_slab_rect(b, "gach_do_san", 37.06, 49.06, -14.26, -10.24, 0.0, yr, lo_r, hi_r)
-	_slab_rect(b, "gach_do_san", 17.94, 49.06, -10.24, 3.30 - cw, 0.0, yr, lo_r, hi_r)
+	_build_u_tree_tile_band(b, b_curb, 17.94, 33.50, -10.24, 3.30 - cw, U_YARD_TREE_WEST, yr, lo_r, hi_r, lo_c, hi_c)
+	_build_u_tree_tile_band(b, b_curb, 33.50, 49.06, -10.24, 3.30 - cw, U_YARD_TREE_EAST, yr, lo_r, hi_r, lo_c, hi_c)
 	_slab_rect(b, "gach_do_san", 18.00 + cw, 48.60 - cw, 3.30 - cw, 13.90 - cw, 0.0, yr, lo_r, hi_r)
 
 	# 4. 5 đoạn viền bo_via_da khóa gọn phần mở ra quảng trường Nam (0% chồng góc)
@@ -2213,11 +2384,15 @@ func _build_west_side_branch(
 	var n_s_in := -n_s_out
 	var n_sb_out := (n_s_out * cy_out + Vector3.UP * ch).normalized()
 	var n_sb_in := (n_s_in * cy_in + Vector3.UP * ch).normalized()
-	b_curb.quad(ckey, _v3(ms_bo, y_curb), _v3(ms_bi, y_curb), _v3(rs_bi, y_curb), _v3(rs_bo, y_curb), Vector3.UP, hi_curb, hi_curb)
-	b_curb.quad(ckey, _v3(ms_ext, y_bev_out), _v3(ms_bo, y_curb), _v3(rs_bo, y_curb), _v3(rs_ext, y_bev_out), n_sb_out, mid_curb, hi_curb)
-	b_curb.quad(ckey, _v3(ms_ext, 0.0), _v3(ms_ext, y_bev_out), _v3(rs_ext, y_bev_out), _v3(rs_ext, 0.0), n_s_out, lo_curb, mid_curb)
-	b_curb.quad(ckey, _v3(ms_int, y_bev_in), _v3(ms_bi, y_curb), _v3(rs_bi, y_curb), _v3(rs_int, y_bev_in), n_sb_in, mid_curb, hi_curb)
-	b_curb.quad(ckey, _v3(ms_int, y_brick), _v3(ms_int, y_bev_in), _v3(rs_int, y_bev_in), _v3(rs_int, y_brick), n_s_in, lo_curb_step, mid_curb)
+	# P15: terminate the straight curb at its tangent, not at a sharp T miter.
+	var cut_x := ms_ext.x + br_hw
+	var cut := [_ray_at_x_2d(bs_int, br_dir, cut_x), _ray_at_x_2d(bs_bi, br_dir, cut_x),
+		_ray_at_x_2d(bs_bo, br_dir, cut_x), _ray_at_x_2d(bs_ext, br_dir, cut_x)]
+	b_curb.quad(ckey, _v3(cut[2], y_curb), _v3(cut[1], y_curb), _v3(rs_bi, y_curb), _v3(rs_bo, y_curb), Vector3.UP, hi_curb, hi_curb)
+	b_curb.quad(ckey, _v3(cut[3], y_bev_out), _v3(cut[2], y_curb), _v3(rs_bo, y_curb), _v3(rs_ext, y_bev_out), n_sb_out, mid_curb, hi_curb)
+	b_curb.quad(ckey, _v3(cut[3], 0.0), _v3(cut[3], y_bev_out), _v3(rs_ext, y_bev_out), _v3(rs_ext, 0.0), n_s_out, lo_curb, mid_curb)
+	b_curb.quad(ckey, _v3(cut[0], y_bev_in), _v3(cut[1], y_curb), _v3(rs_bi, y_curb), _v3(rs_int, y_bev_in), n_sb_in, mid_curb, hi_curb)
+	b_curb.quad(ckey, _v3(cut[0], y_brick), _v3(cut[0], y_bev_in), _v3(rs_int, y_bev_in), _v3(rs_int, y_brick), n_s_in, lo_curb_step, mid_curb)
 
 	# 4. Ngưỡng dốc bê-tông đầu Đông tại thềm Tây Tòa trái (X = -16.930)
 	var y_p0 := 0.111
@@ -2259,26 +2434,36 @@ func _build_west_side_branch(
 		b_curb.quad(ckey, _v3(wn_int, y_bev_in), _v3(mn_int, y_bev_in), _v3(mn_bi, y_curb), _v3(wn_bi, y_curb), n_sp_n_in_bev, mid_curb, hi_curb)
 		b_curb.quad(ckey, _v3(wn_int, y_brick), _v3(mn_int, y_brick), _v3(mn_int, y_bev_in), _v3(wn_int, y_bev_in), n_sp_n, lo_curb_step, mid_curb)
 
+	# P15 southern lip: follow the two survey-visible directions with a short
+	# tangent blend. Reuse half the branch width (visual estimate, not a site measurement).
 	if j_s_idx >= 0:
-		var ws_int := v_in_int[j_s_idx]
-		var ws_bi := v_in_bev_in[j_s_idx]
-		var ws_bo := v_in_bev_out[j_s_idx]
-		var ws_ext := v_in_ext[j_s_idx]
-		var e_s := ms_int - ws_int
-		var n_s2 := Vector2(-e_s.y, e_s.x).normalized()
-		if n_s2.dot(br_n_north) < 0.0:
-			n_s2 = -n_s2
-		var n_sp_s := Vector3(n_s2.x, 0.0, n_s2.y)
-		var n_sp_s_in_bev := (n_sp_s * cy_in + Vector3.UP * ch).normalized()
-		var n_sp_s_out_bev := (-n_sp_s * cy_out + Vector3.UP * ch).normalized()
-		b_curb.quad(ckey, _v3(ms_bi, y_curb), _v3(ms_bo, y_curb), _v3(ws_bo, y_curb), _v3(ws_bi, y_curb), Vector3.UP, hi_curb, hi_curb)
-		b_curb.tri(ckey, [_v3(ws_ext, y_bev_out), _v3(ms_bo, y_curb), _v3(ws_bo, y_curb)], [n_sp_s_out_bev, n_sp_s_out_bev, n_sp_s_out_bev], Builder.NO_UV, [mid_curb, hi_curb, hi_curb])
-		b_curb.quad(ckey, _v3(ms_int, y_bev_in), _v3(ws_int, y_bev_in), _v3(ws_bi, y_curb), _v3(ms_bi, y_curb), n_sp_s_in_bev, mid_curb, hi_curb)
-		b_curb.quad(ckey, _v3(ms_int, y_brick), _v3(ws_int, y_brick), _v3(ws_int, y_bev_in), _v3(ms_int, y_bev_in), n_sp_s, lo_curb_step, mid_curb)
+		var origin := [v_in_int[j_s_idx], v_in_bev_in[j_s_idx], v_in_bev_out[j_s_idx], v_in_ext[j_s_idx]]
+		var miter := [ms_int, ms_bi, ms_bo, ms_ext]
+		var prev := origin
+		for k in range(1, 9):
+			var t := float(k) / 8.0
+			var pts_now: Array[Vector2] = []
+			for side in 4:
+				var a: Vector2 = origin[side]
+				var m: Vector2 = miter[side]
+				var e: Vector2 = cut[side]
+				pts_now.append(a.lerp(m,t).lerp(m.lerp(e,t),t))
+			var outside: Vector2 = (pts_now[3] - pts_now[0]).normalized()
+			var no := Vector3(outside.x, 0.0, outside.y)
+			var ni := -no
+			var no_bev := (no * cy_out + Vector3.UP * ch).normalized()
+			var ni_bev := (ni * cy_in + Vector3.UP * ch).normalized()
+			b_curb.quad(ckey, _v3(prev[2], y_curb), _v3(prev[1], y_curb), _v3(pts_now[1], y_curb), _v3(pts_now[2], y_curb), Vector3.UP, hi_curb, hi_curb)
+			b_curb.quad(ckey, _v3(prev[3], y_bev_out), _v3(prev[2], y_curb), _v3(pts_now[2], y_curb), _v3(pts_now[3], y_bev_out), no_bev, mid_curb, hi_curb)
+			b_curb.quad(ckey, _v3(prev[3], 0.0), _v3(prev[3], y_bev_out), _v3(pts_now[3], y_bev_out), _v3(pts_now[3], 0.0), no, lo_curb, mid_curb)
+			b_curb.quad(ckey, _v3(prev[0], y_bev_in), _v3(prev[1], y_curb), _v3(pts_now[1], y_curb), _v3(pts_now[0], y_bev_in), ni_bev, mid_curb, hi_curb)
+			b_curb.quad(ckey, _v3(prev[0], y_brick), _v3(prev[0], y_bev_in), _v3(pts_now[0], y_bev_in), _v3(pts_now[0], y_brick), ni, lo_curb_step, mid_curb)
+			b.tri("gach_do_loi_di", [_v3(ms_int, y_brick), _v3(prev[0], y_brick), _v3(pts_now[0], y_brick)], [Vector3.UP, Vector3.UP, Vector3.UP], Builder.NO_UV, [col_brick_edge, col_brick_edge, col_brick_edge])
+			prev = pts_now
 
 
 ## Lối đi gạch lục giác xám-nâu tự chèn tuyến hở khu Tây: 5 đỉnh WALK_OPEN_PTS bắt đầu từ điểm cụt Bắc (-35.20, -30.50),
-## nhánh T giữa (Z = -7.00, rộng 1.28 m) & lối gạch phụ phía Nam (-43.73, +6.50) -> (-16.930, +1.18) (rộng 1.00 m).
+## Central T branch (Z = -7.00, width 1.28 m).
 func _build_west_red_walkway(b: Builder, b_curb: Builder, wp: Dictionary) -> void:
 	var half_w: float = wp["half_w"]
 	var cw: float = wp["cw"]
@@ -2340,8 +2525,6 @@ func _build_west_red_walkway(b: Builder, b_curb: Builder, wp: Dictionary) -> voi
 	var last_i := count - 1
 	var tj_n_idx := -1
 	var tj_s_idx := -1
-	var aux_n_idx := -1
-	var aux_s_idx := -1
 
 	# Đoạn trung tâm [1 .. last_i - 1]: mặt gạch lục giác tự chèn & 2 hàng bó vỉa vát 4 mặt liên tục phía ngoài
 	for i in range(1, last_i - 1):
@@ -2363,10 +2546,6 @@ func _build_west_red_walkway(b: Builder, b_curb: Builder, wp: Dictionary) -> voi
 			tj_n_idx = j
 		if br0 == "tj" and br1 != "tj":
 			tj_s_idx = i
-		if br0 != "aux" and br1 == "aux":
-			aux_n_idx = j
-		if br0 == "aux" and br1 != "aux":
-			aux_s_idx = i
 
 		var nw_out := _seg_out_normal(v_out_ext[i], v_out_ext[j], Vector3.FORWARD)
 		var nw_out_in := -_seg_out_normal(v_out_int[i], v_out_int[j], nw_out)
@@ -2415,7 +2594,7 @@ func _build_west_red_walkway(b: Builder, b_curb: Builder, wp: Dictionary) -> voi
 			_v3(v_out_int[i], y_bev_in), _v3(v_out_int[j], y_bev_in),
 			nw_out_in, lo_curb_step, mid_curb)
 
-		# 3. Bó vỉa phía trong vát 4 mặt (mở sạch qua ngã ba chữ T Z = -7.00 & lối phụ Nam Z = +6.50)
+		# Inner curb stays continuous except at the actual central T.
 		if not skip_inner_curb:
 			var n_ib_out := (nw_in_out * cy_out + Vector3.UP * ch).normalized()
 			var n_ib_in := (nw_in_in * cy_in + Vector3.UP * ch).normalized()
@@ -2528,7 +2707,7 @@ func _build_west_red_walkway(b: Builder, b_curb: Builder, wp: Dictionary) -> voi
 	b_curb.quad(ckey, _v3(v_in_ext[b_i], 0.0), _v3(v_in_int[b_i], 0.0), _v3(v_in_int[b_i], y_p5), _v3(v_in_ext[b_i], y_p5_bo), Vector3.FORWARD, lo_curb, mid_curb)
 	b_curb.quad(ckey, _v3(v_in_ext[b_i], y_p5_bo), _v3(v_in_int[b_i], y_p5), _v3(v_in_bev_in[b_i], y_p5_curb), _v3(v_in_bev_out[b_i], y_p5_curb), Vector3.FORWARD, mid_curb, hi_curb)
 
-	# 5. Nhánh chữ T giữa (Z = -7.00, rộng 1.28 m) & Lối gạch phụ phía Nam (Z = +6.50 -> X = -16.930, Z = +1.18, rộng 1.00 m)
+	# Central T; no secondary paved spur in the P15 field view.
 	var pts: Array[Vector2] = wp["pts"]
 	var p0: Vector2 = pts[0]
 	var p1: Vector2 = pts[1]
@@ -2537,10 +2716,6 @@ func _build_west_red_walkway(b: Builder, b_curb: Builder, wp: Dictionary) -> voi
 		var tj_start := p0 + d0 * ((CENTRAL_BRANCH_Z - p0.y) / d0.y)
 		var tj_end := Vector2(CENTRAL_BRANCH_X_EAST, CENTRAL_BRANCH_Z)
 		_build_west_side_branch(b, b_curb, wp, v_in_ext, v_in_bev_out, v_in_bev_in, v_in_int, tj_n_idx, tj_s_idx, tj_start, tj_end, CENTRAL_BRANCH_WIDTH, cw)
-
-		var aux_start := p0 + d0 * ((AUX_SOUTH_BRANCH_Z_START - p0.y) / d0.y)
-		var aux_end := Vector2(CENTRAL_BRANCH_X_EAST, AUX_SOUTH_BRANCH_Z_END)
-		_build_west_side_branch(b, b_curb, wp, v_in_ext, v_in_bev_out, v_in_bev_in, v_in_int, aux_n_idx, aux_s_idx, aux_start, aux_end, AUX_SOUTH_BRANCH_WIDTH, minf(cw, 0.12))
 
 
 ## Hộp thành Đông Sân thể dục cắt mặt +X từ y_east_bot lên y_top và chia má bên 2 nhịp qua Mốc 1 khớp dốc S-ease.
@@ -2564,10 +2739,10 @@ func _paint_volleyball_lines(b: Builder, key: String, center: Vector2, court_w: 
 
 ## Sân thể dục chữ L khu Tây:
 ## - Cánh Đông-Bắc: X in [-66.20 .. -46.40], Z in [-29.30 .. -9.20]; Đế Nam: X in [-80.00 .. -46.40], Z in [-9.20 .. +14.70].
-## - Thành bó vỉa 6 cạnh khép kín hoàn toàn (0% bản dốc bê-tông Nam/Đông), bê-tông xám sẫm rêu cũ y = 0.0 -> y_curb.
+## - Bệ bê-tông 6 cạnh; cạnh lõm Tây-Bắc không có gờ nhô (0% bản dốc bê-tông Nam/Đông), bê-tông xám sẫm rêu cũ y = 0.0 -> y_curb.
 ## - Nền viền tự do bê-tông xám trần + 3 mặt sân (+0.003 u, 0% Z-fighting):
-##   * Bóng Chuyền Tây (-72.5, +2.9, 18×9 m) sơn xanh dương (#123A6B..#3E86CC) + vạch trắng 0.05 m
-##   * Bóng Rổ Đông-Nam ([-62.3..-50.8]×[-5.8..+11.4]) bê-tông xám trần + khu 3 giây thang + R=1.80 m
+##   * Western volleyball court over two blue pickleball paint blocks; bare concrete gap.
+##   * Bóng Rổ Đông-Nam ([-62.3..-50.8]×[-5.8..+11.4]) bê-tông xám, chỉ còn biên cũ và một cung mờ gần trụ
 ##   * Bóng Chuyền Bắc (-56.55, -18.15) bê-tông xám trần 0% sơn xanh + vạch trắng 0.05 m & bán nguyệt U13.
 func _build_sports_court(b: Builder, b_curb: Builder, _wp: Dictionary) -> void:
 	var x_arm_w := -66.20
@@ -2583,17 +2758,17 @@ func _build_sports_court(b: Builder, b_curb: Builder, _wp: Dictionary) -> void:
 	var lo_court := Color(0.90, 0.90, 0.89)
 	var hi_court := Color.WHITE
 	var lo_vb_blue := Color(0.88, 0.91, 0.96)
-	var hi_vb_blue := Color.WHITE
 	var lo_curb := Color(0.56, 0.56, 0.50)
 	var hi_curb := Color(0.84, 0.83, 0.79)
 
 	var x_ramp_top := x1 - cw
 	var z_ramp_top := z1 - cw
 
-	# 1. Thành bó vỉa 6 cạnh bo_via_san_the_duc khép kín 100% (bỏ hoàn toàn bản dốc Nam & dốc Đông)
+	# 1. Biên bệ sân: 5 cạnh bó vỉa, mép lõm Tây-Bắc bằng mặt sân (bỏ hoàn toàn bản dốc Nam & dốc Đông)
 	_slab_rect(b_curb, "bo_via_san_the_duc", x_arm_w, x1, z_arm_n, z_arm_n + cw, 0.0, y_curb, lo_curb, hi_curb)
 	_slab_rect(b_curb, "bo_via_san_the_duc", x_arm_w, x_arm_w + cw, z_arm_n + cw, z_step + cw, 0.0, y_curb, lo_curb, hi_curb)
-	_slab_rect(b_curb, "bo_via_san_the_duc", x_base_w + cw, x_arm_w, z_step, z_step + cw, 0.0, y_curb, lo_curb, hi_curb)
+	# P09: the northwest notch has a bare concrete vertical edge, without a raised rim.
+	_slab_rect(b, "be_tong_san_the_thao", x_base_w + cw, x_arm_w, z_step, z_step + cw, 0.0, y_court, lo_court, hi_court)
 	_slab_rect(b_curb, "bo_via_san_the_duc", x_base_w, x_base_w + cw, z_step, z_ramp_top, 0.0, y_curb, lo_curb, hi_curb)
 	_slab_rect(b_curb, "bo_via_san_the_duc", x_base_w, x1, z_ramp_top, z1, 0.0, y_curb, lo_curb, hi_curb)
 	_slab_rect(b_curb, "bo_via_san_the_duc", x_ramp_top, x1, z_arm_n + cw, z_ramp_top, 0.0, y_curb, lo_curb, hi_curb)
@@ -2627,77 +2802,45 @@ func _build_sports_court(b: Builder, b_curb: Builder, _wp: Dictionary) -> void:
 	var y_slab := y_court + 0.003
 	var y_line := y_slab + 0.006
 	var lw := 0.06
-	var hlw := lw * 0.5
 	var wkey := "vach_son_trang_san_tay"
 
 	# 3A. Sân Bóng Chuyền Bắc (Đông-Bắc, bê-tông xám trần 0% sơn xanh)
 	_slab_rect(b, "be_tong_san_the_thao", -62.30, -50.80, -26.65, -9.65, 0.0, y_slab, lo_court, hi_court)
 	_paint_volleyball_lines(b, wkey, Vector2(-56.55, -18.15), 9.00, 16.40, 3.00, lw, y_line, 1.60)
 
-	# 3B. Sân Bóng Chuyền Tây (sát rào Tây, lòng sân 18×9 m sơn xanh dương thực tế)
-	_slab_rect(b, "san_bong_chuyen_xanh", -77.00, -68.00, -6.10, 11.90, 0.0, y_slab, lo_vb_blue, hi_vb_blue)
+	# Owner's marked plan: two east-west blue pickleball zones, with exposed
+	# concrete in between under the existing north-south volleyball court/net.
+	# The paint alone extends east of the old blue area. Keep all support heights.
+	_slab_rect(b, "be_tong_san_the_thao", -77.00, -68.00, -6.10, 11.90, 0.0, y_slab, lo_court, hi_court)
+	for limits: Vector2 in [Vector2(-6.10, 0.20), Vector2(6.40, 12.30)]:
+		var pb_x0 := -77.00
+		var pb_x1 := -64.80
+		var z0 := limits.x
+		var z1p := limits.y
+		var yp := y_line - 0.001
+		var ink := Color(0.82, 0.82, 0.80)
+		_paint_quad_xz(b, "san_bong_chuyen_xanh", pb_x0, pb_x1, z0, z1p, y_slab + 0.001, lo_vb_blue)
+		_paint_quad_xz(b, wkey, pb_x0, pb_x1, z0, z0 + lw, yp, ink)
+		_paint_quad_xz(b, wkey, pb_x0, pb_x1, z1p - lw, z1p, yp, ink)
+		_paint_quad_xz(b, wkey, pb_x0, pb_x0 + lw, z0 + lw, z1p - lw, yp, ink)
+		_paint_quad_xz(b, wkey, pb_x1 - lw, pb_x1, z0 + lw, z1p - lw, yp, ink)
+	# Retain the large court. Do not fill the gap blue or add two speculative nets.
 	_paint_volleyball_lines(b, wkey, Vector2(-72.50, 2.90), 9.00, 18.00, 3.00, lw, y_line, 0.0)
 
 	# 3C. Sân Bóng Rổ Đông-Nam (bê-tông xám phong hóa 0% sơn cam)
 	_slab_rect(b, "be_tong_san_the_thao", -62.30, -50.80, -5.80, 11.40, 0.0, y_slab, lo_court, hi_court)
-	var bb_cx := -56.55
-	var bb_cz := 2.80
+	# The existing gray play area has mostly worn off. Keep its low-contrast
+	# perimeter and one surviving arc in front of H1, not a regulation re-stripe.
 	var bb_x0 := -61.55
 	var bb_x1 := -51.55
 	var bb_z0 := -5.10
 	var bb_z1 := 10.70
-
-	# Biên ngoài 10.0 m × 15.8 m
-	_paint_quad_xz(b, wkey, bb_x0, bb_x1, bb_z0, bb_z0 + lw, y_line)
-	_paint_quad_xz(b, wkey, bb_x0, bb_x1, bb_z1 - lw, bb_z1, y_line)
-	_paint_quad_xz(b, wkey, bb_x0, bb_x0 + lw, bb_z0 + lw, bb_z1 - lw, y_line)
-	_paint_quad_xz(b, wkey, bb_x1 - lw, bb_x1, bb_z0 + lw, bb_z1 - lw, y_line)
-
-	# Vòng tròn giữa sân R = 1.80 m & vạch giữa sân Z = +2.80 tách 3 đoạn né vòng tròn
-	_paint_arc_xz(b, wkey, Vector2(bb_cx, bb_cz), 1.80, lw, 0.0, TAU, 24, y_line)
-	_paint_quad_xz(b, wkey, bb_x0 + lw, bb_cx - 1.80 - hlw, bb_cz - hlw, bb_cz + hlw, y_line)
-	_paint_quad_xz(b, wkey, bb_cx - 1.80 + hlw, bb_cx + 1.80 - hlw, bb_cz - hlw, bb_cz + hlw, y_line)
-	_paint_quad_xz(b, wkey, bb_cx + 1.80 + hlw, bb_x1 - lw, bb_cz - hlw, bb_cz + hlw, y_line)
-
-	# 2 Khu vực hình thang 3 giây (đáy 4.90 m -> vạch ném phạt 3.60 m, sâu 4.20 m) + bán nguyệt ném phạt R = 1.80 m
-	var key_base_hw := 2.45
-	var key_ft_hw := 1.80
-	var z_ft_n := bb_z0 + 4.20
-	_paint_line_xz(b, wkey, Vector2(bb_cx - key_base_hw, bb_z0 + lw), Vector2(bb_cx - key_ft_hw, z_ft_n - hlw), lw, y_line)
-	_paint_line_xz(b, wkey, Vector2(bb_cx + key_base_hw, bb_z0 + lw), Vector2(bb_cx + key_ft_hw, z_ft_n - hlw), lw, y_line)
-	_paint_quad_xz(b, wkey, bb_cx - key_ft_hw - hlw, bb_cx + key_ft_hw + hlw, z_ft_n - hlw, z_ft_n + hlw, y_line)
-	_paint_arc_xz(b, wkey, Vector2(bb_cx, z_ft_n + hlw), 1.80, lw, 0.0, PI, 16, y_line)
-
-	var z_ft_s := bb_z1 - 4.20
-	_paint_line_xz(b, wkey, Vector2(bb_cx - key_base_hw, bb_z1 - lw), Vector2(bb_cx - key_ft_hw, z_ft_s + hlw), lw, y_line)
-	_paint_line_xz(b, wkey, Vector2(bb_cx + key_base_hw, bb_z1 - lw), Vector2(bb_cx + key_ft_hw, z_ft_s + hlw), lw, y_line)
-	_paint_quad_xz(b, wkey, bb_cx - key_ft_hw - hlw, bb_cx + key_ft_hw + hlw, z_ft_s - hlw, z_ft_s + hlw, y_line)
-	_paint_arc_xz(b, wkey, Vector2(bb_cx, z_ft_s - hlw), 1.80, lw, PI, TAU, 16, y_line)
-
-	# 2 Cung vòng 3 điểm R = 4.35 m + đoạn thẳng góc tiếp tuyến trơn G1
-	var dx_3pt := 4.20
-	var r_3pt := 4.35
-	var r_fillet := 0.80
-	var d_cen := r_3pt - r_fillet
-	var dx_fc := dx_3pt - r_fillet
-	var dz_fc := sqrt(maxf(0.01, d_cen * d_cen - dx_fc * dx_fc))
-	var ang_tan := atan2(dz_fc, dx_fc)
-
-	var c_hoop_n := Vector2(bb_cx, bb_z0 + 1.50)
-	var z_n_join := c_hoop_n.y + dz_fc
-	_paint_quad_xz(b, wkey, bb_cx - dx_3pt - hlw, bb_cx - dx_3pt + hlw, bb_z0 + lw, z_n_join, y_line)
-	_paint_quad_xz(b, wkey, bb_cx + dx_3pt - hlw, bb_cx + dx_3pt + hlw, bb_z0 + lw, z_n_join, y_line)
-	_paint_arc_xz(b, wkey, Vector2(bb_cx + dx_fc, z_n_join), r_fillet, lw, 0.0, ang_tan, 4, y_line)
-	_paint_arc_xz(b, wkey, c_hoop_n, r_3pt, lw, ang_tan, PI - ang_tan, 16, y_line)
-	_paint_arc_xz(b, wkey, Vector2(bb_cx - dx_fc, z_n_join), r_fillet, lw, PI - ang_tan, PI, 4, y_line)
-
-	var c_hoop_s := Vector2(bb_cx, bb_z1 - 1.50)
-	var z_s_join := c_hoop_s.y - dz_fc
-	_paint_quad_xz(b, wkey, bb_cx - dx_3pt - hlw, bb_cx - dx_3pt + hlw, z_s_join, bb_z1 - lw, y_line)
-	_paint_quad_xz(b, wkey, bb_cx + dx_3pt - hlw, bb_cx + dx_3pt + hlw, z_s_join, bb_z1 - lw, y_line)
-	_paint_arc_xz(b, wkey, Vector2(bb_cx - dx_fc, z_s_join), r_fillet, lw, PI, PI + ang_tan, 4, y_line)
-	_paint_arc_xz(b, wkey, c_hoop_s, r_3pt, lw, PI + ang_tan, TAU - ang_tan, 16, y_line)
-	_paint_arc_xz(b, wkey, Vector2(bb_cx + dx_fc, z_s_join), r_fillet, lw, TAU - ang_tan, TAU, 4, y_line)
+	var worn := Color(0.55, 0.53, 0.48)
+	_paint_quad_xz(b, wkey, bb_x0, bb_x1, bb_z0, bb_z0 + lw, y_line, worn)
+	_paint_quad_xz(b, wkey, bb_x0, bb_x1, bb_z1 - lw, bb_z1, y_line, worn)
+	_paint_quad_xz(b, wkey, bb_x0, bb_x0 + lw, bb_z0 + lw, bb_z1 - lw, y_line, worn)
+	_paint_quad_xz(b, wkey, bb_x1 - lw, bb_x1, bb_z0 + lw, bb_z1 - lw, y_line, worn)
+	_paint_arc_xz(b, wkey, Vector2(-53.54, bb_z1 - 2.20), 1.80, lw, PI, TAU, 16, y_line, worn)
 
 
 ## Mặt nền khu Tây liên tục (y = 0.009 m, 0% Z-fighting dưới sân 0.18 m & lối gạch 0.042+ m) dùng WEST_GROUND_BLEND_SHADER_CODE:
@@ -2985,6 +3128,16 @@ func _ensure_instance_materials(mats: Dictionary) -> void:
 	mats["xi_mang_duong_noi_bo"] = _mat_xi_mang_duong
 	mats["dat_la_kho_vuon"] = _mat_dat_la_kho
 	mats["dat_bazan_tay"] = _mat_dat_bazan
+	# Dry, lighter red-brown earth in the east-wing shade uses a local palette:
+	# the dark volcanic soil in the sports grounds remains a separate resource.
+	if _mat_dat_hong_u == null:
+		_mat_dat_hong_u = _mat_dat_bazan.duplicate() as ShaderMaterial
+		_mat_dat_hong_u.set_shader_parameter("c0", Color.html("#9F6937"))
+		_mat_dat_hong_u.set_shader_parameter("c1", Color.html("#AF7943"))
+		_mat_dat_hong_u.set_shader_parameter("c2", Color.html("#BE8951"))
+		_mat_dat_hong_u.set_shader_parameter("c3", Color.html("#CC9960"))
+		_mat_dat_hong_u.set_shader_parameter("leaf_mix", 0.0)
+	mats["dat_hong_u"] = _mat_dat_hong_u
 	mats["tham_la_kho_tay"] = _mat_tham_la_kho
 	mats["co_o_liu_tay"] = _mat_co_o_liu_tay
 	mats["nen_khu_tay_hoa_mep"] = _mat_nen_tay
@@ -3002,7 +3155,44 @@ func _ensure_instance_materials(mats: Dictionary) -> void:
 	mats["bo_via_da"] = mats.get("bo_via_da", _mat_thanh_muong)
 
 
+
+# Height only: query the rendered outdoor terrain, never a building, tree or prop.
+# Ground mesh children are identity transforms in _gen. A rebuild invalidates the BVH.
+var _west_contact_mesh: TriangleMesh
+
+func sample_west_surface_y(world_xz: Vector2) -> float:
+	if not is_instance_valid(_gen):
+		return NAN
+	if _west_contact_mesh == null:
+		var faces := PackedVector3Array()
+		for node_name: String in ["MatSanDuong", "BoViaDa"]:
+			var mi := _gen.get_node_or_null(NodePath(node_name)) as MeshInstance3D
+			if mi == null or mi.mesh == null:
+				return NAN
+			for surface in mi.mesh.get_surface_count():
+				var mat := mi.mesh.surface_get_material(surface)
+				if mat == _mat_vach_trang_tay or mat == _mat_vach_trang or mat == _mat_vb_xanh:
+					continue # Paint is raised for rendering only; it is not a physical step.
+				var arrays := mi.mesh.surface_get_arrays(surface)
+				var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				if arrays[Mesh.ARRAY_INDEX] == null or arrays[Mesh.ARRAY_INDEX].is_empty():
+					faces.append_array(vertices)
+				else:
+					for index: int in arrays[Mesh.ARRAY_INDEX]:
+						faces.append(vertices[index])
+		var tree := TriangleMesh.new()
+		if faces.is_empty() or not tree.create_from_faces(faces):
+			return NAN
+		_west_contact_mesh = tree
+	var from := Vector3(world_xz.x, _gen.global_position.y + 4.0, world_xz.y)
+	var hit := _west_contact_mesh.intersect_segment(_gen.to_local(from), _gen.to_local(from + Vector3.DOWN * 8.0))
+	if hit.is_empty():
+		return NAN
+	var local_hit: Vector3 = hit["position"]
+	return _gen.to_global(local_hit).y
+
 func _build(root: Node3D) -> void:
+	_west_contact_mesh = null
 	var mats: Dictionary = Palette.materials().duplicate()
 	_ensure_instance_materials(mats)
 
@@ -3017,6 +3207,18 @@ func _build(root: Node3D) -> void:
 	_build_west_red_walkway(b_flat, b_curb, wp)
 	_build_sports_court(b_flat, b_curb, wp)
 	_build_west_basalt_soil(b_flat, wp)
+
+	# P12: fixed rebound wall at the far end of the north practice court, not a
+	# fence or a walkable platform. Extents are visual estimates from the field image.
+	var wall := Builder.new()
+	wall.mats = {"rebound_concrete": mats["xi_mang_xam"]}
+	var wall_span := 16.40 * 0.5
+	var wall_height := wall_span * 0.28
+	var wall_center := Vector2(-58.30, -28.55)
+	_slab_rect(wall, "rebound_concrete", wall_center.x - wall_span * 0.5, wall_center.x + wall_span * 0.5,
+		wall_center.y - 0.09, wall_center.y + 0.09, court_height, court_height + wall_height,
+		Color(0.38, 0.39, 0.38), Color(0.56, 0.57, 0.55))
+	root.add_child(wall.commit("TuongTapBong", true))
 
 	if not b_flat.tools.is_empty():
 		root.add_child(b_flat.commit("MatSanDuong", false))

@@ -53,6 +53,13 @@ const FONT_4X5 := {
 		_cached_mats.clear()
 		_queue()
 
+# IMG_5525/26: local U court board only. Keep the catalog model's poster layout elsewhere.
+@export var rose_center_panel: bool = false:
+	set(v):
+		rose_center_panel = v
+		_cached_mats.clear()
+		_queue()
+
 @export var show_glass_doors: bool = true:
 	set(v):
 		show_glass_doors = v
@@ -710,7 +717,12 @@ func _paint_bay_image(bay_idx: int) -> Image:
 	if bay_idx == 0:
 		_draw_bay_left(img)
 	elif bay_idx == 1:
-		_draw_bay_center(img)
+		if rose_center_panel:
+			# No legible content in the reference; render only the observed rose panel.
+			_fill_rect(img, 3, 5, w - 6, h - 8, Color.html("#e899a8"))
+			_frame_rect(img, 3, 5, w - 6, h - 8, Color.html("#bd7988"))
+		else:
+			_draw_bay_center(img)
 	else:
 		_draw_bay_right(img)
 

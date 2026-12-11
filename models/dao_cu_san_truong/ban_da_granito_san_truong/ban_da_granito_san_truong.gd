@@ -134,6 +134,11 @@ void fragment() {
 }
 """
 
+@export var round_lidar_variant := false:
+	set(v):
+		round_lidar_variant=v
+		_queue()
+
 @export_range(0.70, 1.80, 0.02) var table_length: float = 1.10:
 	set(v):
 		table_length = clampf(v, 0.70, 1.80)
@@ -176,7 +181,8 @@ func _init() -> void:
 
 
 func footprint_world() -> Rect2:
-	var r := Rect2(-table_length * 0.5, -table_depth * 0.5, table_length, table_depth)
+	var depth := table_length if round_lidar_variant else table_depth
+	var r := Rect2(-table_length * 0.5, -depth * 0.5, table_length, depth)
 	if is_inside_tree():
 		return _xz_bounds(r)
 	var xf: Transform3D = transform
@@ -214,6 +220,10 @@ func _create_materials() -> Dictionary:
 	var grey_ramp: Array[String] = ["#42454b", "#54575d", "#686b70", "#7c7e82"]
 	var under_grey_ramp: Array[String] = ["#36393f", "#494c52", "#5d6065", "#717377"]
 
+	if round_lidar_variant:
+		green_top_ramp.assign(["#859182","#a2aea0","#bdc8b9","#d3dacf"])
+		green_edge_ramp.assign(["#758578","#8f9e91","#a7b3a8","#bfc8bc"])
+		grey_ramp.assign(["#59645f","#6c7870","#849186","#9ba89d"])
 	var mats: Dictionary = {
 		"granito_top": _make_granito_mat(green_top_ramp, {
 			"rough": 0.72,
@@ -499,6 +509,10 @@ func _build(root: Node3D) -> void:
 	var mats: Dictionary = _create_materials()
 	b.mats = mats
 
+	if round_lidar_variant:
+		_build_scan_round_table(b)
+		root.add_child(b.commit("BanTronBeLMesh",true))
+		return
 	var y_top: float = table_height
 	var y_slab_bot: float = maxf(0.20, table_height - slab_thickness)
 	var leg_x: float = table_length * leg_spacing_ratio
@@ -511,6 +525,37 @@ func _build(root: Node3D) -> void:
 	var mi: MeshInstance3D = b.commit("BanDaGranitoMesh", true)
 	root.add_child(mi)
 
+
+# Field frames f840/f855: one pale stone round top over a single flared
+# central pedestal. Opt-in variant; the rectangular two-leg catalog asset stays unchanged.
+func _table_round_ring(rad: float, y: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for i in 40:
+		var a := TAU*i/40.0
+		out.append(Vector3(rad*cos(a),y,rad*sin(a)))
+	return out
+
+func _build_scan_round_table(b: Builder) -> void:
+	var radius := table_length*0.5
+	var h := table_height
+	var wall := h-slab_thickness
+	var lip0 := _table_round_ring(radius-0.009,wall)
+	var lip1 := _table_round_ring(radius,wall+0.006)
+	var lip2 := _table_round_ring(radius,h-0.006)
+	var lip3 := _table_round_ring(radius-0.006,h)
+	_loft_rings(b,"granito_edge",lip0,lip1,AO_UNDER,AO_MID)
+	_loft_rings(b,"granito_edge",lip1,lip2,AO_MID,AO_HI)
+	_loft_rings(b,"granito_edge",lip2,lip3,AO_MID,AO_HI)
+	_cap_ring_fan(b,"granito_top",lip3,Vector3.UP*h,Vector3.UP,AO_TOP,AO_HI)
+	_cap_ring_fan(b,"under_concrete",lip0,Vector3.UP*wall,Vector3.DOWN,AO_UNDER,AO_UNDER)
+	var profile: Array[Vector2] = [Vector2(0.235,0),Vector2(0.248,0.025),Vector2(0.238,0.064),
+		Vector2(0.15,0.19),Vector2(0.113,0.30),Vector2(0.116,0.39),Vector2(0.145,0.48),
+		Vector2(0.208,wall-0.036),Vector2(0.225,wall)]
+	var prev := _table_round_ring(profile[0].x,profile[0].y)
+	for i in range(1,profile.size()):
+		var next := _table_round_ring(profile[i].x,profile[i].y)
+		_loft_rings(b,"pedestal_grey",prev,next,AO_GROUND,AO_HI)
+		prev=next
 
 func _build_tabletop_and_underframe(b: Builder, y_bot: float, y_top: float, leg_x: float) -> void:
 	var hx: float = table_length * 0.5

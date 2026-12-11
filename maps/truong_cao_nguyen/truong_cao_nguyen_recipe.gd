@@ -3,6 +3,9 @@ extends RefCounted
 ## Bước 1 — Công thức địa hình nền phẳng chuẩn tỉ lệ 1:1,100 cho Trường THPT Thực Hành Cao Nguyên.
 ## Tương thích 100% GL Compatibility / WebGL2 & Zero-Repack Live Web Inspector (không dùng class_name).
 
+var _side_bed_bounds: Dictionary = {}
+const SideBeds := preload("res://models/san_bai/khung_bon_cay/khung_bon_cay.gd")
+
 const BOUNDS := Rect2(-96.0, -46.0, 192.0, 96.0)
 
 # Đa giác hàng rào 5 đỉnh chuẩn Mục 7.1 ARCHITECTURE.md:
@@ -29,7 +32,15 @@ const SHED2_DIR := Vector2(0.458953, 0.888461)
 const SHED2_NOUT := Vector2(0.888461, -0.458953)
 
 
-func height(_x: float, _z: float) -> float:
+func height(x: float, z: float) -> float:
+	# Grid substrate immediately underneath the small, detailed east U-wing dirt
+	# mesh. Adjacent grid triangles remain hidden by original paving/foundations.
+	if x >= 60.0 and x <= 62.0 and z >= -23.5 and z <= -14.5:
+		return -0.43
+	# Lower only the hidden native terrain grid under the northwest courtyard (portico-left)
+	# RGB-D bed, so the surveyed low soil shows instead of the flat base terrain.
+	if (x >= 17.0 and x <= 30.5 and z >= -15.0 and z <= -11.0) or (x >= 17.0 and x <= 21.25 and z >= -14.5 and z <= 2.5):
+		return -0.15
 	return 0.0
 
 
@@ -166,15 +177,13 @@ func _is_inside_planter(x: float, z: float) -> bool:
 		return true # G2
 	if x >= 49.7 and x <= 63.0 and z >= 5.7 and z <= 10.0:
 		return true # G3
-	if x >= 3.1 and x <= 16.1 and z >= 13.9 and z <= 21.2:
-		return true # G4
+	if SideBeds.side_bed_mask(x, z, _side_bed_bounds):
+		return true # G4/G7 registered edges
 	if x >= 24.0 and x <= 42.2 and z >= 13.9 and z <= 21.2:
 		var dx := x - 33.45
 		var dz := z - 17.5
 		if dx * dx + dz * dz > 3.6 * 3.6:
 			return true # G5 & G6
-	if x >= 49.9 and x <= 62.7 and z >= 13.9 and z <= 21.2:
-		return true # G7
 	if x >= 1.3 and x <= 20.15 and z >= 30.4 and z <= 35.55:
 		return true # G8
 	if x >= 38.45 and x <= 62.50 and z >= 30.4 and z <= 35.55:

@@ -129,7 +129,7 @@ func _build(root: Node3D) -> void:
 	mats["vien_muc_tieu_bang"] = Kit._smat(11, ["#16181a", "#1e2022", "#26282c", "#303338"], {
 		"texel": 32.0, "rough": 0.56, "spec": 0.14, "bump": 0.02,
 	})
-	mats["vanh_ro_cam_do"] = Kit._smat(11, ["#5e1612", "#8e231a", "#bc3422", "#df5130"], {
+	mats["vanh_ro_cam_do"] = Kit._smat(11, ["#4f1624", "#771d2d", "#9f2834", "#c63b42"], {
 		"texel": 32.0, "rough": 0.44, "spec": 0.32, "bump": 0.04,
 	})
 	mats["luoi_du_trang"] = Kit._smat(10, ["#9499a2", "#b2b7bf", "#cfd3da", "#eceef0"], {
@@ -227,10 +227,10 @@ func _build(root: Node3D) -> void:
 			_emit_wheel_x(b, "vien_den_muc_tieu", "bulong_kem", Vector3(side * (rail_x + 0.048), wheel_r, wz), wheel_r, 0.030, 12)
 			_emit_bolt(b, "bulong_kem", Vector3(side * (rail_x + 0.078), wheel_r, wz), Vector3(side, 0.0, 0.0), 0.008, 0.008)
 
-	# Khối đối trọng bê-tông đúc xám trắng (0.62 x 0.52 x 0.34 m: rộng X = 0.52 m, dài Z = 0.62 m, cao Y = 0.34 m)
+	# Khối đối trọng bê-tông đúc xám trắng (0.62 x 0.52 x 0.20 m: rộng X = 0.52 m, dài Z = 0.62 m, cao Y = 0.20 m)
 	if show_counterweight:
 		var cw_y0: float = rail_y1
-		var cw_y1: float = cw_y0 + 0.340
+		var cw_y1: float = cw_y0 + 0.200 # Low field counterweight; original rails and straps are retained.
 		_emit_beveled_counterweight(b, "doi_trong_be_tong", 0.260, cw_y0, cw_y1, z_cw_rear, z_cw_front, 0.032, 0.032, col_cw_lo, col_cw_hi)
 		# Nẹp thép trắng kẹp giữ khối đối trọng trên đế
 		for z_strap: float in [z_cw_rear + 0.08, z_cw_front - 0.08]:
@@ -496,16 +496,11 @@ func _build(root: Node3D) -> void:
 	_box_span(b, "bang_ro_lung_xam", in_hx - rib_w, in_hx, in_y0 + rib_w, in_y1 - rib_w, board_back_z, core_split_z, back_lo, back_hi, true)
 	_box_span(b, "bang_ro_lung_xam", -0.30, 0.30, y_lo_head - 0.055, y_up_head + 0.045, board_back_z - 0.002, board_back_z + 0.008, back_lo, back_hi, true)
 
-	# Viền khung ngoài bảng rổ (0.045 m) & Ô vuông ngắm ném bóng chuẩn FIBA (0.59 x 0.45 m, nét 0.045 m) nhô sạch +0.008 m
+	# Field photo dot02_p07_P11: plain white perimeter, dark inner shooting target only.
 	var tgt_z0: float = board_front_z - 0.001
 	var tgt_z1: float = board_front_z + 0.008
-	var edge_t: float = 0.045
 	var col_tgt_lo := Color(0.92, 0.93, 0.95)
 	var col_tgt_hi := Color.WHITE
-	_box_span(b, "vien_muc_tieu_bang", -in_hx + 0.006, in_hx - 0.006, in_y0 + 0.006, in_y0 + 0.006 + edge_t, tgt_z0, tgt_z1, col_tgt_lo, col_tgt_hi, true)
-	_box_span(b, "vien_muc_tieu_bang", -in_hx + 0.006, in_hx - 0.006, in_y1 - 0.006 - edge_t, in_y1 - 0.006, tgt_z0, tgt_z1, col_tgt_lo, col_tgt_hi, true)
-	_box_span(b, "vien_muc_tieu_bang", -in_hx + 0.006, -in_hx + 0.006 + edge_t, in_y0 + 0.006 + edge_t, in_y1 - 0.006 - edge_t, tgt_z0, tgt_z1, col_tgt_lo, col_tgt_hi, true)
-	_box_span(b, "vien_muc_tieu_bang", in_hx - 0.006 - edge_t, in_hx - 0.006, in_y0 + 0.006 + edge_t, in_y1 - 0.006 - edge_t, tgt_z0, tgt_z1, col_tgt_lo, col_tgt_hi, true)
 
 	var tgt_hx: float = 0.295 # rộng 0.59 m
 	var tgt_t: float = 0.045
@@ -517,9 +512,9 @@ func _build(root: Node3D) -> void:
 	_box_span(b, "vien_muc_tieu_bang", tgt_hx - tgt_t, tgt_hx, tgt_y0 + tgt_t, tgt_y1 - tgt_t, tgt_z0, tgt_z1, col_tgt_lo, col_tgt_hi, true)
 
 	if show_brand_labels:
-		var bx0: float = -in_hx + 0.006 + edge_t + 0.014
+		var bx0: float = -in_hx + 0.065
 		var bx1: float = bx0 + 0.245
-		var by1: float = in_y1 - 0.006 - edge_t - 0.012
+		var by1: float = in_y1 - 0.063
 		var by0: float = by1 - 0.064
 		_emit_quad_xy(b, "tem_logo_bang", bx0, bx1, by0, by1, board_front_z + 0.003)
 

@@ -1,0 +1,558 @@
+extends SceneTree
+## Đo thực nghiệm khách quan Trước / Sau trên cùng 1 môi trường OpenGL3 (GitHub Actions Xvfb + OpenGL3).
+## So sánh 6 góc camera chuẩn giữa:
+##   - BẢN HIỆN TẠI: res://maps/truong_cao_nguyen/truong_cao_nguyen.tscn
+##   - BẢN ĐÓNG GÓI ULTRA: res://tools/ultra_bake/ultra_standalone_boot.tscn
+## Xuất:
+##   - 6 ảnh Before + 6 ảnh After (build_baked/benchmark_01..06_before/after.png)
+##   - Tấm bảng đối chiếu trực quan: build_baked/benchmark_visual_proof.png
+##   - Dữ liệu JSON & Báo cáo Markdown: build_baked/benchmark_report.json, build_baked/BENCHMARK_REPORT.md
+
+const BEFORE_SCENE_PATH := "res://maps/truong_cao_nguyen/truong_cao_nguyen.tscn"
+const AFTER_SCENE_PATH := "res://tools/ultra_bake/ultra_standalone_boot.tscn"
+const OUT_DIR := "res://build_baked"
+
+const WARMUP_FRAMES := 10
+const BENCH_FRAMES := 40
+
+const CAMERA_VIEWS := [
+	{
+		"id": "01",
+		"slug": "toan_canh",
+		"title": "1. Toàn cảnh trường Cao Nguyên",
+		"label_ascii": "01 TOAN CANH TRUONG",
+		"pos": Vector3(12.0, 58.0, 116.0),
+		"look": Vector3(10.0, 3.2, -4.0),
+		"fov": 25.0,
+	},
+	{
+		"id": "02",
+		"slug": "san_chu_u",
+		"title": "2. Sân gạch đỏ chữ U & Sảnh chính",
+		"label_ascii": "02 SAN GACH DO CHU U",
+		"pos": Vector3(33.45, 7.2, 24.5),
+		"look": Vector3(33.45, 3.6, -12.5),
+		"fov": 44.0,
+	},
+	{
+		"id": "03",
+		"slug": "cau_thang_y",
+		"title": "3. Lòng cầu thang chữ Y trung tâm",
+		"label_ascii": "03 CAU THANG CHU Y",
+		"pos": Vector3(33.45, 3.4, -10.2),
+		"look": Vector3(33.45, 4.1, -19.8),
+		"fov": 58.0,
+	},
+	{
+		"id": "04",
+		"slug": "san_the_duc_l",
+		"title": "4. Cụm sân thể dục chữ L & Khu Tây",
+		"label_ascii": "04 SAN THE DUC CHU L",
+		"pos": Vector3(-58.0, 14.0, 25.0),
+		"look": Vector3(-58.0, 1.2, -10.0),
+		"fov": 46.0,
+	},
+	{
+		"id": "05",
+		"slug": "hanh_lang_lop",
+		"title": "5. Hành lang & Dãy lớp học",
+		"label_ascii": "05 HANH LANG LOP HOC",
+		"pos": Vector3(18.6, 2.15, 2.2),
+		"look": Vector3(19.0, 2.0, -14.5),
+		"fov": 56.0,
+	},
+	{
+		"id": "06",
+		"slug": "nha_xe",
+		"title": "6. Khu nhà xe học sinh & giáo viên",
+		"label_ascii": "06 KHU NHA XE",
+		"pos": Vector3(17.5, 5.4, -32.5),
+		"look": Vector3(32.5, 1.6, -19.5),
+		"fov": 48.0,
+	},
+]
+
+# Font bitmap 3x5 tối giản để in trực tiếp thông số FPS / Draw Calls lên bảng benchmark_visual_proof.png
+const FONT_3X5 := {
+	"0": [7, 5, 5, 5, 7], "1": [2, 6, 2, 2, 7], "2": [7, 1, 7, 4, 7], "3": [7, 1, 7, 1, 7],
+	"4": [5, 5, 7, 1, 1], "5": [7, 4, 7, 1, 7], "6": [7, 4, 7, 5, 7], "7": [7, 1, 2, 2, 2],
+	"8": [7, 5, 7, 5, 7], "9": [7, 5, 7, 1, 7],
+	"A": [2, 5, 7, 5, 5], "B": [6, 5, 6, 5, 6], "C": [3, 4, 4, 4, 3], "D": [6, 5, 5, 5, 6],
+	"E": [7, 4, 7, 4, 7], "F": [7, 4, 7, 4, 4], "G": [3, 4, 5, 5, 3], "H": [5, 5, 7, 5, 5],
+	"I": [7, 2, 2, 2, 7], "J": [1, 1, 1, 5, 2], "K": [5, 5, 6, 5, 5], "L": [4, 4, 4, 4, 7],
+	"M": [5, 7, 7, 5, 5], "N": [5, 7, 7, 5, 5], "O": [2, 5, 5, 5, 2], "P": [6, 5, 6, 4, 4],
+	"Q": [2, 5, 5, 7, 3], "R": [6, 5, 6, 5, 5], "S": [3, 4, 2, 1, 6], "T": [7, 2, 2, 2, 2],
+	"U": [5, 5, 5, 5, 7], "V": [5, 5, 5, 2, 2], "W": [5, 5, 7, 7, 5], "X": [5, 5, 2, 5, 5],
+	"Y": [5, 5, 2, 2, 2], "Z": [7, 1, 2, 4, 7],
+	".": [0, 0, 0, 0, 2], ":": [0, 2, 0, 2, 0], "/": [1, 1, 2, 4, 4], "-": [0, 0, 7, 0, 0],
+	"|": [2, 2, 2, 2, 2], "(": [1, 2, 2, 2, 1], ")": [4, 2, 2, 2, 4], "%": [5, 1, 2, 4, 5],
+	" ": [0, 0, 0, 0, 0],
+}
+
+
+func _init() -> void:
+	_run_benchmark.call_deferred()
+
+
+func _run_benchmark() -> void:
+	print("[BENCHMARK] Initializing OpenGL3 Before vs After Benchmark...")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+
+	# Mở khóa giới hạn FPS / VSync để đo chính xác thời gian render thực tế của OpenGL3
+	Engine.max_fps = 0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	await process_frame
+
+	# 1. Đo BẢN HIỆN TẠI (khôi phục đúng MSAA_2X như project.godot)
+	root.msaa_3d = Viewport.MSAA_2X
+	root.scaling_3d_scale = 1.0
+	var before_data: Dictionary = await _benchmark_suite("before", BEFORE_SCENE_PATH, true, 1.0)
+
+	for _c in range(6):
+		await process_frame
+
+	# 2. Đo BẢN ĐÓNG GÓI ULTRA ở độ phân giải gốc 1.0x (Sắc Nét 100%)
+	var after_data: Dictionary = await _benchmark_suite("after", AFTER_SCENE_PATH, false, 1.0)
+
+	if before_data.is_empty() or after_data.is_empty():
+		push_error("[BENCHMARK] Aborting: failed to measure before or after scene suite.")
+		quit(2)
+		return
+
+	for _c2 in range(4):
+		await process_frame
+
+	# 3. Đo nhanh chế độ ⚡ Siêu Mượt Điện Thoại (0.75x) ở góc Toàn Cảnh & Sân Chữ U
+	var mobile_075_data: Dictionary = await _benchmark_mobile_075_sample()
+
+	# 4. Ghép bảng bằng chứng trực quan benchmark_visual_proof.png + xuất JSON & Markdown
+	_build_visual_proof_sheet(before_data, after_data)
+	_write_reports(before_data, after_data, mobile_075_data)
+
+	print("[BENCHMARK] Completed all 6 camera views & saved reports to build_baked/.")
+	quit(0)
+
+
+func _benchmark_suite(tag: String, scene_path: String, wait_for_procedural: bool, res_scale: float) -> Dictionary:
+	print("[BENCHMARK] Measuring suite '%s' -> %s (scale=%.2fx)..." % [tag, scene_path, res_scale])
+	var t0_usec := Time.get_ticks_usec()
+	var packed := ResourceLoader.load(scene_path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	if packed == null:
+		push_error("[BENCHMARK] Cannot load scene: " + scene_path)
+		return {}
+
+	var inst := packed.instantiate() as Node3D
+	root.add_child(inst)
+
+	if wait_for_procedural:
+		# Bản hiện tại cần nhiều frame để 188 script @tool sinh xong toàn bộ cây mesh dưới _gen
+		for _i in range(14):
+			await process_frame
+		_ensure_all_built(inst)
+		await process_frame
+	else:
+		await process_frame
+
+	if res_scale != 1.0:
+		root.scaling_3d_scale = res_scale
+
+	await RenderingServer.frame_post_draw
+	var cold_load_ms := float(Time.get_ticks_usec() - t0_usec) / 1000.0
+
+	_lock_benchmark_mode(inst)
+	await process_frame
+
+	var scene_nodes := _count_subtree_nodes(inst)
+	var obj_node_count := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var mem_static_mb := Performance.get_monitor(Performance.MEMORY_STATIC) / (1024.0 * 1024.0)
+	var vram_mb := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / (1024.0 * 1024.0)
+
+	var views_out: Array[Dictionary] = []
+	var shots: Dictionary = {}
+
+	for v_raw in CAMERA_VIEWS:
+		var v_cfg: Dictionary = v_raw
+		var vid := String(v_cfg["id"])
+		var pos: Vector3 = v_cfg["pos"]
+		var look: Vector3 = v_cfg["look"]
+		var fov_v: float = float(v_cfg["fov"])
+
+		_apply_camera_pose(inst, pos, look, fov_v)
+
+		for _w in range(WARMUP_FRAMES):
+			_apply_camera_pose(inst, pos, look, fov_v)
+			await RenderingServer.frame_post_draw
+
+		var sum_draws := 0.0
+		var sum_prims := 0.0
+		var t_bench_start := Time.get_ticks_usec()
+		for _b in range(BENCH_FRAMES):
+			_apply_camera_pose(inst, pos, look, fov_v)
+			await RenderingServer.frame_post_draw
+			sum_draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			sum_prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+		var total_bench_usec := Time.get_ticks_usec() - t_bench_start
+
+		var avg_ms := (float(total_bench_usec) / 1000.0) / float(BENCH_FRAMES)
+		var avg_fps := 1000.0 / maxf(avg_ms, 0.01)
+		var avg_draws := int(round(sum_draws / float(BENCH_FRAMES)))
+		var avg_prims := int(round(sum_prims / float(BENCH_FRAMES)))
+		var cur_vram_mb := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / (1024.0 * 1024.0)
+		vram_mb = maxf(vram_mb, cur_vram_mb)
+
+		var shot_img := root.get_texture().get_image()
+		var shot_rel: String = "%s/benchmark_%s_%s.png" % [OUT_DIR, vid, tag]
+		if shot_img != null and not shot_img.is_empty():
+			shot_img.save_png(ProjectSettings.globalize_path(shot_rel))
+			shots[vid] = shot_img
+
+		var v_res := {
+			"id": vid,
+			"slug": String(v_cfg["slug"]),
+			"title": String(v_cfg["title"]),
+			"label_ascii": String(v_cfg["label_ascii"]),
+			"frame_ms": snappedf(avg_ms, 0.01),
+			"fps": snappedf(avg_fps, 0.1),
+			"draw_calls": avg_draws,
+			"primitives": avg_prims,
+			"shot_path": shot_rel,
+		}
+		views_out.append(v_res)
+		print("[BENCHMARK][%s][View %s] %.2f ms (%.1f FPS) | Draws=%d | Prims=%d" % [
+			tag.to_upper(), vid, avg_ms, avg_fps, avg_draws, avg_prims
+		])
+
+	inst.queue_free()
+	await process_frame
+	await process_frame
+
+	var mean_ms := 0.0
+	var mean_draws := 0.0
+	var mean_prims := 0.0
+	for vr in views_out:
+		mean_ms += float(vr["frame_ms"])
+		mean_draws += float(vr["draw_calls"])
+		mean_prims += float(vr["primitives"])
+	var n_views := maxf(float(views_out.size()), 1.0)
+	mean_ms /= n_views
+	mean_draws /= n_views
+	mean_prims /= n_views
+
+	return {
+		"tag": tag,
+		"cold_load_ms": snappedf(cold_load_ms, 0.1),
+		"scene_nodes": scene_nodes,
+		"object_node_count": obj_node_count,
+		"memory_static_mb": snappedf(mem_static_mb, 0.1),
+		"video_mem_mb": snappedf(vram_mb, 0.1),
+		"avg_frame_ms": snappedf(mean_ms, 0.01),
+		"avg_fps": snappedf(1000.0 / maxf(mean_ms, 0.01), 0.1),
+		"avg_draw_calls": int(round(mean_draws)),
+		"avg_primitives": int(round(mean_prims)),
+		"views": views_out,
+		"shots": shots,
+	}
+
+
+func _benchmark_mobile_075_sample() -> Dictionary:
+	var packed := load(AFTER_SCENE_PATH) as PackedScene
+	if packed == null:
+		return {"avg_frame_ms": 0.0, "avg_fps": 0.0}
+	var inst := packed.instantiate() as Node3D
+	root.add_child(inst)
+	await process_frame
+	if inst.has_method("_configure_viewport_ultra"):
+		inst.call("_configure_viewport_ultra", true)
+	await RenderingServer.frame_post_draw
+	_lock_benchmark_mode(inst)
+
+	var sample_views := [CAMERA_VIEWS[0], CAMERA_VIEWS[1]]
+	var total_ms := 0.0
+	for v_raw2 in sample_views:
+		var v_cfg: Dictionary = v_raw2
+		var pos: Vector3 = v_cfg["pos"]
+		var look: Vector3 = v_cfg["look"]
+		var fov_v: float = float(v_cfg["fov"])
+		for _w in range(WARMUP_FRAMES):
+			_apply_camera_pose(inst, pos, look, fov_v)
+			await RenderingServer.frame_post_draw
+		var t_s := Time.get_ticks_usec()
+		for _b in range(25):
+			_apply_camera_pose(inst, pos, look, fov_v)
+			await RenderingServer.frame_post_draw
+		total_ms += (float(Time.get_ticks_usec() - t_s) / 1000.0) / 25.0
+
+	root.scaling_3d_scale = 1.0
+	inst.queue_free()
+	await process_frame
+	var avg_ms := total_ms / float(sample_views.size())
+	return {
+		"avg_frame_ms": snappedf(avg_ms, 0.01),
+		"avg_fps": snappedf(1000.0 / maxf(avg_ms, 0.01), 0.1),
+	}
+
+
+func _ensure_all_built(node: Node) -> void:
+	if node.has_method("ensure_loaded"):
+		node.call("ensure_loaded")
+	elif node.has_method("_rebuild") and node.get_node_or_null("_gen") == null:
+		node.call("_rebuild")
+	for ch in node.get_children():
+		_ensure_all_built(ch)
+
+
+func _lock_benchmark_mode(scene_root: Node) -> void:
+	if scene_root.get("hud_on") != null:
+		scene_root.set("hud_on", false)
+	var hud_node := scene_root.get_node_or_null("UltraHUD")
+	if hud_node is CanvasLayer:
+		(hud_node as CanvasLayer).visible = false
+	for ch in scene_root.get_children():
+		if ch is CanvasLayer and ch.name != "Post":
+			# Trong rig.gd, CanvasLayer chứa HUD/Toast nằm ở layer > 1 hoặc không có ColorRect shader
+			var has_shader_rect := false
+			for sub in ch.get_children():
+				if sub is ColorRect and (sub as ColorRect).material != null:
+					has_shader_rect = true
+			if not has_shader_rect:
+				(ch as CanvasLayer).visible = false
+
+	var actor := _find_node_named(scene_root, "NguoiTest1m7")
+	if actor != null:
+		actor.set("auto_enter_on_map", false)
+		actor.set("walk_mode", 0)
+		if actor is Node3D:
+			(actor as Node3D).visible = false
+		actor.set_process(false)
+		actor.set_process_unhandled_input(false)
+
+
+func _find_node_named(n: Node, target_name: String) -> Node:
+	if n.name == target_name:
+		return n
+	for ch in n.get_children():
+		var found := _find_node_named(ch, target_name)
+		if found != null:
+			return found
+	return null
+
+
+func _apply_camera_pose(scene_root: Node, pos: Vector3, look: Vector3, fov_v: float) -> void:
+	if scene_root.get("_has_cam_pose") != null:
+		scene_root.set("_has_cam_pose", true)
+		scene_root.set("fov", fov_v)
+		scene_root.set("_cam_pose_pos", pos)
+		scene_root.set("_cam_pose_look", look)
+	var cam := root.get_camera_3d()
+	if cam != null:
+		cam.fov = fov_v
+		cam.near = 0.20
+		cam.global_position = pos
+		cam.look_at(look, Vector3.UP)
+
+
+func _count_subtree_nodes(n: Node) -> int:
+	var c := 1
+	for ch in n.get_children():
+		c += _count_subtree_nodes(ch)
+	return c
+
+
+func _build_visual_proof_sheet(before_data: Dictionary, after_data: Dictionary) -> void:
+	var thumb_w := 620
+	var thumb_h := 348
+	var pad := 12
+	var header_h := 54
+	var label_h := 26
+	var row_h := thumb_h + label_h + pad
+	var sheet_w := pad * 3 + thumb_w * 2
+	var sheet_h := header_h + row_h * CAMERA_VIEWS.size() + pad
+
+	var sheet := Image.create_empty(sheet_w, sheet_h, false, Image.FORMAT_RGBA8)
+	sheet.fill(Color(0.07, 0.09, 0.12, 1.0))
+
+	sheet.fill_rect(Rect2i(pad, 10, thumb_w, 34), Color(0.42, 0.14, 0.14, 1.0))
+	sheet.fill_rect(Rect2i(pad * 2 + thumb_w, 10, thumb_w, 34), Color(0.10, 0.38, 0.22, 1.0))
+
+	var b_load := float(before_data.get("cold_load_ms", 1.0))
+	var a_load := maxf(float(after_data.get("cold_load_ms", 1.0)), 0.1)
+	_draw_px_text(
+		sheet, pad + 12, 20, 3,
+		"BEFORE (CURRENT) | LOAD %.0f MS | NODES %d" % [b_load, int(before_data.get("scene_nodes", 0))],
+		Color(1.0, 0.92, 0.90)
+	)
+	_draw_px_text(
+		sheet, pad * 2 + thumb_w + 12, 20, 3,
+		"AFTER (ULTRA AOT) | LOAD %.0f MS (%.1fX) | NODES %d" % [a_load, b_load / a_load, int(after_data.get("scene_nodes", 0))],
+		Color(0.88, 1.0, 0.92)
+	)
+
+	var b_shots: Dictionary = before_data.get("shots", {})
+	var a_shots: Dictionary = after_data.get("shots", {})
+	var b_views: Array = before_data.get("views", [])
+	var a_views: Array = after_data.get("views", [])
+
+	for idx in range(CAMERA_VIEWS.size()):
+		var v_cfg: Dictionary = CAMERA_VIEWS[idx]
+		var vid := String(v_cfg["id"])
+		var y0 := header_h + idx * row_h
+
+		sheet.fill_rect(Rect2i(pad, y0, thumb_w, label_h), Color(0.22, 0.12, 0.13, 1.0))
+		sheet.fill_rect(Rect2i(pad * 2 + thumb_w, y0, thumb_w, label_h), Color(0.09, 0.24, 0.16, 1.0))
+
+		if idx < b_views.size() and idx < a_views.size():
+			var bv: Dictionary = b_views[idx]
+			var av: Dictionary = a_views[idx]
+			var b_ms := maxf(float(bv["frame_ms"]), 0.01)
+			var a_ms := maxf(float(av["frame_ms"]), 0.01)
+			var b_dc := maxi(int(bv["draw_calls"]), 1)
+			var a_dc := maxi(int(av["draw_calls"]), 1)
+
+			_draw_px_text(
+				sheet, pad + 8, y0 + 8, 2,
+				"%s | %.1f MS (%.0f FPS) | %d DRAWS" % [String(v_cfg["label_ascii"]), b_ms, float(bv["fps"]), b_dc],
+				Color(1.0, 0.86, 0.82)
+			)
+			_draw_px_text(
+				sheet, pad * 2 + thumb_w + 8, y0 + 8, 2,
+				"%s | %.1f MS (%.0f FPS, %.1fX) | %d DRAWS (%.1fX)" % [
+					String(v_cfg["label_ascii"]), a_ms, float(av["fps"]), b_ms / a_ms, a_dc, float(b_dc) / float(a_dc)
+				],
+				Color(0.80, 1.0, 0.88)
+			)
+
+		if b_shots.has(vid) and b_shots[vid] is Image:
+			var b_img := (b_shots[vid] as Image).duplicate() as Image
+			b_img.convert(Image.FORMAT_RGBA8)
+			b_img.resize(thumb_w, thumb_h, Image.INTERPOLATE_BILINEAR)
+			sheet.blit_rect(b_img, Rect2i(0, 0, thumb_w, thumb_h), Vector2i(pad, y0 + label_h))
+
+		if a_shots.has(vid) and a_shots[vid] is Image:
+			var a_img := (a_shots[vid] as Image).duplicate() as Image
+			a_img.convert(Image.FORMAT_RGBA8)
+			a_img.resize(thumb_w, thumb_h, Image.INTERPOLATE_BILINEAR)
+			sheet.blit_rect(a_img, Rect2i(0, 0, thumb_w, thumb_h), Vector2i(pad * 2 + thumb_w, y0 + label_h))
+
+	var proof_abs := ProjectSettings.globalize_path(OUT_DIR + "/benchmark_visual_proof.png")
+	var proof_err := sheet.save_png(proof_abs)
+	if proof_err != OK:
+		push_error("[BENCHMARK] Failed saving visual proof sheet: " + proof_abs + " err=" + str(proof_err))
+
+
+func _draw_px_text(img: Image, x0: int, y0: int, scale_px: int, text: String, col: Color) -> void:
+	var cursor_x := x0
+	var up_txt := text.to_upper()
+	var img_w := img.get_width()
+	var img_h := img.get_height()
+	for idx in range(up_txt.length()):
+		var ch := up_txt.substr(idx, 1)
+		var glyph: Array = FONT_3X5.get(ch, FONT_3X5[" "])
+		for gy in range(5):
+			var row_bits := int(glyph[gy])
+			for gx in range(3):
+				if (row_bits & (1 << (2 - gx))) != 0:
+					var px := cursor_x + gx * scale_px
+					var py := y0 + gy * scale_px
+					if px >= 0 and py >= 0 and px + scale_px <= img_w and py + scale_px <= img_h:
+						img.fill_rect(Rect2i(px, py, scale_px, scale_px), col)
+		cursor_x += 4 * scale_px
+
+
+func _write_reports(before_data: Dictionary, after_data: Dictionary, mobile_075_data: Dictionary) -> void:
+	var b_clean := before_data.duplicate()
+	var a_clean := after_data.duplicate()
+	b_clean.erase("shots")
+	a_clean.erase("shots")
+
+	var b_load := maxf(float(before_data.get("cold_load_ms", 1.0)), 0.1)
+	var a_load := maxf(float(after_data.get("cold_load_ms", 1.0)), 0.1)
+	var b_nodes := maxi(int(before_data.get("scene_nodes", 1)), 1)
+	var a_nodes := maxi(int(after_data.get("scene_nodes", 1)), 1)
+	var b_draws := maxi(int(before_data.get("avg_draw_calls", 1)), 1)
+	var a_draws := maxi(int(after_data.get("avg_draw_calls", 1)), 1)
+	var b_prims := maxi(int(before_data.get("avg_primitives", 1)), 1)
+	var a_prims := maxi(int(after_data.get("avg_primitives", 1)), 1)
+	var b_ms := maxf(float(before_data.get("avg_frame_ms", 1.0)), 0.01)
+	var a_ms := maxf(float(after_data.get("avg_frame_ms", 1.0)), 0.01)
+	var m_ms := maxf(float(mobile_075_data.get("avg_frame_ms", a_ms)), 0.01)
+
+	var summary := {
+		"load_speedup_x": snappedf(b_load / a_load, 0.01),
+		"node_reduction_x": snappedf(float(b_nodes) / float(a_nodes), 0.01),
+		"draw_call_reduction_x": snappedf(float(b_draws) / float(a_draws), 0.01),
+		"primitive_reduction_x": snappedf(float(b_prims) / float(a_prims), 0.01),
+		"fps_speedup_1x": snappedf(b_ms / a_ms, 0.01),
+		"fps_speedup_075x": snappedf(b_ms / m_ms, 0.01),
+	}
+
+	var report_obj := {
+		"renderer": "Godot 4.7.2-stable OpenGL3 (gl_compatibility)",
+		"resolution": "1280x720",
+		"warmup_frames": WARMUP_FRAMES,
+		"measured_frames_per_view": BENCH_FRAMES,
+		"summary_ratios": summary,
+		"before": b_clean,
+		"after_1x": a_clean,
+		"after_mobile_075x": mobile_075_data,
+	}
+
+	var json_file := FileAccess.open(OUT_DIR + "/benchmark_report.json", FileAccess.WRITE)
+	if json_file != null:
+		json_file.store_string(JSON.stringify(report_obj, "\t"))
+		json_file.close()
+
+	var md := PackedStringArray()
+	md.append("## ⚡ Báo Cáo Đo Thực Nghiệm OpenGL3: Bản Hiện Tại vs Bản Đóng Gói Ultra AOT")
+	md.append("")
+	md.append("- **Môi trường đo**: Godot `4.7.2-stable` (`gl_compatibility` / OpenGL3, `1280×720`, tắt VSync, trung bình **%d frame** sau **%d frame** warm-up mỗi góc)." % [BENCH_FRAMES, WARMUP_FRAMES])
+	md.append("")
+	md.append("### 1. Tổng Hợp Mức Tăng Tốc Toàn Khuôn Viên")
+	md.append("")
+	md.append("| Hạng mục đo khách quan | Bản Hiện Tại (Procedural) | Bản Đóng Gói Ultra (1.0x) | Hệ Số Tối Ưu |")
+	md.append("|---|---:|---:|---:|")
+	md.append("| **1. Thời gian nạp & dựng cảnh (`Cold Load + Build`)** | `%.1f ms` | `%.1f ms` | **🚀 Nhanh hơn `%.1fx`** |" % [b_load, a_load, b_load / a_load])
+	md.append("| **2. Tổng số Node trong cây cảnh (`Scene Nodes`)** | `%d nodes` | `%d nodes` | **📉 Giảm `%.1fx`** |" % [b_nodes, a_nodes, float(b_nodes) / float(a_nodes)])
+	md.append("| **3. Số lệnh vẽ trung bình / frame (`Draw Calls`)** | `%d calls` | `%d calls` | **📉 Giảm `%.1fx`** |" % [b_draws, a_draws, float(b_draws) / float(a_draws)])
+	md.append("| **4. Số tam giác vẽ trung bình / frame (`Primitives`)** | `%d` | `%d` | **📉 Giảm `%.2fx`** |" % [b_prims, a_prims, float(b_prims) / float(a_prims)])
+	md.append("| **5. Bộ nhớ tĩnh / Video RAM (`RAM / VRAM`)** | `%.1f MB / %.1f MB` | `%.1f MB / %.1f MB` | **Gọn sạch AOT** |" % [
+		float(before_data.get("memory_static_mb", 0.0)), float(before_data.get("video_mem_mb", 0.0)),
+		float(after_data.get("memory_static_mb", 0.0)), float(after_data.get("video_mem_mb", 0.0)),
+	])
+	md.append("| **6. Thời gian render & FPS (`Sắc Nét 1.0x`)** | `%.2f ms` (`%.1f FPS`) | `%.2f ms` (`%.1f FPS`) | **⚡ Nhanh hơn `%.2fx`** |" % [
+		b_ms, float(before_data.get("avg_fps", 0.0)), a_ms, float(after_data.get("avg_fps", 0.0)), b_ms / a_ms
+	])
+	md.append("| **7. Chế độ Điện Thoại (`⚡ Siêu Mượt 0.75x`)** | `%.2f ms` (`%.1f FPS`) | `%.2f ms` (`%.1f FPS`) | **🔥 Nhanh hơn `%.2fx`** |" % [
+		b_ms, float(before_data.get("avg_fps", 0.0)), m_ms, float(mobile_075_data.get("avg_fps", 0.0)), b_ms / m_ms
+	])
+	md.append("")
+	md.append("### 2. Chi Tiết 6 Góc Camera Chuẩn Trên Toàn Khuôn Viên")
+	md.append("")
+	md.append("| Góc Camera | Draw Calls (Trước -> Sau) | Giảm Draw Calls | Render ms (Trước -> Sau) | FPS (Trước -> Sau) | Tăng Tốc FPS |")
+	md.append("|---|---:|---:|---:|---:|---:|")
+
+	var b_views: Array = before_data.get("views", [])
+	var a_views: Array = after_data.get("views", [])
+	for idx in range(mini(b_views.size(), a_views.size())):
+		var bv: Dictionary = b_views[idx]
+		var av: Dictionary = a_views[idx]
+		var v_b_dc := maxi(int(bv["draw_calls"]), 1)
+		var v_a_dc := maxi(int(av["draw_calls"]), 1)
+		var v_b_ms := maxf(float(bv["frame_ms"]), 0.01)
+		var v_a_ms := maxf(float(av["frame_ms"]), 0.01)
+		md.append("| %s | `%d -> %d` | **`%.1fx`** | `%.2f -> %.2f ms` | `%.1f -> %.1f` | **`%.2fx`** |" % [
+			String(bv["title"]),
+			v_b_dc, v_a_dc, float(v_b_dc) / float(v_a_dc),
+			v_b_ms, v_a_ms,
+			float(bv["fps"]), float(av["fps"]),
+			v_b_ms / v_a_ms,
+		])
+	md.append("")
+
+	var md_file := FileAccess.open(OUT_DIR + "/BENCHMARK_REPORT.md", FileAccess.WRITE)
+	if md_file != null:
+		md_file.store_string("\n".join(md) + "\n")
+		md_file.close()
+	else:
+		push_error("[BENCHMARK] Cannot open BENCHMARK_REPORT.md for write!")

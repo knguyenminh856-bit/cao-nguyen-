@@ -3,18 +3,16 @@ extends "res://hd2d/core/gen.gd"
 ## Nhân vật kiêm bộ điều khiển đi bộ nhập vai 1.70 m (1 u = 1 m = 32 texels, Origin đáy chân (0,0,0), mặt trước +Z).
 ## Hỗ trợ: Toàn cảnh (0), Góc nhìn thứ nhất 1m7 (1), Góc nhìn thứ ba 1m7 (2), leo cầu thang 3 lầu & cầu nối JS WebGL2.
 
+
+var _side_bed_bounds: Dictionary = {}
+const SideBeds := preload("res://models/san_bai/khung_bon_cay/khung_bon_cay.gd")
 const Palette := preload("res://textures/cao_nguyen/blockout_palette.gd")
 
 const LEVELS_U_FLOOR: Array[float] = [0.45, 3.85, 7.25]
 const LEVELS_U_LANDING: Array[float] = [0.45, 2.15, 5.55]
-const WALK_OPEN_PTS: Array[Vector2] = [
-	Vector2(-15.80, -25.20),
-	Vector2(-35.60, -30.50),
-	Vector2(-45.572, 12.70),
-	Vector2(-35.60, 21.15),
-	Vector2(-6.625, 21.15),
-	Vector2(-6.625, 3.30),
-]
+var _west_ground: Node
+var _planter_ground: Node
+var _left_class_block: Node
 
 @export var body_height := 1.70:
 	set(v):
@@ -459,14 +457,16 @@ func _nearest_level(candidates: Array[float], cur_y: float) -> float:
 	return best
 
 
-func _dist_to_walk_polyline(xz: Vector2) -> float:
-	var min_d := 1e20
-	for i in range(WALK_OPEN_PTS.size() - 1):
-		var a: Vector2 = WALK_OPEN_PTS[i]
-		var b_pt: Vector2 = WALK_OPEN_PTS[i + 1]
-		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(xz, a, b_pt)
-		min_d = minf(min_d, xz.distance_to(closest))
-	return min_d
+# Local footprint and dimensions belong to the building prefab. The inexpensive
+# campus broad-phase avoids querying it anywhere outside the straight building.
+func _sample_straight_east_strip(xz: Vector2) -> float:
+	if xz.x < -6.65 or xz.x > -5.75 or xz.y < -26.45 or xz.y > 3.35:
+		return NAN
+	if not is_instance_valid(_left_class_block) and is_inside_tree():
+		_left_class_block = get_node_or_null(^"../CongTrinh/KhungToaThangTrai")
+	if is_instance_valid(_left_class_block) and _left_class_block.has_method("sample_east_apron_y"):
+		return _left_class_block.call("sample_east_apron_y", xz)
+	return NAN
 
 
 func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
@@ -484,13 +484,18 @@ func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
 		return 0.16
 	if x >= 49.7 and x <= 63.0 and z >= 5.7 and z <= 10.0:
 		return 0.16
-	if x >= 3.1 and x <= 16.1 and z >= 13.9 and z <= 21.2:
+	if SideBeds.side_bed_mask(x, z, _side_bed_bounds):
 		return 0.16
 	if x >= 24.0 and x <= 32.75 and z >= 13.9 and z <= 21.2 and xz.distance_to(Vector2(33.45, 17.55)) > 3.30:
 		return 0.16
 	if x >= 34.15 and x <= 42.2 and z >= 13.9 and z <= 21.2 and xz.distance_to(Vector2(33.45, 17.55)) > 3.30:
-		return 0.16
-	if x >= 49.9 and x <= 62.7 and z >= 13.9 and z <= 21.2:
+		if x >= 40.50 and z >= 19.50:
+			if not is_instance_valid(_planter_ground) and is_inside_tree():
+				_planter_ground = get_node_or_null(^"../CongTrinh/KhungBonCay")
+			if is_instance_valid(_planter_ground) and _planter_ground.has_method("sample_g6_corner_y"):
+				var height: float = _planter_ground.call("sample_g6_corner_y", xz)
+				if is_finite(height):
+					return height
 		return 0.16
 	if x >= 1.3 and x <= 20.15 and z >= 30.4 and z <= 35.55:
 		return 0.16
@@ -500,17 +505,6 @@ func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
 	# Bồn cây sát Tây nhà xe Đông
 	if x >= 62.20 and x <= 64.65 and z >= -19.49 and z <= 1.80:
 		return 0.14
-
-	# Sân thể dục bê tông chữ L (0.18) + cổng dốc Đông 2 nhịp Cửa 2 (0.07 <-> 0.106 <-> 0.18) + dốc Nam (0.18 <-> 0.028)
-	if x >= -46.60 and x <= -46.247 and z >= 11.90 and z <= 13.50:
-		if x <= -46.40:
-			return lerpf(0.106, 0.18, clampf((-46.40 - x) / 0.20, 0.0, 1.0))
-		return lerpf(0.07, 0.106, clampf((-46.247 - x) / 0.153, 0.0, 1.0))
-	if x >= -65.50 and x <= -57.25 and z >= 14.50 and z <= 15.80:
-		var tr_s := clampf((z - 14.50) / 1.30, 0.0, 1.0)
-		return lerpf(0.18, 0.028, tr_s)
-	if (x >= -66.20 and x <= -46.40 and z >= -29.30 and z <= -9.20) or (x >= -80.00 and x <= -46.40 and z >= -9.20 and z <= 14.70):
-		return 0.18
 
 	# Sảnh chính nhô trung tâm Tòa chữ U & bậc tam cấp trước sảnh (chỉ áp dụng ở tầng 1, tránh rơi xuyên tầng 2/3)
 	var in_portico := (x >= 30.40 and x <= 36.50 and z > -15.19 and z <= -10.80)
@@ -524,11 +518,11 @@ func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
 	if cur_y < 1.8:
 		if x > 17.00 and x < 50.00 and z > -15.19 and z <= 3.30:
 			var t_step := 0.0
-			if x <= 17.48:
-				t_step = maxf(t_step, clampf((17.48 - x) / 0.48, 0.0, 1.0))
-			elif x >= 49.52:
+			# The west wing has a longitudinal rail, not a stair ramp across the pavers.
+			if x >= 49.52 and (z <= -0.59 or (z >= -0.28 and z <= 2.82)):
 				t_step = maxf(t_step, clampf((x - 49.52) / 0.48, 0.0, 1.0))
-			if z <= -14.72 and (x < 30.40 or x > 36.50):
+			# IMG_5524: the bench-front band from X=21.50 to the portico is flat paving, not stairs.
+			if z <= -14.72 and (x < 21.50 or x > 36.50):
 				t_step = maxf(t_step, clampf((-14.72 - z) / 0.48, 0.0, 1.0))
 			if t_step > 0.0:
 				return lerpf(0.055, 0.45, t_step)
@@ -540,7 +534,9 @@ func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
 			if x > 59.40 and x <= 60.01:
 				return lerpf(0.028, 0.45, clampf((60.01 - x) / 0.61, 0.0, 1.0))
 		if x >= -6.58 and x <= -6.10 and ((z >= -25.63 and z <= -22.39) or (z >= -13.54 and z <= -9.56) or (z >= -0.71 and z <= 2.53)):
-			return lerpf(0.028, 0.45, clampf((-6.10 - x) / 0.48, 0.0, 1.0))
+			var step_y := lerpf(0.028, 0.45, clampf((-6.10 - x) / 0.48, 0.0, 1.0))
+			var strip_y := _sample_straight_east_strip(xz)
+			return maxf(step_y, strip_y) if is_finite(strip_y) else step_y
 		if x >= -8.62 and x <= -7.02:
 			if z >= -26.49 and z < -26.03:
 				return lerpf(0.028, 0.45, clampf((z + 26.49) / 0.46, 0.0, 1.0))
@@ -638,12 +634,31 @@ func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
 	if x >= -16.83 and x < -15.70 and z >= -26.15 and z <= 3.05:
 		return 0.118
 
-	# Lối đi gạch đỏ tuyến hở khu Tây (0.07), bao gồm phần loe nối Cửa 2 Sân thể dục & nhánh ngang trung tâm
-	var in_west_gate_flare := (x >= -46.40 and x <= -45.572 and z >= 11.85 and z <= 13.55)
-	var branch_closest: Vector2 = Geometry2D.get_closest_point_to_segment(xz, Vector2(-15.80, -11.55), Vector2(-40.30, -11.55))
-	var on_west_branch := xz.distance_to(branch_closest) <= 0.825
-	if in_west_gate_flare or on_west_branch or _dist_to_walk_polyline(xz) <= 0.825:
-		return 0.07
+	# Other building levels and staircases above remain authoritative.
+	if cur_y < 1.8:
+		if x >= 59.45 and x <= 61.95 and z >= -26.26 and z < -0.59:
+			if not is_instance_valid(_west_ground) and is_inside_tree():
+				_west_ground = get_node_or_null(^"../CongTrinh/KhungSanDuong")
+			if is_instance_valid(_west_ground) and _west_ground.has_method("sample_u_east_dirt_y"):
+				var east_y: float = _west_ground.call("sample_u_east_dirt_y", xz)
+				if is_finite(east_y):
+					return east_y
+		var apron_y := _sample_straight_east_strip(xz)
+		if is_finite(apron_y):
+			return apron_y
+
+	# The western outdoor ground is the generated surface itself. Keep building and
+	# stair cases above this point authoritative; do not create a second route model.
+	if x >= -83.80 and x <= -6.10 and z >= -35.80 and z <= 35.70:
+		if not is_instance_valid(_west_ground) and is_inside_tree():
+			_west_ground = get_node_or_null(^"../CongTrinh/KhungSanDuong")
+		if is_instance_valid(_west_ground) and _west_ground.has_method("sample_west_surface_y"):
+			var height: float = _west_ground.call("sample_west_surface_y", xz)
+			if is_finite(height):
+				return height
+		# Standalone preview or before the prefab's deferred build: safe flat fallback.
+		if (x >= -66.20 and x <= -46.40 and z >= -29.30 and z <= -9.20) or (x >= -80.00 and x <= -46.40 and z >= -9.20 and z <= 14.70):
+			return 0.18
 
 	# Thềm bê tông Nhà bảo vệ (0.055)
 	if x >= 20.46 and x <= 26.74 and z >= 31.65 and z <= 36.24:
@@ -651,6 +666,13 @@ func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
 
 	# Sân gạch đỏ lòng chữ U + mương đan phẳng liền mạch (0.055)
 	if (x >= 17.0 and x <= 50.0 and z >= -15.2 and z <= 3.3) or (x >= 18.0 and x <= 48.65 and z > 3.3 and z <= 13.9):
+		if cur_y < 1.8:
+			if not is_instance_valid(_west_ground) and is_inside_tree():
+				_west_ground = get_node_or_null(^"../CongTrinh/KhungSanDuong")
+			if is_instance_valid(_west_ground) and _west_ground.has_method("sample_u_tree_well_y"):
+				var well_y: float = _west_ground.call("sample_u_tree_well_y", xz)
+				if is_finite(well_y):
+					return well_y
 		return 0.055
 
 	# Vỉa hè lát gạch đỏ & bó vỉa ngoài hàng rào Nam hai bên cổng chính (0.038)
@@ -663,8 +685,75 @@ func _sample_campus_floor_y(xz: Vector2, cur_y: float) -> float:
 	return 0.0
 
 
+# West ground-floor railing, world coordinates: mesh centered x=16.81,
+# seat half-depth .215, radius allowance .18; terminal white columns cap each end.
+# Use the segment intersection, not just its end, so fast diagonal steps cannot tunnel.
+func _slide_west_u_rail(prev: Vector2, next: Vector2) -> Vector2:
+	var lo := Vector2(16.415,-15.57)
+	var hi := Vector2(17.205,3.29)
+	return _slide_local_barrier(prev,next,lo,hi)
+
+func _slide_local_barrier(prev: Vector2,next: Vector2,lo: Vector2,hi: Vector2) -> Vector2:
+	var move := next - prev
+	var out := next
+	if absf(move.x) > 0.000001:
+		var test_x := lo.x if move.x > 0 else hi.x
+		var tx := (test_x-prev.x)/move.x
+		if tx >= 0.0 and tx <= 1.0:
+			var cross_z := prev.y+tx*move.y
+			if cross_z >= lo.y and cross_z <= hi.y:
+				out.x = test_x
+	if absf(move.y) > 0.000001:
+		var test_z := lo.y if move.y > 0 else hi.y
+		var tz := (test_z-prev.y)/move.y
+		if tz >= 0.0 and tz <= 1.0:
+			var cross_x := prev.x+tz*move.x
+			if cross_x >= lo.x and cross_x <= hi.x:
+				out.y = test_z
+	return out
+
+
+# Only the three registered pieces by the west L planter. Derive the contacts
+# from the instances' actual poses and sizes; keep the paving/drain traversable.
+func _slide_l_table_set(prev: Vector2, target: Vector2) -> Vector2:
+	if not is_inside_tree():
+		return target
+	var result := target
+	for prop: Node in get_tree().get_nodes_in_group("courtyard_l_table_furniture"):
+		if not prop is Node3D:
+			continue
+		var f := prop as Node3D
+		if f.get_meta("round_top",false):
+			var center := Vector2(f.global_position.x,f.global_position.z)
+			var r := float(f.get("table_length"))*0.5+0.18
+			var delta := result-prev
+			var q := prev-center
+			var aa := delta.length_squared()
+			var bb := q.dot(delta)
+			var disc := bb*bb-aa*(q.length_squared()-r*r)
+			if aa>0.000001 and bb<0 and disc>=0:
+				var hit_t := (-bb-sqrt(disc))/aa
+				if hit_t >= -0.0001 and hit_t<=1.0:
+					var hit := prev+clampf(hit_t,0,1)*delta
+					var n := (hit-center).normalized()
+					result=hit+(result-hit).slide(n)
+		else:
+			var pp := f.to_local(Vector3(prev.x,f.global_position.y,prev.y))
+			var np := f.to_local(Vector3(result.x,f.global_position.y,result.y))
+			var hw := float(f.get("bench_length"))*0.5+0.18/f.global_basis.x.length()
+			var hd := 0.26+0.18/f.global_basis.z.length()
+			var p := _slide_local_barrier(Vector2(pp.x,pp.z),Vector2(np.x,np.z),Vector2(-hw,-hd),Vector2(hw,hd))
+			var w := f.to_global(Vector3(p.x,0.0,p.y))
+			result=Vector2(w.x,w.z)
+	return result
+
 func _clamp_campus_walk_xz(prev_xz: Vector2, next_xz: Vector2, cur_y: float) -> Vector2:
-	var res := next_xz
+	var res := _slide_west_u_rail(prev_xz,next_xz) if cur_y < 1.8 else next_xz
+	# Recessed east court gate (x=50.93), right half of the portal only.
+	if cur_y < 1.8 and maxf(prev_xz.x,res.x) >= 50.70 and minf(prev_xz.x,res.x) <= 51.16:
+		res=_slide_local_barrier(prev_xz,res,Vector2(50.70,0.53),Vector2(51.16,3.06))
+	if cur_y<1.15 and maxf(res.x,prev_xz.x)>19.8 and minf(res.x,prev_xz.x)<22.9 and maxf(res.y,prev_xz.y)>-4.4 and minf(res.y,prev_xz.y)<-1.8:
+		res=_slide_l_table_set(prev_xz,res)
 	var in_u_prev := (prev_xz.x >= 7.50 and prev_xz.x <= 59.40 and prev_xz.y >= -26.20 and prev_xz.y <= 3.30)
 	if cur_y > 1.8 and in_u_prev:
 		# Tường bao ngoài Tòa chữ U trên tầng 2 & 3 (giữ người chơi bên trong khối nhà)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=39 format=3]
+[gd_scene load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://hd2d/rig.gd" id="1_rig"]
 [ext_resource type="PackedScene" path="res://hd2d/prefabs/terrain.tscn" id="2_terrain"]
@@ -37,7 +37,11 @@
 [ext_resource type="PackedScene" path="res://models/dao_cu_san_truong/cot_den_san_vuon_1_cau/cot_den_san_vuon_1_cau.tscn" id="36_cot_den_1_cau"]
 [ext_resource type="PackedScene" path="res://models/dao_cu_san_truong/mo_neo_cap_dien_be_tong/mo_neo_cap_dien_be_tong.tscn" id="37_mo_neo_cap_dien"]
 [ext_resource type="PackedScene" path="res://models/cay_coi/cay_tram_keo_hang_rao/cay_tram_keo_hang_rao.tscn" id="38_cay_tram_keo"]
+[ext_resource type="PackedScene" path="res://models/dao_cu_san_truong/bang_tin_mai_ton_san_truong/bang_tin_mai_ton_san_truong.tscn" id="40_bang_tin_u"]
+[ext_resource type="PackedScene" path="res://models/cay_coi/chau_su_trang_cay_kim_tien/chau_su_trang_cay_kim_tien.tscn" id="41_chau_trang_u"]
 [ext_resource type="PackedScene" path="res://models/cay_coi/cay_mit_vuon_truong/cay_mit_vuon_truong.tscn" id="39_cay_mit"]
+
+[ext_resource type="PackedScene" path="res://models/dao_cu_san_truong/ban_da_granito_san_truong/ban_da_granito_san_truong.tscn" id="42_table_l"]
 
 [node name="TruongCaoNguyen" type="Node3D"]
 script = ExtResource("1_rig")
@@ -70,103 +74,32 @@ position = Vector3(32.15, 0.0, 6.0)
 
 [node name="CayXanhTruong" type="Node3D" parent="."]
 
-[node name="BuiTracCau_DaoTron_01" parent="CayXanhTruong" instance=ExtResource("16_bui_trac_cau")]
-position = Vector3(34.64, 0.25, 17.94)
-rotation = Vector3(0.0, 0.35, 0.0)
-scale = Vector3(0.68, 0.65, 0.68)
-snap_to_ground = false
-bush_height = 1.05
-canopy_radius = 0.65
-seed_val = 5392
-
-[node name="BuiTracCau_DaoTron_03" parent="CayXanhTruong" instance=ExtResource("16_bui_trac_cau")]
-position = Vector3(32.14, 0.25, 17.98)
-rotation = Vector3(0.0, 2.3, 0.0)
-scale = Vector3(0.74, 0.72, 0.74)
-snap_to_ground = false
-bush_height = 1.10
-canopy_radius = 0.68
-seed_val = 5393
-
-[node name="BuiTracCau_DaoTron_05" parent="CayXanhTruong" instance=ExtResource("16_bui_trac_cau")]
-position = Vector3(34.24, 0.25, 16.37)
-rotation = Vector3(0.0, 5.2, 0.0)
-scale = Vector3(0.60, 0.58, 0.60)
-snap_to_ground = false
-bush_height = 0.98
-canopy_radius = 0.62
-seed_val = 5394
-
-[node name="HoaDaoTron_Goc_01" parent="CayXanhTruong" instance=ExtResource("17_chau_hoa_giay")]
-position = Vector3(33.10, 0.24, 17.95)
-rotation = Vector3(0.0, 0.8, 0.0)
-scale = Vector3(0.75, 0.72, 0.75)
-snap_to_ground = false
-show_pot = false
-seed_val = 5285
-
-[node name="HoaDaoTron_Goc_02" parent="CayXanhTruong" instance=ExtResource("17_chau_hoa_giay")]
-position = Vector3(33.85, 0.24, 17.85)
-rotation = Vector3(0.0, 2.3, 0.0)
-scale = Vector3(0.75, 0.72, 0.75)
-snap_to_ground = false
-show_pot = false
-seed_val = 5286
-
-[node name="HoaDaoTron_Goc_03" parent="CayXanhTruong" instance=ExtResource("17_chau_hoa_giay")]
-position = Vector3(33.35, 0.24, 17.05)
-rotation = Vector3(0.0, 4.1, 0.0)
-scale = Vector3(0.75, 0.72, 0.75)
-snap_to_ground = false
-show_pot = false
-seed_val = 5287
-
-[node name="HoaDaoTron_TayBac" parent="CayXanhTruong" instance=ExtResource("17_chau_hoa_giay")]
-position = Vector3(32.05, 0.25, 16.95)
-rotation = Vector3(0.0, 1.2, 0.0)
-snap_to_ground = false
-show_pot = false
-tree_height = 1.32
-canopy_radius = 0.82
-seed_val = 5288
-
-[node name="BuiNguyetQue_DaoTron_DongBac" parent="CayXanhTruong" instance=ExtResource("10_bui_nguyet_que")]
-position = Vector3(34.80, 0.25, 17.00)
-rotation = Vector3(0.0, 0.9, 0.0)
-snap_to_ground = false
-bush_height = 1.25
-canopy_radius = 0.82
-seed_val = 5324
-
-[node name="VienChuoiNgoc_DaoTron_TayNam" parent="CayXanhTruong" instance=ExtResource("34_vien_chuoi_ngoc")]
-position = Vector3(32.30, 0.24, 18.65)
-rotation = Vector3(0.0, -0.65, 0.0)
-snap_to_ground = false
-length_x = 1.25
-depth_z = 0.46
-seed_val = 5325
-
-[node name="VienChuoiNgoc_DaoTron_Nam" parent="CayXanhTruong" instance=ExtResource("34_vien_chuoi_ngoc")]
-position = Vector3(33.45, 0.24, 19.25)
-rotation = Vector3(0.0, 0.0, 0.0)
-snap_to_ground = false
-length_x = 1.35
-depth_z = 0.46
-seed_val = 5326
-
-[node name="VienChuoiNgoc_DaoTron_DongNam" parent="CayXanhTruong" instance=ExtResource("34_vien_chuoi_ngoc")]
-position = Vector3(34.50, 0.24, 18.70)
-rotation = Vector3(0.0, 0.65, 0.0)
-snap_to_ground = false
-length_x = 1.25
-depth_z = 0.46
-seed_val = 5327
-
 [node name="CayCauVua_SanhU_Tay" parent="CayXanhTruong" instance=ExtResource("18_cay_cau_vua")]
-position = Vector3(28.45, 0.055, -13.65)
+position = Vector3(28.45, -0.035, -13.15)
+metadata/field_anchor = "IMG_5523/5524/5525/5526: near palm inside west portico bed."
 scale = Vector3(0.60, 0.72, 0.60)
 snap_to_ground = false
 seed_val = 5398
+
+[node name="CayCauCanh_BonSanhUTay_Giua" parent="CayXanhTruong" instance=ExtResource("29_cay_cau_canh")]
+position = Vector3(24.22, -0.035, -13.14)
+rotation = Vector3(0, 1.29, 0)
+snap_to_ground = false
+tree_height = 7.35
+canopy_radius = 1.24
+trunk_radius = 0.12
+seed_val = 5524
+metadata/field_anchor = "IMG_5524/5526 middle palm. Relative spacing fitted from photos."
+
+[node name="CayCauCanh_BonSanhUTay_Cuoi" parent="CayXanhTruong" instance=ExtResource("29_cay_cau_canh")]
+position = Vector3(19.95, -0.035, -13.10)
+rotation = Vector3(0, -0.66, 0)
+snap_to_ground = false
+tree_height = 7.10
+canopy_radius = 1.19
+trunk_radius = 0.106
+seed_val = 5526
+metadata/field_anchor = "IMG_5524/5526 rearmost palm in same soil bed; not the square-well shade tree."
 
 [node name="CayCauVua_SanhU_Dong" parent="CayXanhTruong" instance=ExtResource("18_cay_cau_vua")]
 position = Vector3(38.45, 0.055, -13.65)
@@ -174,6 +107,22 @@ rotation = Vector3(0.0, 1.1, 0.0)
 scale = Vector3(0.60, 0.72, 0.60)
 snap_to_ground = false
 seed_val = 5399
+
+[node name="CaySanh_SanDoTay" parent="CayXanhTruong" instance=ExtResource("19_cay_sanh")]
+position = Vector3(23.60, 0.026, -6.40)
+rotation = Vector3(0.0, 0.38, 0.0)
+snap_to_ground = false
+seed_val = 5264
+tree_height = 11.0
+metadata/field_anchor = "IMG_5235/5236/5264; G14. West square soil well; approximate center."
+
+[node name="CaySanh_SanDoDong" parent="CayXanhTruong" instance=ExtResource("19_cay_sanh")]
+position = Vector3(43.00, 0.026, -7.55)
+rotation = Vector3(0.0, -0.57, 0.0)
+snap_to_ground = false
+seed_val = 5312
+tree_height = 11.0
+metadata/field_anchor = "IMG_5309/5312/5313; G14/G17. East square soil well; approximate center."
 
 [node name="CaySanh_G2_Dong" parent="CayXanhTruong" instance=ExtResource("19_cay_sanh")]
 position = Vector3(14.5, 0.11, 8.35)
@@ -255,22 +204,6 @@ bush_height = 1.25
 canopy_radius = 0.88
 seed_val = 5329
 
-[node name="VienChuoiNgoc_G5_MuiDongNam_01" parent="CayXanhTruong" instance=ExtResource("34_vien_chuoi_ngoc")]
-position = Vector3(31.85, 0.11, 20.55)
-rotation = Vector3(0.0, 0.55, 0.0)
-snap_to_ground = false
-length_x = 1.15
-depth_z = 0.48
-seed_val = 5330
-
-[node name="VienChuoiNgoc_G5_MuiDongNam_02" parent="CayXanhTruong" instance=ExtResource("34_vien_chuoi_ngoc")]
-position = Vector3(32.25, 0.11, 19.85)
-rotation = Vector3(0.0, 1.05, 0.0)
-snap_to_ground = false
-length_x = 1.05
-depth_z = 0.48
-seed_val = 5331
-
 [node name="CayBongMat_G6" parent="CayXanhTruong" instance=ExtResource("24_cay_bong_mat")]
 position = Vector3(40.45, 0.11, 20.05)
 rotation = Vector3(0.0, 1.8, 0.0)
@@ -302,11 +235,11 @@ canopy_radius = 0.70
 seed_val = 5396
 
 [node name="BuiNguyetQue_G6_MuiTayNam" parent="CayXanhTruong" instance=ExtResource("10_bui_nguyet_que")]
-position = Vector3(35.75, 0.11, 19.25)
+position = Vector3(37.18, 0.108, 19.13)
 rotation = Vector3(0.0, 0.5, 0.0)
 snap_to_ground = false
-bush_height = 1.45
-canopy_radius = 1.05
+bush_height = 1.20
+canopy_radius = 0.80
 seed_val = 5332
 
 [node name="BuiNguyetQue_G6_Giua" parent="CayXanhTruong" instance=ExtResource("10_bui_nguyet_que")]
@@ -320,14 +253,6 @@ position = Vector3(37.75, 0.11, 15.50)
 rotation = Vector3(0.0, 0.5, 0.0)
 snap_to_ground = false
 seed_val = 5329
-
-[node name="VienChuoiNgoc_G6_MuiTayNam" parent="CayXanhTruong" instance=ExtResource("34_vien_chuoi_ngoc")]
-position = Vector3(34.85, 0.11, 20.55)
-rotation = Vector3(0.0, -0.55, 0.0)
-snap_to_ground = false
-length_x = 1.15
-depth_z = 0.48
-seed_val = 5334
 
 [node name="VienChuoiNgoc_G6_DongNam" parent="CayXanhTruong" instance=ExtResource("34_vien_chuoi_ngoc")]
 position = Vector3(40.90, 0.11, 20.55)
@@ -405,7 +330,7 @@ snap_to_ground = false
 seed_val = 5337
 
 [node name="CayThongBachTan_G7_Nam" parent="CayXanhTruong" instance=ExtResource("27_cay_thong")]
-position = Vector3(61.60, 0.11, 19.40)
+position = Vector3(59.50, 0.108, 17.48)
 rotation = Vector3(0.0, 2.1, 0.0)
 snap_to_ground = false
 seed_val = 5338
@@ -846,21 +771,23 @@ canopy_radius = 3.3
 seed_val = 5427
 
 [node name="CayBongMat_NgaBaT_HaiThan" parent="CayXanhTruong" instance=ExtResource("24_cay_bong_mat")]
-position = Vector3(-38.2, 0.0, -4.65)
+position = Vector3(-35.90, 0.009, -5.42)
 rotation = Vector3(0.0, 1.85, 0.0)
 scale = Vector3(0.98, 0.94, 0.98)
 snap_to_ground = false
-tree_height = 6.8
+tree_height = 7.9
+trunk_radius = 0.35
 canopy_radius = 2.45
 seed_val = 5428
 
 [node name="CayDaReBanh_VuonTay" parent="CayXanhTruong" instance=ExtResource("33_cay_da")]
-position = Vector3(-25.6, 0.0, -4.8)
+position = Vector3(-31.15, 0.009, -9.40)
 rotation = Vector3(0.0, -0.65, 0.0)
 scale = Vector3(1.04, 1.02, 1.04)
 snap_to_ground = false
 tree_height = 10.8
-canopy_radius = 4.1
+canopy_radius = 3.45
+trunk_radius = 0.33
 seed_val = 5429
 
 [node name="CayMit_VuonTay_Nam" parent="CayXanhTruong" instance=ExtResource("39_cay_mit")]
@@ -1147,11 +1074,12 @@ seed_val = 5519
 [node name="VatPhamNho" type="Node3D" parent="."]
 
 [node name="TruBongRo_Bac" parent="VatPhamNho" instance=ExtResource("12_tru_bong_ro")]
-position = Vector3(-56.55, 0.18, -5.63)
+position = Vector3(-47.85, 0.18, -7.03)
+rotation = Vector3(0.0, -1.570796, 0.0)
 snap_to_ground = false
 
 [node name="TruBongRo_Nam" parent="VatPhamNho" instance=ExtResource("12_tru_bong_ro")]
-position = Vector3(-56.55, 0.18, 11.23)
+position = Vector3(-53.54, 0.183, 11.05)
 rotation = Vector3(0.0, 3.14159, 0.0)
 snap_to_ground = false
 
@@ -1165,13 +1093,9 @@ position = Vector3(-72.5, 0.18, 2.9)
 rotation = Vector3(0.0, 0.0, 0.0)
 snap_to_ground = false
 
-[node name="CotLuoiBongChuyen_SanRo" parent="VatPhamNho" instance=ExtResource("11_cot_luoi_bc")]
-position = Vector3(-56.55, 0.18, 2.8)
-rotation = Vector3(0.0, 0.0, 0.0)
-snap_to_ground = false
-
 [node name="TruBongRo_SanTay_Bac" parent="VatPhamNho" instance=ExtResource("12_tru_bong_ro")]
-position = Vector3(-72.5, 0.18, -5.8)
+position = Vector3(-62.33, 0.18, -8.55)
+rotation = Vector3(0.0, 0.47, 0.0)
 snap_to_ground = false
 
 [node name="CotDen_KhuTay_01" parent="VatPhamNho" instance=ExtResource("36_cot_den_1_cau")]
@@ -1225,6 +1149,97 @@ snap_to_ground = false
 bench_style = 0
 granito_tone = 0
 
+[node name="GheDa_SanUDong_01" parent="VatPhamNho" instance=ExtResource("26_ghe_da")]
+position = Vector3(48.34, 0.040, -11.8)
+rotation = Vector3(0, -1.54, 0)
+snap_to_ground = false
+bench_length = 1.45
+bench_style = 2
+granito_tone = 0
+
+[node name="GheDa_SanUDong_02" parent="VatPhamNho" instance=ExtResource("26_ghe_da")]
+position = Vector3(48.43, 0.040, -9.65)
+rotation = Vector3(0, -1.61, 0)
+snap_to_ground = false
+bench_length = 1.48
+bench_style = 2
+granito_tone = 0
+
+[node name="GheDa_SanUDong_03" parent="VatPhamNho" instance=ExtResource("26_ghe_da")]
+position = Vector3(48.21, 0.040, -6.79)
+rotation = Vector3(0, -1.7, 0)
+snap_to_ground = false
+bench_length = 1.42
+bench_style = 2
+granito_tone = 1
+
+[node name="GheDa_SanUDong_04" parent="VatPhamNho" instance=ExtResource("26_ghe_da")]
+position = Vector3(48.36, 0.040, -3.94)
+rotation = Vector3(0, -1.5, 0)
+snap_to_ground = false
+bench_length = 1.49
+bench_style = 2
+granito_tone = 0
+
+[node name="GheDa_SanUDong_05" parent="VatPhamNho" instance=ExtResource("26_ghe_da")]
+position = Vector3(48.36, 0.040, -1.72)
+rotation = Vector3(0, -1.56, 0)
+snap_to_ground = false
+bench_length = 1.43
+bench_style = 2
+granito_tone = 0
+
+[node name="BangTinMaiDo_GocTraiSanhU" parent="VatPhamNho" instance=ExtResource("40_bang_tin_u")]
+position = Vector3(21.26, 0.040, -9.48)
+rotation = Vector3(0, 1.5707963, 0)
+snap_to_ground = false
+rose_center_panel = true
+metadata/field_anchor = "IMG_5523/5525/5526 roofed board in front of west wing, facing the portico; offset approximate."
+
+[node name="BanTron_LeBonL" parent="VatPhamNho" groups=["courtyard_l_table_furniture"] instance=ExtResource("42_table_l")]
+position = Vector3(21.35, 0.040, -3.00)
+snap_to_ground = false
+round_lidar_variant = true
+table_length = 0.96
+table_height = 0.65
+slab_thickness = 0.046
+metadata/round_top = true
+metadata/field_anchor = "LiDAR f780/840/855: one green-grey round table on pavers past the board; placement from paving-plane registration, not a surveyed point."
+
+[node name="GheSang_LeBonL" parent="VatPhamNho" groups=["courtyard_l_table_furniture"] instance=ExtResource("26_ghe_da")]
+position = Vector3(22.03, 0.040, -3.55)
+rotation = Vector3(0,-0.891,0)
+scale = Vector3(0.66,1,1)
+snap_to_ground = false
+bench_length = 0.90
+bench_style = 2
+granito_tone = 0
+
+[node name="GheXam_LeBonL" parent="VatPhamNho" groups=["courtyard_l_table_furniture"] instance=ExtResource("26_ghe_da")]
+position = Vector3(20.56, 0.040, -2.89)
+rotation = Vector3(0,1.71,0)
+scale = Vector3(0.70,1,1)
+snap_to_ground = false
+bench_length = 0.90
+bench_style = 2
+granito_tone = 1
+
+[node name="ChauSuTrang_BonSanhUTay_01" parent="VatPhamNho" instance=ExtResource("41_chau_trang_u")]
+position = Vector3(26.55, 0.040, -11.61)
+rotation = Vector3(0, 0.24, 0)
+snap_to_ground = false
+total_height = 0.87
+seed_val = 5523
+
+[node name="ChauSuTrang_BonSanhUTay_02" parent="VatPhamNho" instance=ExtResource("41_chau_trang_u")]
+position = Vector3(22.55, 0.040, -11.64)
+rotation = Vector3(0, -0.72, 0)
+snap_to_ground = false
+total_height = 0.76
+canopy_radius = 0.26
+stem_count = 7
+seed_val = 5525
+
 [node name="BangPanoTrang_G5_Dong" parent="VatPhamNho" instance=ExtResource("35_bang_pano")]
 position = Vector3(29.35, 0.11, 19.85)
 rotation = Vector3(0.0, 1.38, 0.0)
@@ -1244,7 +1259,7 @@ granito_tone = 1
 [node name="GheDa_G6_Tay" parent="VatPhamNho" instance=ExtResource("26_ghe_da")]
 position = Vector3(38.95, 0.028, 21.52)
 snap_to_ground = false
-bench_style = 1
+bench_style = 3
 granito_tone = 1
 
 [node name="GheDa_G6_Dong" parent="VatPhamNho" instance=ExtResource("26_ghe_da")]

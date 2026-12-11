@@ -9,6 +9,50 @@ extends "res://hd2d/core/gen.gd"
 
 const Palette := preload("res://textures/cao_nguyen/blockout_palette.gd")
 
+# Mirrored owner-approved right trapezoids. All values are campus X/Z metres.
+# Broad side faces the U; the north/south path offsets and curb Z are unchanged.
+const SIDE_BED_REFLECT_X2 := 66.9
+const SIDE_BED_WEST: Array[Vector2] = [Vector2(2.65,13.9), Vector2(16.55,13.9),
+	Vector2(16.55,21.2), Vector2(9.75,21.2)]
+const SIDE_BED_OLD_W: Array[Vector2] = [Vector2(3.1,13.9),Vector2(16.1,13.9),Vector2(16.1,21.2),Vector2(8.6,21.2),Vector2(3.1,15.2)]
+const SIDE_BED_OLD_E: Array[Vector2] = [Vector2(49.9,13.9),Vector2(62.7,13.9),Vector2(62.7,15.2),Vector2(57.2,21.2),Vector2(49.9,21.2)]
+
+static func side_bed_corners(east: bool, original: bool = false) -> Array[Vector2]:
+	if original:
+		return SIDE_BED_OLD_E if east else SIDE_BED_OLD_W
+	if not east:
+		return SIDE_BED_WEST
+	var right: Array[Vector2] = []
+	for i in range(SIDE_BED_WEST.size() - 1, -1, -1):
+		var v: Vector2 = SIDE_BED_WEST[i]
+		right.append(Vector2(SIDE_BED_REFLECT_X2 - v.x, v.y))
+	return right
+
+static func side_bed_radii(east: bool, original: bool = false) -> Array:
+	if original:
+		return [0.90, 0.90, 1.15, 1.15, 0.90] if east else [0.90, 0.90, 0.90, 1.15, 1.15]
+	return [1.15, 0.90, 0.90, 0.90] if east else [0.90, 0.90, 0.90, 1.15]
+
+static func side_bed_outline(east: bool, original: bool = false, cache: Dictionary = {}) -> PackedVector2Array:
+	var key := int(east) + 2 * int(original)
+	if not cache.has(key):
+		cache[key] = PackedVector2Array(_build_filleted_ring(side_bed_corners(east, original), side_bed_radii(east, original), 0.0, 14))
+	return cache[key]
+
+# Only the swept visible edge is authorized to change. Keep pre-existing
+# helper behavior outside BOTH actual footprints; correcting unrelated old
+# box corners would alter more area than the owner approved.
+static func side_bed_mask(x: float, z: float, cache: Dictionary = {}) -> bool:
+	if z < 13.9 or z > 21.2 or x < 2.65 or x > 64.25 or (x > 16.55 and x < 49.9):
+		return false
+	var east := x > 33.45
+	var p := Vector2(x, z)
+	if Geometry2D.is_point_in_polygon(p, side_bed_outline(east, false, cache)):
+		return true
+	if Geometry2D.is_point_in_polygon(p, side_bed_outline(east, true, cache)):
+		return false
+	return (x >= 49.9 and x <= 62.7) if east else (x >= 3.1 and x <= 16.1)
+
 const ORIGIN_W := Vector2(32.15, 6.00)
 const ROUNDABOUT_W := Vector2(33.45, 17.55)
 
@@ -123,7 +167,7 @@ const CENTER_GRASS_CROWN_COL := Color(0.98, 1.0, 0.96)
 	set(v):
 		center_curb_width = clampf(v, 0.10, 0.80)
 		_queue()
-@export var center_curb_height := 0.32:
+@export var center_curb_height := 0.34:
 	set(v):
 		center_curb_height = clampf(v, 0.12, 0.80)
 		_queue()
@@ -179,7 +223,18 @@ func _w2l(xw: float, zw: float) -> Vector2:
 	return Vector2(xw - ORIGIN_W.x, zw - ORIGIN_W.y)
 
 
+# G17: an owner-confirmed slight lift only at the exposed G6 southeast corner.
+# Keep bases, planting surface and adjacent curbs unchanged.
+const G6_SE_CORNER_W := Vector2(42.20, 21.20)
+const G6_SE_RIM_LIFT := 0.020
+var _grading_g6_rim := false
+
 func _v3(xz: Vector2, y: float) -> Vector3:
+	if _grading_g6_rim and y > grass_height:
+		var distance := (xz + ORIGIN_W).distance_to(G6_SE_CORNER_W)
+		var local_weight := 1.0 - smoothstep(0.70, 1.70, distance)
+		var top_weight := smoothstep(grass_height, maxf(curb_height, grass_height + 0.001), y)
+		y += G6_SE_RIM_LIFT * local_weight * top_weight
 	return Vector3(xz.x, y, xz.y)
 
 
@@ -218,7 +273,7 @@ func _dedup_closed_poly(pts: Array[Vector2], min_dist: float = 0.002) -> Array[V
 
 
 ## Tính bán kính bo hiệu dụng tại từng đỉnh của đa giác `poly`, tự cân đối khoảng tiếp tuyến trên cạnh ngắn.
-func _compute_fillet_base_radii(poly: Array[Vector2], radii: Variant) -> Array[float]:
+static func _compute_fillet_base_radii(poly: Array[Vector2], radii: Variant) -> Array[float]:
 	var n: int = poly.size()
 	var r_req: Array[float] = []
 	r_req.resize(n)
@@ -336,7 +391,7 @@ func fillet_closed_polygon(poly: Array[Vector2], radii: Variant, segs: int = 8) 
 
 
 ## Thu nhỏ đa giác khép kín (CW) vào trong khoảng `inset` theo phân giác góc ổn định số học.
-func _inset_poly_miter(outer_pts: Array[Vector2], inset: float, _max_curv_frac: float = 0.88) -> Array[Vector2]:
+static func _inset_poly_miter(outer_pts: Array[Vector2], inset: float, _max_curv_frac: float = 0.88) -> Array[Vector2]:
 	var count: int = outer_pts.size()
 	var n_out: Array[Vector2] = []
 	n_out.resize(count)
@@ -360,7 +415,7 @@ func _inset_poly_miter(outer_pts: Array[Vector2], inset: float, _max_curv_frac: 
 
 
 ## Sinh vòng đa giác đồng tâm tại mức lùi `inset` với số điểm cố định trên mỗi góc để 6 vòng khớp đỉnh 1-1 tuyệt đối (0% xoắn góc ở G8/G9).
-func _build_filleted_ring(local_raw_cw: Array[Vector2], radii: Variant, inset: float, segs: int) -> Array[Vector2]:
+static func _build_filleted_ring(local_raw_cw: Array[Vector2], radii: Variant, inset: float, segs: int) -> Array[Vector2]:
 	var n: int = local_raw_cw.size()
 	if n < 3:
 		return local_raw_cw.duplicate()
@@ -1439,7 +1494,9 @@ func _build_arc_ring(c: Vector2, x0_w: float, x1_w: float, z0_w: float, z1_w: fl
 	else:
 		# G6: Góc Đông-Bắc -> Góc Đông-Nam -> nose_bot_w -> Cung lõm R_arc -> nose_top_w đảo
 		ring_w.append_array(_sample_outer_corner(Vector2(x1_i, z0_i), Vector2(-1.0, 1.0), r_oc, -PI * 0.5, 0.0, corner_segments))
-		ring_w.append_array(_sample_outer_corner(Vector2(x1_i, z1_i), Vector2(-1.0, -1.0), r_oc, 0.0, PI * 0.5, corner_segments))
+		# G17: roll only the southeast corner, keeping both straight tangent edges.
+		var r_se := maxf(0.0, outer_corner_r + 0.20 - inset)
+		ring_w.append_array(_sample_outer_corner(Vector2(x1_i, z1_i), Vector2(-1.0, -1.0), r_se, 0.0, PI * 0.5, corner_segments))
 		ring_w.append_array(nose_bot_w)
 
 		var p_arc_start: Vector2 = nose_bot_w[nose_bot_w.size() - 1]
@@ -1478,7 +1535,9 @@ func _build_arc_planter(b_curb: Builder, b_grass: Builder, x0_w: float, x1_w: fl
 	var soil_r1: float = minf(ARC_AO_RING1, PLANTER_SOIL_BAND * 0.55)
 	var soil: Array[Vector2] = _build_arc_ring(c, x0_w, x1_w, z0_w, z1_w, east_cutout, outer_corner_r, r_arc, r_tip, r_throat, curb_width + soil_r1)
 	var core: Array[Vector2] = _build_arc_ring(c, x0_w, x1_w, z0_w, z1_w, east_cutout, outer_corner_r, r_arc, r_tip, r_throat, curb_width + PLANTER_SOIL_BAND)
+	_grading_g6_rim = not east_cutout
 	_emit_planter_rings(b_curb, b_grass, outer, bevel_out, bevel_in, inner, soil, core, curb_height, bw_out, bw_in, grass_height)
+	_grading_g6_rim = false
 
 
 ## Sinh trạm mặt cắt mũ đá tròn trung tâm tại góc `ang`: [p_soffit_in, p_out, p_bvo, p_bvi, p_in].
@@ -1564,11 +1623,92 @@ func _emit_center_cap_slice(
 	)
 
 
-## Bồn hoa tròn lớn xây cao tại tâm thế giới (33.45, +17.55), R_center = 2.40 u (48 đoạn mịn), cao y = 0.0 .. +0.32 u:
+## Bồn hoa tròn lớn xây cao tại tâm thế giới (33.45, +17.55), R_center = 2.40 u (48 đoạn mịn), cao theo center_curb_height:
 ## - Tầng 1: Chân đế vữa xi măng xám "xi_mang_xam" nhô rõ 2.4 cm khỏi mặt gạch, cao 0.062 u + gờ vát 45° lên 0.074 u, có viền AO tiếp giáp tại cốt đường +0.028 u.
 ## - Tầng 2: Thân trụ gạch thẻ đỏ cam "gach_op_cam" 48 đoạn mịn 4 dải chuyển sắc dọc Y (AO chân vữa -> gạch đỏ cam sáng rõ mạch vữa -> bóng đổ 2 tầng dưới gờ đua 5.0 cm).
 ## - Vành mũ đá "bo_via_da" rộng 0.18 u chia 24 đốt đá cong hướng tâm bằng mạch vữa rộng 2.6 cm (0% sọc lưới trục thế giới, gầm bottom = true, vát 2 cạnh).
 ## - Lòng cỏ "co_bon_cay" 48 đoạn mịn có pháp tuyến vòm 3D thực + 2 lớp Ring AO đất ẩm + lõi vòm 2 tầng đồng tâm mượt (0 cây/vật rời).
+# G14: a handful of uneven herbaceous stems, not bonsai topiary or a clipped ring.
+# A separate non-colliding mesh keeps these fine details out of ground ray queries.
+func _g14_sprig(b: Builder, base: Vector3, h: float, phase: float, bloom: int) -> void:
+	var tip := base + Vector3(cos(phase) * h * 0.23, h, sin(phase) * h * 0.27)
+	var up := (tip - base).normalized()
+	var right := up.cross(Vector3.FORWARD).normalized()
+	var frame := Basis(right, up, right.cross(up).normalized())
+	var stem := Color("#435138")
+	b.prism("sprig", Transform3D(frame, (base + tip) * 0.5), 5, h * 0.013, h * 0.009,
+		base.distance_to(tip), stem, Color("#5b6647"), true)
+	for j in 5:
+		var angle := phase + float(j) * 2.33
+		var direction := Vector3(cos(angle), 0.0, sin(angle))
+		var side := Vector3(-direction.z, 0.0, direction.x)
+		var start := base.lerp(tip, 0.21 + float(j) * 0.14)
+		var span := clampf(h * 0.37, 0.060, 0.165)
+		var mid := start + direction * span * 0.54 + Vector3.UP * span * 0.30
+		var end := start + direction * span + Vector3.UP * span * 0.42
+		var leaf := Color("#698441") if bloom == 2 else Color("#456b42")
+		b.quad("sprig", start, mid - side * span * 0.235, end, mid + side * span * 0.235,
+			Vector3.UP, leaf.darkened(0.18), leaf)
+		# Short lateral shoots and basal leaves make these read as leafy herbs,
+		# rather than upright wires, without closing the exposed soil between bases.
+		if j % 2 == 0:
+			var shoot := start + direction * span * 0.48 + Vector3.UP * span * 0.24
+			var far := shoot + direction * span * 0.84 + side * span * 0.45 + Vector3.UP * span * 0.55
+			var knuckle := shoot.lerp(far, 0.56)
+			b.quad("sprig", shoot, knuckle - side * span * 0.20, far, knuckle + side * span * 0.20,
+				Vector3.UP, leaf.darkened(0.12), leaf)
+		var basal := base + direction * span * 1.48 + Vector3.UP * span * (0.34 + 0.12 * float(j % 3))
+		var base_mid := base.lerp(basal, 0.54) + Vector3.UP * span * 0.23
+		b.quad("sprig", base, base_mid - side * span * 0.30, basal, base_mid + side * span * 0.30,
+			Vector3.UP, leaf.darkened(0.19), leaf)
+	if bloom <= 0:
+		return
+	var petal := Color("#bd3344") if bloom == 1 else Color("#c6a642")
+	for j in 5:
+		var t := phase + TAU * float(j) / 5.0
+		var v := Vector3(cos(t), 0, sin(t))
+		var w := Vector3(-v.z, 0, v.x)
+		var rad := 0.049 if bloom == 1 else 0.032
+		var m := tip + v * rad * 0.56 + Vector3.UP * rad * 0.54
+		b.quad("sprig", tip, m - w * rad * 0.37, tip + v * rad + Vector3.UP * rad * 0.85,
+			m + w * rad * 0.37, Vector3.UP, petal.darkened(0.10), petal)
+
+
+func _build_g14_field_planting(root: Node3D) -> void:
+	var b := Builder.new()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = 1.0
+	b.mats["sprig"] = mat
+	var c := _w2l(ROUNDABOUT_W.x, ROUNDABOUT_W.y)
+	var soil := minf(center_grass_height, center_curb_height - 0.055) - 0.006
+	# x, z (fraction of inner radius), height, bloom; the asymmetric pattern is
+	# illustrative. Photo establishes sparse planting, not surveyed stem positions.
+	var samples: Array[Vector4] = [
+		Vector4(-0.63, 0.08, 0.26, 2), Vector4(-0.58, 0.14, 0.19, 2),
+		Vector4(-0.37, -0.32, 0.61, 1), Vector4(-0.19, 0.35, 0.37, 0),
+		Vector4(0.08, -0.53, 0.72, 0), Vector4(0.36, -0.12, 0.57, 1),
+		Vector4(0.38, 0.40, 0.33, 1), Vector4(0.64, -0.27, 0.39, 0),
+		Vector4(0.01, 0.12, 0.49, 0)]
+	var r := maxf(0.25, center_island_radius - center_curb_width - 0.18)
+	for i in samples.size():
+		var a := samples[i]
+		var pos := Vector3(c.x + a.x * r, soil, c.y + a.y * r)
+		_g14_sprig(b, pos, a.z, float(i) * 2.17, int(a.w))
+		_g14_sprig(b, pos + Vector3(0.047, 0, -0.036), a.z * 0.66, float(i) * 2.17 + 2.2, 0)
+	# In the two adjacent beds the foreground growth is low and broken; no
+	# continuous hedge or additional tree. Keep discrete leaves off the walkway.
+	var sides: Array[Vector2] = [Vector2(30.12,20.23), Vector2(30.53,20.34),
+		Vector2(30.86,20.30), Vector2(36.20,20.42), Vector2(36.58,20.35)]
+	for i in sides.size():
+		var q := _w2l(sides[i].x, sides[i].y)
+		var pos := Vector3(q.x, 0.10, q.y)
+		_g14_sprig(b, pos, 0.19 + 0.04 * float(i % 3), 2.30 * float(i), 0)
+		_g14_sprig(b, pos + Vector3(0.085,0,0.03), 0.16, 1.43 * float(i), 0)
+	root.add_child(b.commit("HoaThuaG14", false))
+
+
 func _build_center_round_planter(b_curb: Builder, b_grass: Builder) -> void:
 	var c_loc: Vector2 = _w2l(ROUNDABOUT_W.x, ROUNDABOUT_W.y)
 	var r_out: float = center_island_radius
@@ -1695,13 +1835,13 @@ func _build_center_round_planter(b_curb: Builder, b_grass: Builder) -> void:
 		var n_dome0: Vector3 = (no3 * 0.015 + Vector3.UP).normalized()
 
 		b_grass.quad("dat_vien_bon_tron", _v3(ge0, y_soil_edge), _v3(ge1, y_soil_edge), _v3(ao1, y_soil_mid), _v3(ao0, y_soil_mid), n_ao1, CENTER_SOIL_EDGE, CENTER_SOIL_MID)
-		b_grass.quad("co_bon_cay", _v3(ao0, y_soil_mid), _v3(ao1, y_soil_mid), _v3(gc1, y_deck), _v3(gc0, y_deck), n_ao2, col_moss_outer, col_earth_outer)
-		b_grass.quad("co_bon_cay", _v3(gc0, y_deck), _v3(gc1, y_deck), _v3(dm1, y_dome_mid), _v3(dm0, y_dome_mid), n_dome1, col_earth_outer, col_dome_mid)
+		b_grass.quad("dat_vien_bon_tron", _v3(ao0, y_soil_mid), _v3(ao1, y_soil_mid), _v3(gc1, y_deck), _v3(gc0, y_deck), n_ao2, col_moss_outer, col_earth_outer)
+		b_grass.quad("dat_vien_bon_tron", _v3(gc0, y_deck), _v3(gc1, y_deck), _v3(dm1, y_dome_mid), _v3(dm0, y_dome_mid), n_dome1, col_earth_outer, col_dome_mid)
 		b_grass.tri(
-			"co_bon_cay",
+			"dat_vien_bon_tron",
 			[p_crown, _v3(dm0, y_dome_mid), _v3(dm1, y_dome_mid)],
 			[Vector3.UP, n_dome0, n_dome0], Builder.NO_UV,
-			[CENTER_GRASS_CROWN_COL, col_dome_mid, col_dome_mid]
+			[CENTER_SOIL_MID, col_dome_mid, col_dome_mid]
 		)
 
 	_build_round_planter_collar_outer(b_curb, c_loc, r_collar_mid, r_collar_bev, r_collar_out, y_collar_top, y_collar_lip, y_collar_bot, col_collar_top, col_collar_edge, col_collar_lip, col_collar_toe)
@@ -1930,7 +2070,37 @@ static func clear_caches() -> void:
 	pass
 
 
+# Only used inside the small G17 footprint. Query the two generated planter
+# surfaces, not a box: the rounded corner reveals pavement outside its edge.
+var _g6_contacts: Array[TriangleMesh] = []
+
+func sample_g6_corner_y(world_xz: Vector2) -> float:
+	if not is_instance_valid(_gen):
+		return NAN
+	if _g6_contacts.is_empty():
+		var trees: Array[TriangleMesh] = []
+		for name_in_gen: String in ["BoViaDa", "MatCoBonCay"]:
+			var mi := _gen.get_node_or_null(NodePath(name_in_gen)) as MeshInstance3D
+			if mi == null or mi.mesh == null:
+				return NAN
+			var tree := mi.mesh.generate_triangle_mesh()
+			if tree == null:
+				return NAN
+			trees.append(tree)
+		_g6_contacts = trees
+	var start := Vector3(world_xz.x, _gen.global_position.y + 2.0, world_xz.y)
+	var a := _gen.to_local(start)
+	var b := _gen.to_local(start + Vector3.DOWN * 4.0)
+	var floor_y := _gen.global_position.y + road_surface_y
+	for tree in _g6_contacts:
+		var hit := tree.intersect_segment(a, b)
+		if not hit.is_empty():
+			var at: Vector3 = hit["position"]
+			floor_y = maxf(floor_y, _gen.to_global(at).y)
+	return floor_y
+
 func _build(root: Node3D) -> void:
+	_g6_contacts.clear()
 	var b_curb := Builder.new()
 
 	# Mũ đá & thành bồn tròn trung tâm: xám hồng mốc & vữa/gạch hồng nâu đất cũ, pattern = 11 tắt sọc lưới X/Z
@@ -1976,7 +2146,7 @@ func _build(root: Node3D) -> void:
 	var b_grass := Builder.new()
 	b_grass.mats["dat_vien_bon_tron"] = Palette._smat(
 		0,
-		["#261e16", "#382c20", "#4b3b2a", "#5c4935"],
+		["#171913", "#24251b", "#303124", "#3d392b"],
 		{"rough": 0.95, "spec": 0.08, "bump": 0.34}
 	)
 	b_grass.mats["co_bon_cay"] = Palette._smat(
@@ -2000,16 +2170,8 @@ func _build(root: Node3D) -> void:
 	# 3. G3: Bồn chữ nhật trước đầu hồi Đông tòa chữ U — bo 4 góc R = 0.85 u
 	_build_rect_planter(b_curb, b_grass, 49.7, 63.0, 5.7, 10.0, 0.85)
 
-	# 4. G4: Đảo cỏ 5 cạnh vát góc Tây-Nam — cạnh Bắc Z = 13.9 thẳng hàng G5/G6/G7, 3 góc vuông R = 0.90 u, 2 đầu cạnh vát R = 1.15 u
-	var g4_pts: Array[Vector2] = [
-		Vector2(3.1, 13.9),
-		Vector2(16.1, 13.9),
-		Vector2(16.1, 21.2),
-		Vector2(8.6, 21.2),
-		Vector2(3.1, 15.2),
-	]
-	var g4_radii: Array[float] = [0.90, 0.90, 0.90, 1.15, 1.15]
-	_build_filleted_planter(b_curb, b_grass, g4_pts, g4_radii)
+	# G4: right trapezoid, registered as a mirrored pair.
+	_build_filleted_planter(b_curb, b_grass, side_bed_corners(false), side_bed_radii(false))
 
 	# 5. G5: Cánh cỏ trung tâm bên trái [24.0 .. 32.72] × [13.9 .. 21.2] ôm sát bồn tròn theo cung R_arc = 2.95 u
 	_build_arc_planter(b_curb, b_grass, 24.0, 32.72, 13.9, 21.2, true, 0.50)
@@ -2017,16 +2179,8 @@ func _build(root: Node3D) -> void:
 	# 6. G6: Cánh cỏ trung tâm bên phải [34.18 .. 42.2] × [13.9 .. 21.2] ôm sát bồn tròn theo cung R_arc = 2.95 u
 	_build_arc_planter(b_curb, b_grass, 34.18, 42.2, 13.9, 21.2, false, 0.50)
 
-	# 7. G7: Đảo cỏ 5 cạnh vát góc Đông-Nam — 3 góc vuông R = 0.90 u, 2 đầu cạnh vát R = 1.15 u
-	var g7_pts: Array[Vector2] = [
-		Vector2(49.9, 13.9),
-		Vector2(62.7, 13.9),
-		Vector2(62.7, 15.2),
-		Vector2(57.2, 21.2),
-		Vector2(49.9, 21.2),
-	]
-	var g7_radii: Array[float] = [0.90, 0.90, 1.15, 1.15, 0.90]
-	_build_filleted_planter(b_curb, b_grass, g7_pts, g7_radii)
+	# G7: right trapezoid, registered as a mirrored pair.
+	_build_filleted_planter(b_curb, b_grass, side_bed_corners(true), side_bed_radii(true))
 
 	# 8. G8: Dải bồn cỏ sát rào Nam bên trái Nhà bảo vệ [1.3 .. 20.15] × [30.4 .. 35.55], bo 4 góc R = 0.40 u
 	_build_rect_planter(b_curb, b_grass, 1.3, 20.15, 30.4, 35.55, 0.40)
@@ -2039,3 +2193,4 @@ func _build(root: Node3D) -> void:
 
 	root.add_child(b_curb.commit("BoViaDa", true))
 	root.add_child(b_grass.commit("MatCoBonCay", false))
+	_build_g14_field_planting(root)

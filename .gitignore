@@ -11,3 +11,5 @@ inspector/.tunnel*
 *.mp4
 __pycache__/
 *.pyc
+build_baked/
+dist/
