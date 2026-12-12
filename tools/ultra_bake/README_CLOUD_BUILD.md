@@ -1,9 +1,9 @@
-# Đóng Gói & Benchmark Đám Mây — Cao Nguyên Ultra (V4)
+# Đóng Gói & Benchmark Đám Mây — Cao Nguyên Ultra (V5)
 
 **Tải nhanh 1 chạm (không cần đăng nhập):** `https://github.com/<user>/<repo>/releases/tag/ultra-latest`
 → `CaoNguyen-Web-Ultra.zip` · `CaoNguyen-Win64-Ultra.zip` · `BENCHMARK_REPORT.md` · `benchmark_report.json` · `benchmark_visual_proof.png`.
 
-| Thành phần V4 | Vai trò |
+| Thành phần V5 | Vai trò |
 |---|---|
 | `build_baked/truong_cao_nguyen_ultra.scn` | Cảnh AOT bake sẵn, bỏ qua 188 script `@tool` lúc chạy |
 | `terrain_albedo.res` & `west_ground_albedo.res` | Bake sẵn albedo `Terrain` & `Sports Court` (khu Tây), bỏ tính toán procedural trên fragment shader |
@@ -12,17 +12,19 @@
 | `prop_super_atlas` | 1 siêu atlas đạo cụ sân trường → gom draw calls đạo cụ lặp lại |
 | `TreeShadowProxies` (`20-tri/tree`) | Lưới đổ bóng tối giản 20 tam giác/cây thay tán lá chi tiết → giảm mạnh tải shadow pass |
 | `palette_lut` (trong vertex) | Màu 4-tone ramp tra từ LUT ngay ở vertex (`COLOR`/UV2) → không cần 1 material/màu |
-| `MultiMesh` HLOD 2 tầng | Cây/đạo cụ lặp lại vẽ theo lô: tầng gần (đủ chi tiết) + tầng xa (mesh rút gọn) |
-| `SHADOW_ORTHOGONAL` & Shadow Atlas `2048/1024` | Bóng mặt trời 1 cascade orthogonal; khởi động nhẹ VRAM với `2048` (`1.0x`/`0.75x`) và `1024` (`0.60x`) |
-| 3 mức chất lượng | `1.0x` Sắc Nét (`2048`) · `0.75x` Cân Bằng (`2048`) · `0.60x` ⚡ Siêu Tốc Điện Thoại (`1024`, MSAA tắt, bilinear 3D scale) |
+| `MultiMesh` HLOD 2 tầng + Adaptive Clustering | Tầng gần (HLOD `14 m`) + tầng xa (mesh rút gọn); gom cụm thích ứng: `<= 8` node hoặc vùng `<= 48 m` → 1 cụm, `<= 24` node → lưới `2x2`, còn lại `3x2` (giảm `multimesh_nodes`) |
+| Lưới không gian `4x3` (12 ô `48m x 32m`) | HLOD 4 tầng (macro `0.56`, struct `0.28 @85m`, detail `0.14 @26m`, micro `@12m`, bỏ bụi `< 0.025m`); lượng tử hóa `POS 1/512`, `NRM 1/64`, `UV 1/1024`; terrain albedo `1536x1024` |
+| Ánh sáng khớp `layers/anh_sang_san_truong/anh_sang_san_truong.gd` | Sun Golden `2.2176` (`4.4*0.72*0.70`), ambient `#6f7fb8` pha xám trung tính + energy `0.92`; Sky radiance `32`, reflection TẮT, fog `96–455 m` |
+| `SHADOW_ORTHOGONAL` & Shadow Atlas `1024/1024/512` + `HARD` | Bóng mặt trời 1 cascade orthogonal, lọc `SHADOW_QUALITY_HARD`: `1024` (`1.0x`, `52 m`), `1024` (`0.75x`, `40 m`), `512` (`0.60x`, `32 m`) |
+| 3 mức chất lượng | `1.0x` ✨ Sắc Nét (`1024`, fog + ambient Sky) · `0.75x` ⚡ Mượt (`1024`, tắt fog, ambient Color) · `0.60x` 🚀 Siêu Tốc (`512`, tắt fog, ambient Color, MSAA tắt, bilinear 3D scale) |
 | `bench_out/` | Ảnh & báo cáo benchmark — **tách khỏi** `build_baked/` (có `.gdignore`, 0 PNG lọt `.pck`) |
 | `dist/web/` | Chỉ `index.html`, `index.js`, `*.gzbin`, icon `.png`, `.nojekyll`, `compression_report.json` |
 
 1. **Chạy build 0% CPU máy:** GitHub → **Actions** → **Ultra Optimize & Package** → **Run workflow** (tự chạy khi `push` lên `main`). Tuyệt đối không chạy `Godot*.exe` trên máy cá nhân.
 2. **Benchmark** (`tools/ultra_bake/benchmark_before_after.gd`, `1280×720`, VSync OFF, 6 góc camera, OpenGL3 Xvfb): 3 cấu hình
    - `before` — `truong_cao_nguyen.tscn`, `1.0x`, `MSAA_2X`, Shadow Atlas `4096` (mặc định `project.godot`/Godot 4), 10 warm-up + 40 frame
-   - `after` — `ultra_standalone_boot.tscn`, `1.0x`, `MSAA_DISABLED`, Shadow Atlas `2048`, 10 warm-up + 40 frame
-   - `after_060x` — `ultra_standalone_boot.tscn`, `0.60x` Siêu Tốc, `MSAA_DISABLED`, Shadow Atlas `1024`, 10 warm-up + 25 frame
+   - `after` — `ultra_standalone_boot.tscn`, `1.0x`, `MSAA_DISABLED`, Shadow Atlas `1024` + `HARD`, 10 warm-up + 40 frame
+   - `after_060x` — `ultra_standalone_boot.tscn`, `0.60x` Siêu Tốc, `MSAA_DISABLED`, Shadow Atlas `512` + `HARD`, 10 warm-up + 25 frame
 
    Giữa các suite luôn chờ GPU GC xong (3 `process_frame` + 2 `frame_post_draw`) nên VRAM của `before` không làm lệch đồng hồ `after`.
 3. **Xem số đo:** mục **Summary** của lần chạy (`BENCHMARK_REPORT.md`):

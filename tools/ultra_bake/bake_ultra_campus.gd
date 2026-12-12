@@ -7,10 +7,10 @@ extends SceneTree
 ##      vào 1 pat_super_atlas.res + Palette LUT float32 7 hàng; gộp lá cây vào 1 foliage_super_atlas.res
 ##      và gộp texture đạo cụ StandardMaterial3D (<= 512x512, UV [0..1], 2px edge-clamp) vào 1 prop_super_atlas.res.
 ##   3. Nướng 5 lưới cao độ O(1) (PackedFloat32Array) vào 3 node ultra_height_proxy.gd + proxy va chạm bàn ghế chữ L.
-##   4. Cụm GPU MultiMeshInstance3D 6x4 (24 ô 32m x 24m, HLOD 18m, tắt cast_shadow trực tiếp) + 1 draw call duy nhất
+##   4. Cụm GPU MultiMeshInstance3D thích ứng 1 cụm / 2x2 / 3x2 (HLOD 14m, tắt cast_shadow trực tiếp) + 1 draw call duy nhất
 ##      TreeShadowProxies (SHADOWS_ONLY, 20 tam giác kín/cây cho mọi cây >= 2.6m).
-##   5. Lưới không gian 6x4 (24 ô) 4 tầng HLOD (macro >= 0.52m, struct 0.24..0.52m @115m, detail 0.11..0.24m @34m,
-##      micro 0.016..0.11m @16m, bỏ bụi < 0.016m) + lượng tử hóa lũy thừa 2 (POS 1/1024, NRM 1/256, UV 1/2048),
+##   5. Lưới không gian 4x3 (12 ô 48m x 32m) 4 tầng HLOD (macro >= 0.56m, struct 0.28..0.56m @85m, detail 0.14..0.28m @26m,
+##      micro 0.025..0.14m @12m, bỏ bụi < 0.025m) + lượng tử hóa lũy thừa 2 (POS 1/512, NRM 1/64, UV 1/1024),
 ##      cuộn chu kỳ UV & cắt bỏ ARRAY_COLOR trắng toàn phần.
 
 const CAMPUS_SCENE_PATH := "res://maps/truong_cao_nguyen/truong_cao_nguyen.tscn"
@@ -26,49 +26,44 @@ const GRID_MIN_X := -96.0
 const GRID_MAX_X := 96.0
 const GRID_MIN_Z := -46.0
 const GRID_MAX_Z := 50.0
-const GRID_COLS := 6
-const GRID_ROWS := 4
-const CELL_W := (GRID_MAX_X - GRID_MIN_X) / float(GRID_COLS) # 32.0m
-const CELL_H := (GRID_MAX_Z - GRID_MIN_Z) / float(GRID_ROWS) # 24.0m
-
-const MM_COLS := 6
-const MM_ROWS := 4
-const MM_CELL_W := (GRID_MAX_X - GRID_MIN_X) / float(MM_COLS) # 32.0m
-const MM_CELL_H := (GRID_MAX_Z - GRID_MIN_Z) / float(MM_ROWS) # 24.0m
+const GRID_COLS := 4
+const GRID_ROWS := 3
+const CELL_W := (GRID_MAX_X - GRID_MIN_X) / float(GRID_COLS) # 48.0m
+const CELL_H := (GRID_MAX_Z - GRID_MIN_Z) / float(GRID_ROWS) # 32.0m
 
 const WEST_MIN := Vector2(-83.80, -35.80)
 const WEST_SIZE := Vector2(76.95, 71.50)
 const WEST_TEX_W := 1920
 const WEST_TEX_H := 1784
 
-const TERRAIN_TEX_SIZE := Vector2i(2048, 1536)
+const TERRAIN_TEX_SIZE := Vector2i(1536, 1024)
 const SPORTS_COURT_MIN := Vector2(-81.0, -30.5)
 const SPORTS_COURT_SIZE := Vector2(36.0, 46.5)
 const SPORTS_COURT_TEX_SIZE := Vector2i(1024, 1323)
 
 # HLOD 2 tầng cho blueprint MultiMesh (V4)
 const HLOD_MIN_BP_TRIS := 180
-const HLOD_SWITCH_DIST := 18.0
+const HLOD_SWITCH_DIST := 14.0
 const LOD0_MIN_EDGE := 0.018
-const LOD1_MIN_EDGE := 0.16
-const LOD1_FOLIAGE_KEEP_OF_9 := 3
-const LOD1_FOLIAGE_GROW := 1.24
+const LOD1_MIN_EDGE := 0.22
+const LOD1_FOLIAGE_KEEP_OF_9 := 2
+const LOD1_FOLIAGE_GROW := 1.40
 
-# Ngưỡng HLOD lưới tĩnh 6x4 (V4: 4 tầng + lọc bụi < 0.016m)
-const TIER_MACRO_EDGE := 0.52
-const TIER_STRUCT_EDGE := 0.24
-const TIER_DETAIL_EDGE := 0.11
-const TIER_DUST_MIN_EDGE := 0.016
-const TIER_STRUCT_VIS_END := 115.0
-const TIER_DETAIL_VIS_END := 34.0
-const TIER_MICRO_VIS_END := 16.0
+# Ngưỡng HLOD lưới tĩnh 4x3 (V5: 4 tầng + lọc bụi < 0.025m)
+const TIER_MACRO_EDGE := 0.56
+const TIER_STRUCT_EDGE := 0.28
+const TIER_DETAIL_EDGE := 0.14
+const TIER_DUST_MIN_EDGE := 0.025
+const TIER_STRUCT_VIS_END := 85.0
+const TIER_DETAIL_VIS_END := 26.0
+const TIER_MICRO_VIS_END := 12.0
 
 const TREE_SHADOW_MIN_HEIGHT := 2.6
 
 # Lượng tử hóa lũy thừa 2 giúp triệt tiêu bit lẻ mantissa IEEE-754 -> nén sâu .scn & .pck.gzbin
-const POS_SNAP: float = 1.0 / 1024.0
-const NRM_SNAP: float = 1.0 / 256.0
-const UV_SNAP: float = 1.0 / 2048.0
+const POS_SNAP: float = 1.0 / 512.0
+const NRM_SNAP: float = 1.0 / 64.0
+const UV_SNAP: float = 1.0 / 1024.0
 
 const FOLIAGE_ATLAS_PAD := 2
 const PROP_ATLAS_PAD := 2
@@ -689,7 +684,7 @@ func _save_lossless_portable_tex(img: Image, save_path: String) -> Texture2D:
 
 func _run_bake() -> void:
 	var t0_usec := Time.get_ticks_usec()
-	print("[ULTRA_BAKE] Starting Cloud AOT Bake V4 for Truong Cao Nguyen...")
+	print("[ULTRA_BAKE] Starting Cloud AOT Bake V5 for Truong Cao Nguyen...")
 	_prepare_bake_globals()
 
 	var abs_baked := ProjectSettings.globalize_path(BAKED_DIR)
@@ -863,14 +858,14 @@ func _run_bake() -> void:
 	_bake_height_proxies(campus, cong_trinh_proxy)
 	_bake_furniture_proxies(campus, ultra_root)
 
-	# 4. Dựng các cụm MultiMeshInstance3D (6x4 đặt tâm cluster_centroid, tắt cast_shadow) + 1 TreeShadowProxies 20-tri/cây
+	# 4. Dựng các cụm MultiMeshInstance3D (gom cụm thích ứng, đặt tâm cluster_centroid, tắt cast_shadow) + 1 TreeShadowProxies 20-tri/cây
 	var instanced_holder := Node3D.new()
 	instanced_holder.name = "InstancedBlueprints"
 	ultra_root.add_child(instanced_holder)
 	_build_blueprint_multimeshes(active_bp_groups, instanced_holder)
 	_build_tree_shadow_proxies(all_cay_xanh_nodes, ultra_root)
 
-	# 5. Dựng lưới không gian 6x4 (24 ô đặt tâm cục bộ mi.position = center_pos + Per-Triangle 4-Tier HLOD)
+	# 5. Dựng lưới không gian 4x3 (12 ô đặt tâm cục bộ mi.position = center_pos + Per-Triangle 4-Tier HLOD)
 	var chunks_holder := Node3D.new()
 	chunks_holder.name = "SpatialChunks"
 	ultra_root.add_child(chunks_holder)
@@ -2864,9 +2859,11 @@ func _cell_index_for_xz(x: float, z: float) -> Vector2i:
 	return Vector2i(ci, cj)
 
 
-func _mm_cell_index_for_xz(x: float, z: float) -> Vector2i:
-	var ci := clampi(int(floor((x - GRID_MIN_X) / MM_CELL_W)), 0, MM_COLS - 1)
-	var cj := clampi(int(floor((z - GRID_MIN_Z) / MM_CELL_H)), 0, MM_ROWS - 1)
+func _mm_cell_index_for_xz(x: float, z: float, cols: int, rows: int) -> Vector2i:
+	var cw: float = (GRID_MAX_X - GRID_MIN_X) / float(cols)
+	var ch: float = (GRID_MAX_Z - GRID_MIN_Z) / float(rows)
+	var ci := clampi(int(floor((x - GRID_MIN_X) / cw)), 0, cols - 1)
+	var cj := clampi(int(floor((z - GRID_MIN_Z) / ch)), 0, rows - 1)
 	return Vector2i(ci, cj)
 
 
@@ -3303,12 +3300,34 @@ func _build_blueprint_multimeshes(bp_groups: Array[Dictionary], holder: Node3D) 
 			else:
 				vis_end = 80.0
 
-		# Chia vào lưới cụm 3x2 để Frustum Culling cắt gọn cụm sau lưng camera
+		# Gom cụm thích ứng (V5): ít node / vùng hẹp -> 1 cụm; vừa -> 2x2; nhiều -> 3x2 (giảm multimesh_nodes)
+		var min_x: float = INF
+		var max_x: float = -INF
+		var min_z: float = INF
+		var max_z: float = -INF
+		for nd in nodes:
+			var np := nd.global_position
+			min_x = minf(min_x, np.x)
+			max_x = maxf(max_x, np.x)
+			min_z = minf(min_z, np.z)
+			max_z = maxf(max_z, np.z)
+		var span_x: float = max_x - min_x
+		var span_z: float = max_z - min_z
+		var mm_cols: int = 3
+		var mm_rows: int = 2
+		var single_cluster: bool = false
+		if nodes.size() <= 8 or maxf(span_x, span_z) <= 48.0:
+			single_cluster = true
+		elif nodes.size() <= 24:
+			mm_cols = 2
+			mm_rows = 2
 		var clusters: Dictionary = {} # cell_key -> Array[int] (indices into nodes)
 		for idx in range(nodes.size()):
 			var wp := nodes[idx].global_position
-			var mc := _mm_cell_index_for_xz(wp.x, wp.z)
-			var ckey: String = "%d_%d" % [mc.x, mc.y]
+			var ckey: String = "0_0"
+			if not single_cluster:
+				var mc := _mm_cell_index_for_xz(wp.x, wp.z, mm_cols, mm_rows)
+				ckey = "%d_%d" % [mc.x, mc.y]
 			if not clusters.has(ckey):
 				var empty_idxs: Array[int] = []
 				clusters[ckey] = empty_idxs
@@ -3822,7 +3841,7 @@ func _build_spatial_chunks(
 			(entry_m["cols"] as Array).append(mm.get_instance_color(idx) if use_col else Color.WHITE)
 			(entry_m["custs"] as Array).append(mm.get_instance_custom_data(idx) if use_cust else Color(0, 0, 0, 0))
 
-	# Kết xuất 24 ô không gian (6x4), mỗi Chunk_* đặt mi.position = center_pos
+	# Kết xuất 12 ô không gian (4x3), mỗi Chunk_* đặt mi.position = center_pos
 	for ci in range(GRID_COLS):
 		for cj in range(GRID_ROWS):
 			var ckey: String = "%d_%d" % [ci, cj]
