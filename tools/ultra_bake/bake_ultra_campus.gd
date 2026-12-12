@@ -1,15 +1,17 @@
 extends SceneTree
-## Cloud AOT Baker V2 cho Trường Cao Nguyên (chạy 100% trên GitHub Actions Linux OpenGL3 / Xvfb).
-## Thực hiện 5 bước tối ưu cực đại:
-##   1. Nướng toàn bộ pattern tile vào 1 Super-Atlas duy nhất (pat_super_atlas.res <= 2048x2048 Lossless)
-##      + Palette LUT float32 7 hàng (palette_lut.res) -> gộp ~280+ vật liệu về ĐÚNG 1 ShaderMaterial (_shared_baked_surf_mat),
-##      và nướng mặt đất khu Tây (west_ground_albedo.res PortableCompressedTexture2D Lossless, 0 PNG rác).
-##   2. Nướng 5 lưới cao độ O(1) (PackedFloat32Array) vào 3 node ultra_height_proxy.gd + proxy va chạm bàn ghế chữ L.
-##   3. Tự động gom GPU Hardware Instancing (MultiMeshInstance3D cụm 3x2 đặt tâm cluster_centroid) cho 160-170+ prefab
-##      lặp lại (count >= 2) dưới CayXanhTruong & VatPhamNho.
-##   4. Lưới không gian 8x6 (48 ô, 24m x 16m) đặt tâm cục bộ (mi.position = center_pos) + Per-Triangle Size HLOD
-##      (micro < 0.075m @ 24m, detail < 0.26m @ 78m, macro >= 0.26m) + lọc tam giác suy biến.
-##   5. Đóng gói nhị phân thô truong_cao_nguyen_ultra.scn (0 bọc Zstd kép để gzip -9 / zip -9 nén sâu & nạp siêu tốc).
+## Cloud AOT Baker V4 cho Trường Cao Nguyên (chạy 100% trên GitHub Actions Linux OpenGL3 / Xvfb).
+## Thực hiện tối ưu cực đại V4:
+##   1. Nướng Terrain (terrain_albedo.res 2048x1536), Mặt đất khu Tây (west_ground_albedo.res) & Mặt Sân Thể Thao
+##      (sports_court_albedo.res 1024x1323) dùng chung baked_west_ground.gdshader (1 lệnh texture()).
+##   2. Nướng toàn bộ pattern tile + spatial 2D shaders (DAT_LA_KHO, XI_MANG_DUONG, GACH_VIA_HE, GRANITO...) + SHED_METAL
+##      vào 1 pat_super_atlas.res + Palette LUT float32 7 hàng; gộp lá cây vào 1 foliage_super_atlas.res
+##      và gộp texture đạo cụ StandardMaterial3D (<= 512x512, UV [0..1], 2px edge-clamp) vào 1 prop_super_atlas.res.
+##   3. Nướng 5 lưới cao độ O(1) (PackedFloat32Array) vào 3 node ultra_height_proxy.gd + proxy va chạm bàn ghế chữ L.
+##   4. Cụm GPU MultiMeshInstance3D 6x4 (24 ô 32m x 24m, HLOD 18m, tắt cast_shadow trực tiếp) + 1 draw call duy nhất
+##      TreeShadowProxies (SHADOWS_ONLY, 20 tam giác kín/cây cho mọi cây >= 2.6m).
+##   5. Lưới không gian 6x4 (24 ô) 4 tầng HLOD (macro >= 0.52m, struct 0.24..0.52m @115m, detail 0.11..0.24m @34m,
+##      micro 0.016..0.11m @16m, bỏ bụi < 0.016m) + lượng tử hóa lũy thừa 2 (POS 1/1024, NRM 1/256, UV 1/2048),
+##      cuộn chu kỳ UV & cắt bỏ ARRAY_COLOR trắng toàn phần.
 
 const CAMPUS_SCENE_PATH := "res://maps/truong_cao_nguyen/truong_cao_nguyen.tscn"
 const CHAR_SCENE_PATH := "res://characters/nguoi_test_1m7/nguoi_test_1m7.tscn"
@@ -24,36 +26,52 @@ const GRID_MIN_X := -96.0
 const GRID_MAX_X := 96.0
 const GRID_MIN_Z := -46.0
 const GRID_MAX_Z := 50.0
-const GRID_COLS := 8
-const GRID_ROWS := 6
-const CELL_W := (GRID_MAX_X - GRID_MIN_X) / float(GRID_COLS) # 24.0m
-const CELL_H := (GRID_MAX_Z - GRID_MIN_Z) / float(GRID_ROWS) # 16.0m
+const GRID_COLS := 6
+const GRID_ROWS := 4
+const CELL_W := (GRID_MAX_X - GRID_MIN_X) / float(GRID_COLS) # 32.0m
+const CELL_H := (GRID_MAX_Z - GRID_MIN_Z) / float(GRID_ROWS) # 24.0m
 
-const MM_COLS := 3
-const MM_ROWS := 2
-const MM_CELL_W := (GRID_MAX_X - GRID_MIN_X) / float(MM_COLS) # 64.0m
-const MM_CELL_H := (GRID_MAX_Z - GRID_MIN_Z) / float(MM_ROWS) # 48.0m
+const MM_COLS := 6
+const MM_ROWS := 4
+const MM_CELL_W := (GRID_MAX_X - GRID_MIN_X) / float(MM_COLS) # 32.0m
+const MM_CELL_H := (GRID_MAX_Z - GRID_MIN_Z) / float(MM_ROWS) # 24.0m
 
 const WEST_MIN := Vector2(-83.80, -35.80)
 const WEST_SIZE := Vector2(76.95, 71.50)
 const WEST_TEX_W := 1920
 const WEST_TEX_H := 1784
 
-# HLOD 2 tầng cho blueprint MultiMesh (V3)
-const HLOD_MIN_BP_TRIS := 180
-const HLOD_SWITCH_DIST := 20.0
-const LOD0_MIN_EDGE := 0.018
-const LOD1_MIN_EDGE := 0.095
-const LOD1_FOLIAGE_KEEP_OF_9 := 4
-const LOD1_FOLIAGE_GROW := 1.14
+const TERRAIN_TEX_SIZE := Vector2i(2048, 1536)
+const SPORTS_COURT_MIN := Vector2(-81.0, -30.5)
+const SPORTS_COURT_SIZE := Vector2(36.0, 46.5)
+const SPORTS_COURT_TEX_SIZE := Vector2i(1024, 1323)
 
-# Ngưỡng HLOD lưới tĩnh 8x6 (V3)
-const TIER_MACRO_EDGE := 0.44
-const TIER_MICRO_EDGE := 0.09
-const TIER_DETAIL_VIS_END := 90.0
-const TIER_MICRO_VIS_END := 20.0
+# HLOD 2 tầng cho blueprint MultiMesh (V4)
+const HLOD_MIN_BP_TRIS := 180
+const HLOD_SWITCH_DIST := 18.0
+const LOD0_MIN_EDGE := 0.018
+const LOD1_MIN_EDGE := 0.16
+const LOD1_FOLIAGE_KEEP_OF_9 := 3
+const LOD1_FOLIAGE_GROW := 1.24
+
+# Ngưỡng HLOD lưới tĩnh 6x4 (V4: 4 tầng + lọc bụi < 0.016m)
+const TIER_MACRO_EDGE := 0.52
+const TIER_STRUCT_EDGE := 0.24
+const TIER_DETAIL_EDGE := 0.11
+const TIER_DUST_MIN_EDGE := 0.016
+const TIER_STRUCT_VIS_END := 115.0
+const TIER_DETAIL_VIS_END := 34.0
+const TIER_MICRO_VIS_END := 16.0
+
+const TREE_SHADOW_MIN_HEIGHT := 2.6
+
+# Lượng tử hóa lũy thừa 2 giúp triệt tiêu bit lẻ mantissa IEEE-754 -> nén sâu .scn & .pck.gzbin
+const POS_SNAP: float = 1.0 / 1024.0
+const NRM_SNAP: float = 1.0 / 256.0
+const UV_SNAP: float = 1.0 / 2048.0
 
 const FOLIAGE_ATLAS_PAD := 2
+const PROP_ATLAS_PAD := 2
 const SPATIAL_KEY_SKIP: Array[String] = ["texel", "rough", "spec", "bump", "emissive", "emit_color"]
 const SPATIAL_BAKE_RENDER_MODE := "render_mode unshaded, cull_disabled, shadows_disabled, ambient_light_disabled, fog_disabled;"
 
@@ -538,11 +556,15 @@ var _raw_mat_info_cache: Dictionary = {} # instance_id(int) -> { "mat": Material
 
 var _west_ground_tex: Texture2D
 var _west_mat_shared: ShaderMaterial
+var _terrain_albedo_tex: Texture2D
+var _terrain_mat_shared: ShaderMaterial
+var _sports_court_albedo_tex: Texture2D
+var _sports_court_mat_shared: ShaderMaterial
 
 var _dedup_textures: Dictionary = {} # hash -> Texture2D
 var _dedup_shaders: Dictionary = {} # code_md5 -> Shader
 var _dedup_materials: Dictionary = {} # sig -> Material
-var _mat_uv_mode: Dictionary = {} # Material -> String ("none", "baked_lut", "face_uv", "face_uv_opos_y", "glass_xy")
+var _mat_uv_mode: Dictionary = {} # Material -> String ("none", "baked_lut", "world_xz_lut", "keep_uv_baked_lut", "face_uv", "face_uv_opos_y", "glass_xy")
 var _mat_is_alpha: Dictionary = {} # Material -> bool
 var _mat_is_foliage: Dictionary = {} # Material -> bool
 var _dedup_tex_idx: int = 0
@@ -557,6 +579,12 @@ var _fol_md5_rect: Dictionary = {} # md5 key -> Rect2i (khung con trong atlas, �
 var _fol_atlas_size: Vector2i = Vector2i(1, 1)
 var _fol_atlas_tex: Texture2D
 var _shared_foliage_mat: ShaderMaterial
+# V4: prop_super_atlas + 1 _shared_prop_std_mat cho StandardMaterial3D có texture <= 512x512 & UV trong [0..1]
+var _prop_mat_to_md5: Dictionary = {} # StandardMaterial3D instance_id -> md5 key
+var _prop_md5_rect: Dictionary = {} # md5 key -> Rect2i (khung con trong atlas, đã trừ 2px padding)
+var _prop_atlas_size: Vector2i = Vector2i(1, 1)
+var _prop_atlas_tex: Texture2D
+var _shared_prop_std_mat: StandardMaterial3D
 var _spatial_tile_count: int = 0
 
 
@@ -612,14 +640,17 @@ func _verify_saved_texture(save_path: String, expect_w: int, expect_h: int) -> T
 	var fa := FileAccess.open(save_path, FileAccess.READ)
 	if fa == null:
 		return null
-	var file_len: int = fa.get_length()
+	var f_len: int = fa.get_length()
 	fa.close()
-	if file_len <= 512:
+	if not (f_len > 64):
 		return null
 	var loaded := ResourceLoader.load(save_path, "Texture2D", ResourceLoader.CACHE_MODE_REPLACE) as Texture2D
 	if loaded == null:
 		return null
 	if loaded.get_width() != expect_w or loaded.get_height() != expect_h:
+		return null
+	var chk_img: Image = loaded.get_image()
+	if chk_img == null or chk_img.is_empty():
 		return null
 	return loaded
 
@@ -644,22 +675,21 @@ func _save_lossless_portable_tex(img: Image, save_path: String) -> Texture2D:
 			return ok_tex
 	push_warning("[ULTRA_BAKE] PortableCompressedTexture2D invalid/null (%s, err=%d) -> fallback ImageTexture FLAG_COMPRESS" % [save_path, save_err])
 
-	# 2. Fallback chắc chắn: ImageTexture (ảnh thô lossless) nén Zstd bởi ResourceSaver -> 0% khả năng texture null 362B
-	var it := ImageTexture.create_from_image(clean_img)
-	var save_err2 := ResourceSaver.save(it, save_path, ResourceSaver.FLAG_COMPRESS)
+	# 2. Fallback chắc chắn: ImageTexture (ảnh thô lossless) nén Zstd bởi ResourceSaver (hợp lệ cho cả ảnh nhỏ > 64 B)
+	var fb_tex: ImageTexture = ImageTexture.create_from_image(clean_img)
+	var save_err2 := ResourceSaver.save(fb_tex, save_path, ResourceSaver.FLAG_COMPRESS)
 	if save_err2 != OK:
 		push_error("[ULTRA_BAKE] Failed saving ImageTexture fallback " + save_path + " err=" + str(save_err2))
-		return it
-	var ok_tex2 := _verify_saved_texture(save_path, exp_w, exp_h)
-	if ok_tex2 != null:
-		return ok_tex2
-	push_error("[ULTRA_BAKE] Texture still invalid after fallback: " + save_path)
-	return it
+		return fb_tex
+	var loaded_fb := _verify_saved_texture(save_path, exp_w, exp_h)
+	if loaded_fb != null and loaded_fb.get_width() > 0:
+		return loaded_fb
+	return fb_tex
 
 
 func _run_bake() -> void:
 	var t0_usec := Time.get_ticks_usec()
-	print("[ULTRA_BAKE] Starting Cloud AOT Bake V3 for Truong Cao Nguyen...")
+	print("[ULTRA_BAKE] Starting Cloud AOT Bake V4 for Truong Cao Nguyen...")
 	_prepare_bake_globals()
 
 	var abs_baked := ProjectSettings.globalize_path(BAKED_DIR)
@@ -710,6 +740,7 @@ func _run_bake() -> void:
 		all_scan_meshes.append(cm)
 
 	var blueprint_groups: Dictionary = {} # bp_sig -> { "sec": String, "nodes": Array[Node3D] }
+	var all_cay_xanh_nodes: Array[Node3D] = []
 	for inst_sec_raw in ["CayXanhTruong", "VatPhamNho"]:
 		var inst_sec_name := String(inst_sec_raw)
 		var inst_sec := campus.get_node_or_null(NodePath(inst_sec_name))
@@ -719,6 +750,8 @@ func _run_bake() -> void:
 			if not (ch is Node3D) or not (ch as Node3D).visible:
 				continue
 			var p_node := ch as Node3D
+			if inst_sec_name == "CayXanhTruong":
+				all_cay_xanh_nodes.append(p_node)
 			# Quét mọi MeshInstance3D con để tiền nướng đủ 100% biến thể pattern/course
 			var sub_meshes: Array[MeshInstance3D] = []
 			var sub_mms: Array[MultiMeshInstance3D] = []
@@ -779,7 +812,10 @@ func _run_bake() -> void:
 		chunk_meshes.size(),
 	])
 
-	# 2. Nướng toàn bộ pattern cơ bản + biến thể thực tế -> đóng gói 1 pat_super_atlas.res duy nhất
+	# 2a. Nướng trực giao Terrain (terrain_albedo.res) & Mặt Sân Thể Thao (sports_court_albedo.res) -> dùng chung baked_west_ground.gdshader
+	await _bake_terrain_and_sports_court_textures(chunk_meshes)
+
+	# 2b. Nướng toàn bộ pattern cơ bản + biến thể thực tế -> đóng gói 1 pat_super_atlas.res duy nhất
 	var pat_bake_sh := Shader.new()
 	pat_bake_sh.code = PAT_BAKE_CANVAS_SHADER
 	for p_idx in range(15):
@@ -790,8 +826,11 @@ func _run_bake() -> void:
 	await _prebake_scene_material_patterns(all_scan_meshes, pat_bake_sh)
 	_build_and_save_pat_super_atlas()
 
-	# 2b. Gộp toàn bộ texture lá cây -> 1 foliage_super_atlas.res + 1 _shared_foliage_mat
+	# 2c. Gộp toàn bộ texture lá cây -> 1 foliage_super_atlas.res + 1 _shared_foliage_mat
 	_prebake_foliage_super_atlas(all_scan_meshes)
+
+	# 2d. Gộp toàn bộ texture đạo cụ StandardMaterial3D (<= 512x512, UV [0..1]) -> 1 prop_super_atlas.res + 1 _shared_prop_std_mat
+	_prebake_prop_super_atlas(all_scan_meshes)
 
 	_shared_baked_surf_mat = ShaderMaterial.new()
 	_shared_baked_surf_mat.shader = _baked_surf_shader
@@ -824,13 +863,14 @@ func _run_bake() -> void:
 	_bake_height_proxies(campus, cong_trinh_proxy)
 	_bake_furniture_proxies(campus, ultra_root)
 
-	# 4. Dựng các cụm MultiMeshInstance3D (3x2 đặt tâm cluster_centroid) cho 170+ prefab lặp lại
+	# 4. Dựng các cụm MultiMeshInstance3D (6x4 đặt tâm cluster_centroid, tắt cast_shadow) + 1 TreeShadowProxies 20-tri/cây
 	var instanced_holder := Node3D.new()
 	instanced_holder.name = "InstancedBlueprints"
 	ultra_root.add_child(instanced_holder)
 	_build_blueprint_multimeshes(active_bp_groups, instanced_holder)
+	_build_tree_shadow_proxies(all_cay_xanh_nodes, ultra_root)
 
-	# 5. Dựng lưới không gian 8x6 (48 ô đặt tâm cục bộ mi.position = center_pos + Per-Triangle HLOD)
+	# 5. Dựng lưới không gian 6x4 (24 ô đặt tâm cục bộ mi.position = center_pos + Per-Triangle 4-Tier HLOD)
 	var chunks_holder := Node3D.new()
 	chunks_holder.name = "SpatialChunks"
 	ultra_root.add_child(chunks_holder)
@@ -1161,6 +1201,254 @@ func _bake_west_ground_texture() -> Texture2D:
 	return _save_lossless_portable_tex(img, res_path)
 
 
+func _inject_at_end_of_vertex_fn(shader_code: String, snippet: String) -> String:
+	var v_pos: int = shader_code.find("void vertex")
+	if v_pos < 0:
+		return shader_code + "\nvoid vertex() {\n\t" + snippet + "\n}\n"
+	var open_b: int = shader_code.find("{", v_pos)
+	if open_b < 0:
+		return shader_code
+	var depth: int = 0
+	for i in range(open_b, shader_code.length()):
+		var ch: String = shader_code.substr(i, 1)
+		if ch == "{":
+			depth += 1
+		elif ch == "}":
+			depth -= 1
+			if depth == 0:
+				return shader_code.substr(0, i) + "\t" + snippet + "\n" + shader_code.substr(i)
+	return shader_code
+
+
+func _bake_topdown_region_texture(
+	target_mi: MeshInstance3D,
+	surface_idx: int,
+	region_min: Vector2,
+	region_size: Vector2,
+	tex_size: Vector2i,
+	save_res_path: String
+) -> Texture2D:
+	var safe_w: int = maxi(16, tex_size.x)
+	var safe_h: int = maxi(16, tex_size.y)
+	if target_mi == null or target_mi.mesh == null:
+		var empty_fb := Image.create_empty(safe_w, safe_h, false, Image.FORMAT_RGB8)
+		empty_fb.fill(Color(0.38, 0.42, 0.34))
+		return _save_lossless_portable_tex(empty_fb, save_res_path)
+
+	var src_mesh: Mesh = target_mi.mesh
+	var world_aabb: AABB = target_mi.global_transform * src_mesh.get_aabb()
+	var max_y: float = maxf(world_aabb.position.y + world_aabb.size.y, 1.0)
+	var min_y: float = minf(world_aabb.position.y, -20.0)
+	var cx: float = region_min.x + region_size.x * 0.5
+	var cz: float = region_min.y + region_size.y * 0.5
+	var vp_aspect: float = float(safe_w) / float(safe_h)
+	var reg_aspect: float = maxf(region_size.x, 0.001) / maxf(region_size.y, 0.001)
+	var x_aspect_fix: float = vp_aspect / reg_aspect
+
+	var bake_mesh := ArrayMesh.new()
+	var surf_indices: Array[int] = []
+	if surface_idx >= 0 and surface_idx < src_mesh.get_surface_count():
+		surf_indices.append(surface_idx)
+	else:
+		for s_all in range(src_mesh.get_surface_count()):
+			surf_indices.append(s_all)
+
+	for s_i in surf_indices:
+		if src_mesh.surface_get_primitive_type(s_i) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		var arr: Array = src_mesh.surface_get_arrays(s_i)
+		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			continue
+		bake_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var new_s: int = bake_mesh.get_surface_count() - 1
+		var orig_mat: Material = _resolve_surface_material(target_mi, s_i)
+		if orig_mat is ShaderMaterial and (orig_mat as ShaderMaterial).shader != null:
+			var orig_sm := orig_mat as ShaderMaterial
+			var mod_code: String = orig_sm.shader.code
+			if _rx_render_mode.search(mod_code) != null:
+				mod_code = _rx_render_mode.sub(mod_code, SPATIAL_BAKE_RENDER_MODE, true)
+			else:
+				mod_code = mod_code.replace("shader_type spatial;", "shader_type spatial;\n" + SPATIAL_BAKE_RENDER_MODE)
+			if absf(x_aspect_fix - 1.0) > 1e-5:
+				var clip_fix: String = "vec4 _uvp = PROJECTION_MATRIX * VIEW_MATRIX * MODEL_MATRIX * vec4(VERTEX, 1.0); POSITION = vec4(_uvp.x * %.8f, _uvp.y, _uvp.z, _uvp.w);" % x_aspect_fix
+				mod_code = _inject_at_end_of_vertex_fn(mod_code, clip_fix)
+			var tmp_sh := Shader.new()
+			tmp_sh.code = mod_code
+			var tmp_mat := ShaderMaterial.new()
+			tmp_mat.shader = tmp_sh
+			var u_list: Array = orig_sm.shader.get_shader_uniform_list()
+			for u_raw in u_list:
+				if not (u_raw is Dictionary):
+					continue
+				var u_info: Dictionary = u_raw
+				var uname: String = String(u_info.get("name", ""))
+				if uname == "":
+					continue
+				var uval: Variant = orig_sm.get_shader_parameter(uname)
+				if uval != null:
+					tmp_mat.set_shader_parameter(uname, uval)
+			bake_mesh.surface_set_material(new_s, tmp_mat)
+		elif orig_mat != null:
+			bake_mesh.surface_set_material(new_s, orig_mat)
+
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.size = Vector2i(safe_w, safe_h)
+	vp.disable_3d = false
+	vp.transparent_bg = false
+	vp.use_hdr_2d = false
+	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+	var b_env := Environment.new()
+	b_env.background_mode = Environment.BG_COLOR
+	b_env.background_color = Color.BLACK
+	b_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	b_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	b_env.ambient_light_energy = 0.0
+	b_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	b_env.glow_enabled = false
+	b_env.fog_enabled = false
+	b_env.adjustment_enabled = false
+	var we := WorldEnvironment.new()
+	we.environment = b_env
+	vp.add_child(we)
+
+	var bake_mi := MeshInstance3D.new()
+	bake_mi.mesh = bake_mesh
+	bake_mi.transform = target_mi.global_transform
+	bake_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bake_mi.extra_cull_margin = 16384.0
+	vp.add_child(bake_mi)
+
+	var cam_b := Camera3D.new()
+	cam_b.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam_b.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam_b.size = maxf(region_size.y, 0.1)
+	cam_b.near = 0.1
+	cam_b.far = maxf(250.0, (max_y + 25.0) - min_y + 60.0)
+	vp.add_child(cam_b)
+	root.add_child(vp)
+
+	cam_b.look_at_from_position(
+		Vector3(cx, max_y + 25.0, cz),
+		Vector3(cx, 0.0, cz),
+		Vector3(0.0, 0.0, -1.0)
+	)
+
+	await process_frame
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+
+	var raw_img: Image = vp.get_texture().get_image()
+	vp.queue_free()
+
+	if raw_img == null or raw_img.is_empty():
+		raw_img = Image.create_empty(safe_w, safe_h, false, Image.FORMAT_RGB8)
+		raw_img.fill(Color(0.38, 0.42, 0.34))
+	else:
+		if raw_img.is_compressed():
+			raw_img.decompress()
+		if raw_img.get_format() != Image.FORMAT_RGB8:
+			raw_img.convert(Image.FORMAT_RGB8)
+
+	return _save_lossless_portable_tex(raw_img, save_res_path)
+
+
+func _bake_terrain_and_sports_court_textures(meshes: Array[MeshInstance3D]) -> void:
+	var baked_terrain: bool = false
+	var baked_court: bool = false
+	var court_targets: Array[Dictionary] = []
+
+	for mi in meshes:
+		if mi.mesh == null:
+			continue
+		var sc: int = mi.mesh.get_surface_count()
+		for s in range(sc):
+			var mat := _resolve_surface_material(mi, s)
+			if not (mat is ShaderMaterial):
+				continue
+			var sm := mat as ShaderMaterial
+			if sm.shader == null:
+				continue
+			var rpath: String = sm.shader.resource_path
+			var code: String = sm.shader.code
+			if not baked_terrain and rpath.ends_with("terrain.gdshader"):
+				var w_aabb: AABB = mi.global_transform * mi.mesh.get_aabb()
+				var ter_min := Vector2(w_aabb.position.x, w_aabb.position.z)
+				var ter_size := Vector2(maxf(w_aabb.size.x, 1.0), maxf(w_aabb.size.z, 1.0))
+				var ter_res_path: String = BAKED_DIR + "/terrain_albedo.res"
+				var ter_tex: Texture2D = await _bake_topdown_region_texture(
+					mi, -1, ter_min, ter_size, TERRAIN_TEX_SIZE, ter_res_path
+				)
+				_terrain_albedo_tex = ter_tex
+				_terrain_mat_shared = ShaderMaterial.new()
+				_terrain_mat_shared.shader = _baked_west_shader
+				_terrain_mat_shared.set_shader_parameter("albedo_tex", _terrain_albedo_tex)
+				_terrain_mat_shared.set_shader_parameter("bounds_min", ter_min)
+				_terrain_mat_shared.set_shader_parameter("bounds_inv_size", Vector2(1.0 / ter_size.x, 1.0 / ter_size.y))
+				_terrain_mat_shared.set_shader_parameter("texel", 32.0)
+				_dedup_materials["__terrain_baked__"] = _terrain_mat_shared
+				_mat_uv_mode[_terrain_mat_shared] = "none"
+				_mat_is_alpha[_terrain_mat_shared] = false
+				_mat_is_foliage[_terrain_mat_shared] = false
+				_raw_mat_info_cache[_terrain_mat_shared.get_instance_id()] = {
+					"mat": _terrain_mat_shared,
+					"lut_id": -1,
+					"uv_mode": "none",
+				}
+				if mi.material_override != null:
+					mi.material_override = _terrain_mat_shared
+				else:
+					mi.set_surface_override_material(s, _terrain_mat_shared)
+				baked_terrain = true
+				print("[ULTRA_BAKE] Baked Terrain top-down albedo -> terrain_albedo.res (%dx%d, bounds=%s..%s)" % [
+					TERRAIN_TEX_SIZE.x, TERRAIN_TEX_SIZE.y, str(ter_min), str(ter_min + ter_size)
+				])
+			elif code.contains("vec2 court_pat("):
+				court_targets.append({"mi": mi, "s": s})
+
+	if not court_targets.is_empty():
+		var first_ct: Dictionary = court_targets[0]
+		var ct_mi: MeshInstance3D = first_ct["mi"] as MeshInstance3D
+		var ct_s: int = int(first_ct["s"])
+		var sc_res_path: String = BAKED_DIR + "/sports_court_albedo.res"
+		var sc_tex: Texture2D = await _bake_topdown_region_texture(
+			ct_mi, ct_s, SPORTS_COURT_MIN, SPORTS_COURT_SIZE, SPORTS_COURT_TEX_SIZE, sc_res_path
+		)
+		_sports_court_albedo_tex = sc_tex
+		_sports_court_mat_shared = ShaderMaterial.new()
+		_sports_court_mat_shared.shader = _baked_west_shader
+		_sports_court_mat_shared.set_shader_parameter("albedo_tex", _sports_court_albedo_tex)
+		_sports_court_mat_shared.set_shader_parameter("bounds_min", SPORTS_COURT_MIN)
+		_sports_court_mat_shared.set_shader_parameter("bounds_inv_size", Vector2(1.0 / SPORTS_COURT_SIZE.x, 1.0 / SPORTS_COURT_SIZE.y))
+		_sports_court_mat_shared.set_shader_parameter("texel", 32.0)
+		_dedup_materials["__sports_court_baked__"] = _sports_court_mat_shared
+		_mat_uv_mode[_sports_court_mat_shared] = "none"
+		_mat_is_alpha[_sports_court_mat_shared] = false
+		_mat_is_foliage[_sports_court_mat_shared] = false
+		_raw_mat_info_cache[_sports_court_mat_shared.get_instance_id()] = {
+			"mat": _sports_court_mat_shared,
+			"lut_id": -1,
+			"uv_mode": "none",
+		}
+		for ct_entry in court_targets:
+			var t_mi: MeshInstance3D = ct_entry["mi"] as MeshInstance3D
+			var t_s: int = int(ct_entry["s"])
+			if t_mi.material_override != null:
+				t_mi.material_override = _sports_court_mat_shared
+			else:
+				t_mi.set_surface_override_material(t_s, _sports_court_mat_shared)
+		baked_court = true
+		print("[ULTRA_BAKE] Baked Sports Court top-down albedo -> sports_court_albedo.res (%dx%d, surfaces=%d)" % [
+			SPORTS_COURT_TEX_SIZE.x, SPORTS_COURT_TEX_SIZE.y, court_targets.size()
+		])
+	if not baked_terrain or not baked_court:
+		print("[ULTRA_BAKE] Top-down region status: baked_terrain=%s baked_court=%s" % [str(baked_terrain), str(baked_court)])
+
+
 func _sample_method_grid(
 	target: Node,
 	method_name: String,
@@ -1397,10 +1685,27 @@ func _compute_pattern_tile_size(course: float) -> Vector2i:
 func _classify_spatial_albedo_shader(sm: ShaderMaterial) -> Dictionary:
 	if sm == null or sm.shader == null:
 		return {}
+	var rpath: String = sm.shader.resource_path
+	if rpath.ends_with("terrain.gdshader") or rpath.ends_with("surface.gdshader") or rpath.begins_with("res://hd2d/") or rpath.begins_with("res://tools/ultra_bake/"):
+		return {}
 	var code: String = sm.shader.code
+	if (
+		code.contains("ALPHA_SCISSOR_THRESHOLD")
+		or code.contains("blend_mix")
+		or code.contains("v_slab_rect")
+		or code.contains("dt_vert = sd_box")
+		or code.contains("dist_trail = min")
+		or code.contains("vec2 court_pat(")
+		or code.contains("vec2 pat_metal(")
+		or code.contains("INSTANCE_CUSTOM")
+	):
+		return {}
+
 	var tag: String = ""
 	var tile_dim: int = 256
 	var use_vertical_xy: bool = false
+	var keep_world_xz: bool = false
+	var out_uv_mode: String = "baked_lut"
 	var def_rough: float = 0.80
 	var def_spec: float = 0.24
 
@@ -1437,6 +1742,68 @@ func _classify_spatial_albedo_shader(sm: ShaderMaterial) -> Dictionary:
 			use_vertical_xy = false
 		def_rough = 0.82
 		def_spec = 0.22
+	elif code.contains("leaf_density1"):
+		tag = "sp_soil_leaf"
+		tile_dim = 256
+		use_vertical_xy = false
+		keep_world_xz = true
+		out_uv_mode = "world_xz_lut"
+		def_rough = 0.92
+		def_spec = 0.08
+	elif code.contains("uniform float slab_size"):
+		tag = "sp_road_slab"
+		var tex_r: float = maxf(_float_param(sm, "texel", 32.0), 1.0)
+		var slab_m: float = maxf(_float_param(sm, "slab_size", 2.8), 0.25)
+		var course_r: float = slab_m * tex_r
+		tile_dim = _compute_pattern_tile_size(course_r).x
+		use_vertical_xy = false
+		keep_world_xz = true
+		out_uv_mode = "world_xz_lut"
+		def_rough = 0.94
+		def_spec = 0.06
+	elif code.contains("vec3 sw_tile_pat("):
+		tag = "sp_sw_tile"
+		var tex_sw: float = maxf(_float_param(sm, "texel", 32.0), 1.0)
+		var tsz_m: float = maxf(_float_param(sm, "tile_size", 0.463333), 0.10)
+		var step_px: float = maxf(tsz_m * tex_sw, 4.0)
+		var mult_sw: int = maxi(4, int(round(256.0 / step_px)))
+		tile_dim = clampi(int(round(float(mult_sw) * step_px)), 128, 384)
+		use_vertical_xy = false
+		keep_world_xz = true
+		out_uv_mode = "world_xz_lut"
+		def_rough = 0.80
+		def_spec = 0.18
+	elif code.contains("hex_sample("):
+		tag = "sp_west_hex"
+		tile_dim = 256
+		use_vertical_xy = false
+		keep_world_xz = true
+		out_uv_mode = "world_xz_lut"
+		def_rough = 0.90
+		def_spec = 0.08
+	elif code.contains("vec2 uv = face_uv(opos, onrm);") or code.contains("floor(wpos.xz * texel)"):
+		var uses_direct_face_uv: bool = code.contains("vec2 uv = face_uv(opos, onrm);")
+		tag = "sp_gen_" + code.md5_text().substr(0, 8)
+		use_vertical_xy = false
+		if uses_direct_face_uv:
+			keep_world_xz = false
+			out_uv_mode = "baked_lut"
+			if code.contains("uniform float joint_step"):
+				tile_dim = _compute_pattern_tile_size(maxf(_float_param(sm, "joint_step", 28.0), 4.0)).x
+			elif code.contains("uniform float course"):
+				tile_dim = _compute_pattern_tile_size(maxf(_float_param(sm, "course", 16.0), 4.0)).x
+			else:
+				tile_dim = 256
+		else:
+			keep_world_xz = true
+			out_uv_mode = "world_xz_lut"
+			if code.contains("uniform float slab_size"):
+				var crs_w: float = maxf(_float_param(sm, "slab_size", 2.8), 0.25) * maxf(_float_param(sm, "texel", 32.0), 1.0)
+				tile_dim = _compute_pattern_tile_size(crs_w).x
+			else:
+				tile_dim = 256
+		def_rough = 0.82
+		def_spec = 0.18
 	else:
 		return {}
 
@@ -1464,17 +1831,25 @@ func _classify_spatial_albedo_shader(sm: ShaderMaterial) -> Dictionary:
 		kv_parts.append(uname + "=" + val_s)
 	kv_parts.sort()
 	var p_hash: String = ("|".join(kv_parts)).md5_text().substr(0, 12)
-	var pat_key: String = "%s_%d_%s_%s" % [tag, tile_dim, "xy" if use_vertical_xy else "xz", p_hash]
+	var mode_tag: String = "wxz" if keep_world_xz else ("xy" if use_vertical_xy else "xz")
+	var pat_key: String = "%s_%d_%s_%s" % [tag, tile_dim, mode_tag, p_hash]
 	return {
 		"key": pat_key,
 		"tile_dim": tile_dim,
 		"use_vertical_xy": use_vertical_xy,
+		"keep_world_xz": keep_world_xz,
+		"uv_mode": out_uv_mode,
 		"def_rough": def_rough,
 		"def_spec": def_spec,
 	}
 
 
-func _bake_spatial_shader_albedo_tile(sm: ShaderMaterial, tile_dim: int, use_vertical_xy: bool) -> Image:
+func _bake_spatial_shader_albedo_tile(
+	sm: ShaderMaterial,
+	tile_dim: int,
+	use_vertical_xy: bool,
+	keep_world_xz: bool = false
+) -> Image:
 	var texel_v: float = maxf(_float_param(sm, "texel", 32.0), 1.0)
 	var span_m: float = float(tile_dim) / texel_v
 
@@ -1483,7 +1858,8 @@ func _bake_spatial_shader_albedo_tile(sm: ShaderMaterial, tile_dim: int, use_ver
 		mod_code = _rx_render_mode.sub(mod_code, SPATIAL_BAKE_RENDER_MODE, true)
 	else:
 		mod_code = mod_code.replace("shader_type spatial;", "shader_type spatial;\n" + SPATIAL_BAKE_RENDER_MODE)
-	mod_code = mod_code.replace("wpos.xz", "vec2(4.2, 7.1)")
+	if not keep_world_xz:
+		mod_code = mod_code.replace("wpos.xz", "vec2(4.2, 7.1)")
 	mod_code = mod_code.replace("wpos.y", "1.5")
 
 	var tmp_sh := Shader.new()
@@ -1517,10 +1893,11 @@ func _bake_spatial_shader_albedo_tile(sm: ShaderMaterial, tile_dim: int, use_ver
 			st.add_vertex(vp_i as Vector3)
 	else:
 		var n_xz := Vector3(0.0, 1.0, 0.0)
-		var h00 := Vector3(0.0, 0.0, 0.0)
-		var h10 := Vector3(span_m, 0.0, 0.0)
-		var h11 := Vector3(span_m, 0.0, span_m)
-		var h01 := Vector3(0.0, 0.0, span_m)
+		var q_y: float = 0.0 if keep_world_xz else 0.5
+		var h00 := Vector3(0.0, q_y, 0.0)
+		var h10 := Vector3(span_m, q_y, 0.0)
+		var h11 := Vector3(span_m, q_y, span_m)
+		var h01 := Vector3(0.0, q_y, span_m)
 		for hp_i in [h00, h11, h10, h00, h01, h11]:
 			st.set_normal(n_xz)
 			st.set_color(Color.WHITE)
@@ -1634,6 +2011,10 @@ func _prebake_scene_material_patterns(meshes: Array[MeshInstance3D], pat_bake_sh
 					var key_e: String = "ext_%02d_c%d" % [pat_e, int(round(crs_e * 10.0))]
 					if not _pat_tex_cache.has(key_e) and not seen_requests.has(key_e):
 						seen_requests[key_e] = {"family": 2, "pat": pat_e, "crs": crs_e, "jstep": -1.0, "agg": 0.028, "bump": 1.0}
+			elif code.contains("vec2 pat_metal("):
+				var key_m: String = "ext_23_c160"
+				if not _pat_tex_cache.has(key_m) and not seen_requests.has(key_m):
+					seen_requests[key_m] = {"family": 2, "pat": 23, "crs": 16.0, "jstep": -1.0, "agg": 0.028, "bump": 1.0}
 			else:
 				var sp_cls: Dictionary = _classify_spatial_albedo_shader(sm)
 				if not sp_cls.is_empty():
@@ -1643,6 +2024,7 @@ func _prebake_scene_material_patterns(meshes: Array[MeshInstance3D], pat_bake_sh
 							"sm": sm,
 							"tile_dim": int(sp_cls["tile_dim"]),
 							"use_vertical_xy": bool(sp_cls["use_vertical_xy"]),
+							"keep_world_xz": bool(sp_cls["keep_world_xz"]),
 						}
 
 	for rk_raw in seen_requests:
@@ -1676,7 +2058,8 @@ func _prebake_scene_material_patterns(meshes: Array[MeshInstance3D], pat_bake_sh
 		var sp_sm: ShaderMaterial = sp_req["sm"] as ShaderMaterial
 		var sp_dim: int = int(sp_req["tile_dim"])
 		var sp_vxy: bool = bool(sp_req["use_vertical_xy"])
-		var sp_img: Image = await _bake_spatial_shader_albedo_tile(sp_sm, sp_dim, sp_vxy)
+		var sp_kwxz: bool = bool(sp_req.get("keep_world_xz", false))
+		var sp_img: Image = await _bake_spatial_shader_albedo_tile(sp_sm, sp_dim, sp_vxy, sp_kwxz)
 		_pat_tex_cache[sp_k] = {
 			"img": sp_img,
 			"tile_size": Vector2i(sp_dim, sp_dim),
@@ -1813,6 +2196,215 @@ func _prebake_foliage_super_atlas(meshes: Array[MeshInstance3D]) -> void:
 	_mat_is_foliage[_shared_foliage_mat] = true
 	print("[ULTRA_BAKE] Packed %d foliage sub-atlases (2px transparent pad) into foliage_super_atlas (%dx%d, used=%dx%d)" % [
 		keys.size(), atlas_w, atlas_h, used_w, used_h
+	])
+
+
+func _prebake_prop_super_atlas(meshes: Array[MeshInstance3D]) -> void:
+	var candidate_mats: Dictionary = {} # mat_iid -> StandardMaterial3D
+	var disqualified_mats: Dictionary = {} # mat_iid -> true
+
+	for mi in meshes:
+		if mi.mesh == null:
+			continue
+		var mesh := mi.mesh
+		var sc: int = mesh.get_surface_count()
+		for s in range(sc):
+			if mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			var mat := _resolve_surface_material(mi, s)
+			if not (mat is StandardMaterial3D):
+				continue
+			var std := mat as StandardMaterial3D
+			var mid: int = std.get_instance_id()
+			if disqualified_mats.has(mid):
+				continue
+			if (
+				std.albedo_texture == null
+				or std.cull_mode != BaseMaterial3D.CULL_BACK
+				or std.emission_enabled
+				or std.uv1_triplanar
+				or (
+					std.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
+					and std.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				)
+			):
+				disqualified_mats[mid] = true
+				continue
+
+			var t_img: Image = std.albedo_texture.get_image()
+			if t_img == null or t_img.is_empty() or t_img.get_width() <= 0 or t_img.get_height() <= 0 or t_img.get_width() > 512 or t_img.get_height() > 512:
+				disqualified_mats[mid] = true
+				continue
+
+			var arrays: Array = mesh.surface_get_arrays(s)
+			if arrays.size() > Mesh.ARRAY_TEX_UV and (arrays[Mesh.ARRAY_TEX_UV] is PackedVector2Array):
+				var uvs := arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+				if not uvs.is_empty():
+					var uv_sc := Vector2(std.uv1_scale.x, std.uv1_scale.y)
+					var uv_of := Vector2(std.uv1_offset.x, std.uv1_offset.y)
+					var min_u: float = INF
+					var max_u: float = -INF
+					var min_v: float = INF
+					var max_v: float = -INF
+					var has_idx: bool = arrays.size() > Mesh.ARRAY_INDEX and (arrays[Mesh.ARRAY_INDEX] is PackedInt32Array) and not (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).is_empty()
+					if has_idx:
+						var idxs := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+						for vi in idxs:
+							if vi >= 0 and vi < uvs.size():
+								var uv_p: Vector2 = uvs[vi] * uv_sc + uv_of
+								min_u = minf(min_u, uv_p.x)
+								max_u = maxf(max_u, uv_p.x)
+								min_v = minf(min_v, uv_p.y)
+								max_v = maxf(max_v, uv_p.y)
+					else:
+						for uv_raw in uvs:
+							var uv_p2: Vector2 = uv_raw * uv_sc + uv_of
+							min_u = minf(min_u, uv_p2.x)
+							max_u = maxf(max_u, uv_p2.x)
+							min_v = minf(min_v, uv_p2.y)
+							max_v = maxf(max_v, uv_p2.y)
+					if min_u < -0.02 or max_u > 1.02 or min_v < -0.02 or max_v > 1.02:
+						disqualified_mats[mid] = true
+						if candidate_mats.has(mid):
+							candidate_mats.erase(mid)
+						continue
+
+			candidate_mats[mid] = std
+
+	if candidate_mats.is_empty():
+		return
+
+	var entries_by_md5: Dictionary = {}
+	for mid_raw in candidate_mats:
+		var mid_k: int = int(mid_raw)
+		if disqualified_mats.has(mid_k):
+			continue
+		var std_m: StandardMaterial3D = candidate_mats[mid_k] as StandardMaterial3D
+		var raw_img: Image = std_m.albedo_texture.get_image()
+		if raw_img == null or raw_img.is_empty():
+			continue
+		var clean_img: Image = raw_img.duplicate() as Image
+		if clean_img.is_compressed():
+			clean_img.decompress()
+		var force_opaque: bool = (std_m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED)
+		var had_alpha: bool = (clean_img.detect_alpha() != Image.ALPHA_NONE)
+		if clean_img.get_format() != Image.FORMAT_RGBA8:
+			clean_img.convert(Image.FORMAT_RGBA8)
+		if force_opaque and had_alpha:
+			var pdata: PackedByteArray = clean_img.get_data()
+			var n_px: int = clean_img.get_width() * clean_img.get_height()
+			for p_i in range(n_px):
+				pdata[p_i * 4 + 3] = 255
+			clean_img = Image.create_from_data(clean_img.get_width(), clean_img.get_height(), false, Image.FORMAT_RGBA8, pdata)
+		var ctx := HashingContext.new()
+		ctx.start(HashingContext.HASH_MD5)
+		ctx.update(clean_img.get_data())
+		var md5_key: String = "%dx%d_%s" % [clean_img.get_width(), clean_img.get_height(), ctx.finish().hex_encode()]
+		_prop_mat_to_md5[mid_k] = md5_key
+		if not entries_by_md5.has(md5_key):
+			entries_by_md5[md5_key] = {
+				"img": clean_img,
+				"size": Vector2i(clean_img.get_width(), clean_img.get_height()),
+			}
+
+	if entries_by_md5.is_empty():
+		return
+
+	var keys: Array[String] = []
+	for k_raw in entries_by_md5:
+		keys.append(String(k_raw))
+	keys.sort_custom(func(a: String, b: String) -> bool:
+		var ea: Dictionary = entries_by_md5[a]
+		var eb: Dictionary = entries_by_md5[b]
+		var sa: Vector2i = ea["size"]
+		var sb: Vector2i = eb["size"]
+		if sa.y != sb.y:
+			return sa.y > sb.y
+		if sa.x != sb.x:
+			return sa.x > sb.x
+		return a < b
+	)
+
+	var max_w: int = 1024
+	var used_w: int = 64
+	var used_h: int = 64
+	for _attempt in range(3):
+		var cur_x: int = 0
+		var cur_y: int = 0
+		var shelf_h: int = 0
+		used_w = 0
+		used_h = 0
+		for k in keys:
+			var entry: Dictionary = entries_by_md5[k]
+			var sz: Vector2i = entry["size"]
+			var cell_w: int = sz.x + PROP_ATLAS_PAD * 2
+			var cell_h: int = sz.y + PROP_ATLAS_PAD * 2
+			if cur_x > 0 and cur_x + cell_w > max_w:
+				cur_y += shelf_h
+				cur_x = 0
+				shelf_h = 0
+			_prop_md5_rect[k] = Rect2i(cur_x + PROP_ATLAS_PAD, cur_y + PROP_ATLAS_PAD, sz.x, sz.y)
+			cur_x += cell_w
+			shelf_h = maxi(shelf_h, cell_h)
+			used_w = maxi(used_w, cur_x)
+			used_h = maxi(used_h, cur_y + shelf_h)
+		if used_h <= max_w:
+			break
+		max_w *= 2
+
+	var atlas_w: int = _next_pow2(maxi(64, used_w))
+	var atlas_h: int = _next_pow2(maxi(64, used_h))
+	_prop_atlas_size = Vector2i(atlas_w, atlas_h)
+	var prop_img := Image.create_empty(atlas_w, atlas_h, false, Image.FORMAT_RGBA8)
+	prop_img.fill(Color(0.0, 0.0, 0.0, 0.0))
+
+	for k in keys:
+		var entry: Dictionary = entries_by_md5[k]
+		var sub_img: Image = entry["img"] as Image
+		var dst_rect: Rect2i = _prop_md5_rect[k]
+		var dx: int = dst_rect.position.x
+		var dy: int = dst_rect.position.y
+		var sw: int = dst_rect.size.x
+		var sh: int = dst_rect.size.y
+		prop_img.blit_rect(sub_img, Rect2i(0, 0, sw, sh), Vector2i(dx, dy))
+		# 2px edge-clamp padding chống rò viền tuyệt đối
+		for pad_i in range(1, PROP_ATLAS_PAD + 1):
+			prop_img.blit_rect(sub_img, Rect2i(0, 0, sw, 1), Vector2i(dx, dy - pad_i))
+			prop_img.blit_rect(sub_img, Rect2i(0, sh - 1, sw, 1), Vector2i(dx, dy + sh - 1 + pad_i))
+			prop_img.blit_rect(sub_img, Rect2i(0, 0, 1, sh), Vector2i(dx - pad_i, dy))
+			prop_img.blit_rect(sub_img, Rect2i(sw - 1, 0, 1, sh), Vector2i(dx + sw - 1 + pad_i, dy))
+		var c_tl: Color = sub_img.get_pixel(0, 0)
+		var c_tr: Color = sub_img.get_pixel(sw - 1, 0)
+		var c_bl: Color = sub_img.get_pixel(0, sh - 1)
+		var c_br: Color = sub_img.get_pixel(sw - 1, sh - 1)
+		for px_o in range(1, PROP_ATLAS_PAD + 1):
+			for py_o in range(1, PROP_ATLAS_PAD + 1):
+				prop_img.set_pixel(dx - px_o, dy - py_o, c_tl)
+				prop_img.set_pixel(dx + sw - 1 + px_o, dy - py_o, c_tr)
+				prop_img.set_pixel(dx - px_o, dy + sh - 1 + py_o, c_bl)
+				prop_img.set_pixel(dx + sw - 1 + px_o, dy + sh - 1 + py_o, c_br)
+
+	var prop_path: String = BAKED_DIR + "/prop_super_atlas.res"
+	_prop_atlas_tex = _save_lossless_portable_tex(prop_img, prop_path)
+
+	_shared_prop_std_mat = StandardMaterial3D.new()
+	_shared_prop_std_mat.albedo_color = Color.WHITE
+	_shared_prop_std_mat.albedo_texture = _prop_atlas_tex
+	_shared_prop_std_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_shared_prop_std_mat.vertex_color_use_as_albedo = true
+	_shared_prop_std_mat.vertex_color_is_srgb = true
+	_shared_prop_std_mat.cull_mode = BaseMaterial3D.CULL_BACK
+	_shared_prop_std_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	_shared_prop_std_mat.alpha_scissor_threshold = 0.5
+	_shared_prop_std_mat.roughness = 0.65
+	_shared_prop_std_mat.metallic = 0.0
+	_shared_prop_std_mat.metallic_specular = 0.25
+	_dedup_materials["__shared_prop_std__"] = _shared_prop_std_mat
+	_mat_uv_mode[_shared_prop_std_mat] = "prop_atlas"
+	_mat_is_alpha[_shared_prop_std_mat] = false
+	_mat_is_foliage[_shared_prop_std_mat] = false
+	print("[ULTRA_BAKE] Packed %d prop textures (%d StandardMaterial3Ds, 2px edge-clamp pad) into prop_super_atlas (%dx%d, used=%dx%d)" % [
+		keys.size(), _prop_mat_to_md5.size(), atlas_w, atlas_h, used_w, used_h
 	])
 
 
@@ -1954,6 +2546,7 @@ func _resolve_material_info(mat: Material) -> Dictionary:
 			var merged_std_info: Dictionary = {
 				"mat": _get_or_create_shared_vcol_std_mat() as Material,
 				"lut_id": -1,
+				"uv_mode": "none",
 				"std_vcol_mode": true,
 				"std_albedo": std.albedo_color,
 				"std_use_mesh_vcol": std.vertex_color_use_as_albedo,
@@ -1961,6 +2554,26 @@ func _resolve_material_info(mat: Material) -> Dictionary:
 			}
 			_raw_mat_info_cache[raw_iid] = merged_std_info
 			return merged_std_info
+
+		if _shared_prop_std_mat != null and _prop_mat_to_md5.has(raw_iid):
+			var p_md5: String = String(_prop_mat_to_md5[raw_iid])
+			if _prop_md5_rect.has(p_md5):
+				var prect: Rect2i = _prop_md5_rect[p_md5]
+				var prop_info: Dictionary = {
+					"mat": _shared_prop_std_mat as Material,
+					"lut_id": -1,
+					"uv_mode": "prop_atlas",
+					"prop_mode": true,
+					"prop_pos": Vector2(prect.position),
+					"prop_size": Vector2(prect.size),
+					"prop_uv_scale": Vector2(std.uv1_scale.x, std.uv1_scale.y),
+					"prop_uv_off": Vector2(std.uv1_offset.x, std.uv1_offset.y),
+					"std_albedo": std.albedo_color,
+					"std_use_mesh_vcol": std.vertex_color_use_as_albedo,
+					"std_mesh_vcol_srgb": std.vertex_color_is_srgb,
+				}
+				_raw_mat_info_cache[raw_iid] = prop_info
+				return prop_info
 
 		var dtex := _dedup_texture(std.albedo_texture)
 		var sig := "STD|%s|%d|%d|%.3f|%.3f|%s" % [
@@ -2000,9 +2613,19 @@ func _resolve_material_info(mat: Material) -> Dictionary:
 	var rpath := sm.shader.resource_path
 	var code := sm.shader.code
 
+	# A0. Terrain & Mặt sân thể thao đã nướng trực giao -> baked_west_ground.gdshader
+	if _terrain_mat_shared != null and rpath.ends_with("terrain.gdshader"):
+		var ter_info: Dictionary = {"mat": _terrain_mat_shared, "lut_id": -1, "uv_mode": "none"}
+		_raw_mat_info_cache[raw_iid] = ter_info
+		return ter_info
+	if _sports_court_mat_shared != null and code.contains("vec2 court_pat("):
+		var sc_info: Dictionary = {"mat": _sports_court_mat_shared, "lut_id": -1, "uv_mode": "none"}
+		_raw_mat_info_cache[raw_iid] = sc_info
+		return sc_info
+
 	# A. Mặt đất khu Tây -> 1 texture nướng sẵn
 	if code.contains("dt_vert = sd_box") or code.contains("dist_trail = min"):
-		var west_info: Dictionary = {"mat": _west_mat_shared, "lut_id": -1}
+		var west_info: Dictionary = {"mat": _west_mat_shared, "lut_id": -1, "uv_mode": "none"}
 		_raw_mat_info_cache[raw_iid] = west_info
 		return west_info
 
@@ -2024,9 +2647,10 @@ func _resolve_material_info(mat: Material) -> Dictionary:
 			_raw_mat_info_cache[raw_iid] = fol_info
 			return fol_info
 
-	# B. surface.gdshader / CONCRETE / EXT_SURF / PAVER / HEX_PAVER / ARCH / FLORA_SURFACE -> 1 _shared_baked_surf_mat + Palette LUT
+	# B. surface.gdshader / CONCRETE / EXT_SURF / SHED_METAL / PAVER / HEX_PAVER / ARCH / FLORA / ROAD / SOIL -> 1 _shared_baked_surf_mat + Palette LUT
 	var convert_to_baked := false
 	var pat_key := ""
+	var baked_uv_mode := "baked_lut"
 	var special_mode := 0
 	var bump_scale := 1.0
 	var def_c: Array[Color] = [Color(0.2, 0.2, 0.2), Color(0.4, 0.4, 0.4), Color(0.6, 0.6, 0.6), Color(0.8, 0.8, 0.8)]
@@ -2064,11 +2688,22 @@ func _resolve_material_info(mat: Material) -> Dictionary:
 			def_rough = 0.80
 			def_spec = 0.22
 			def_bump = 0.15
+	elif code.contains("vec2 pat_metal("):
+		pat_key = "ext_23_c160"
+		convert_to_baked = _pat_tex_cache.has(pat_key)
+		baked_uv_mode = "keep_uv_baked_lut"
+		special_mode = 0
+		bump_scale = 1.0
+		def_c = [Color(0.45, 0.45, 0.45), Color(0.60, 0.60, 0.60), Color(0.75, 0.75, 0.75), Color(0.90, 0.90, 0.90)]
+		def_rough = 0.44
+		def_spec = 0.52
+		def_bump = 0.28
 	else:
 		var sp_cls: Dictionary = _classify_spatial_albedo_shader(sm)
 		if not sp_cls.is_empty():
 			pat_key = String(sp_cls["key"])
 			convert_to_baked = _pat_tex_cache.has(pat_key)
+			baked_uv_mode = String(sp_cls.get("uv_mode", "baked_lut"))
 			special_mode = 3
 			def_rough = float(sp_cls["def_rough"])
 			def_spec = float(sp_cls["def_spec"])
@@ -2077,7 +2712,8 @@ func _resolve_material_info(mat: Material) -> Dictionary:
 		var entry: Dictionary = _pat_tex_cache[pat_key]
 		var atlas_pos: Vector2i = entry["atlas_pos"]
 		var tile_sz: Vector2i = entry["tile_size"]
-		var texel_v := _float_param(sm, "texel", 32.0)
+		var texel_v := maxf(_float_param(sm, "texel", 32.0), 1.0)
+		var period_m := Vector2(float(tile_sz.x) / texel_v, float(tile_sz.y) / texel_v)
 		var c0_lin := Color.WHITE if special_mode == 3 else _vec3_color_param(sm, "c0", def_c[0]).srgb_to_linear()
 		var c1_lin := Color.WHITE if special_mode == 3 else _vec3_color_param(sm, "c1", def_c[1]).srgb_to_linear()
 		var c2_lin := Color.WHITE if special_mode == 3 else _vec3_color_param(sm, "c2", def_c[2]).srgb_to_linear()
@@ -2114,7 +2750,12 @@ func _resolve_material_info(mat: Material) -> Dictionary:
 				"r5": Color(float(atlas_pos.x), float(atlas_pos.y), float(tile_sz.x), float(tile_sz.y)),
 				"r6": Color(texel_v, float(special_mode), 0.0, 0.0),
 			})
-		var baked_info: Dictionary = {"mat": _shared_baked_surf_mat, "lut_id": lut_id}
+		var baked_info: Dictionary = {
+			"mat": _shared_baked_surf_mat,
+			"lut_id": lut_id,
+			"uv_mode": baked_uv_mode,
+			"period_m": period_m,
+		}
 		_raw_mat_info_cache[raw_iid] = baked_info
 		return baked_info
 
@@ -2312,6 +2953,10 @@ func _bake_blueprint_local_mesh(
 		1.0 / float(maxi(1, _fol_atlas_size.x)),
 		1.0 / float(maxi(1, _fol_atlas_size.y))
 	)
+	var inv_prop_atlas := Vector2(
+		1.0 / float(maxi(1, _prop_atlas_size.x)),
+		1.0 / float(maxi(1, _prop_atlas_size.y))
+	)
 
 	for mi in sub_meshes:
 		var mesh := mi.mesh
@@ -2343,12 +2988,18 @@ func _bake_blueprint_local_mesh(
 			var minfo: Dictionary = _resolve_material_info(raw_mat)
 			var cmat := minfo["mat"] as Material
 			var lut_id: int = int(minfo["lut_id"])
-			var uv_mode := String(_mat_uv_mode.get(cmat, "none"))
+			var uv_mode := String(minfo.get("uv_mode", _mat_uv_mode.get(cmat, "none")))
+			var period_m: Vector2 = minfo.get("period_m", Vector2.ZERO) as Vector2
 			var is_foliage := bool(_mat_is_foliage.get(cmat, false))
 			var fol_mode: bool = bool(minfo.get("fol_mode", false))
 			var fol_pos: Vector2 = minfo.get("fol_pos", Vector2.ZERO) as Vector2
 			var fol_size: Vector2 = minfo.get("fol_size", Vector2.ONE) as Vector2
 			var fol_tint: Color = minfo.get("fol_tint", Color.WHITE) as Color
+			var prop_mode: bool = bool(minfo.get("prop_mode", false))
+			var prop_pos: Vector2 = minfo.get("prop_pos", Vector2.ZERO) as Vector2
+			var prop_size: Vector2 = minfo.get("prop_size", Vector2.ONE) as Vector2
+			var prop_uv_scale: Vector2 = minfo.get("prop_uv_scale", Vector2.ONE) as Vector2
+			var prop_uv_off: Vector2 = minfo.get("prop_uv_off", Vector2.ZERO) as Vector2
 			var std_vcol_mode: bool = bool(minfo.get("std_vcol_mode", false))
 			var std_albedo: Color = minfo.get("std_albedo", Color.WHITE) as Color
 			var std_use_vcol: bool = bool(minfo.get("std_use_mesh_vcol", false))
@@ -2370,7 +3021,13 @@ func _bake_blueprint_local_mesh(
 			var idxs := (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array) if has_idx else PackedInt32Array()
 			var tri_count := (idxs.size() / 3) if has_idx else (verts.size() / 3)
 
-			var write_uv2: bool = (not fol_mode) and (not std_vcol_mode) and (has_uv2 or uv_mode == "baked_lut" or uv_mode == "face_uv_opos_y")
+			var write_uv2: bool = (not fol_mode) and (not prop_mode) and (not std_vcol_mode) and (
+				has_uv2
+				or uv_mode == "baked_lut"
+				or uv_mode == "world_xz_lut"
+				or uv_mode == "keep_uv_baked_lut"
+				or uv_mode == "face_uv_opos_y"
+			)
 			var lut_uv2 := Vector2(float(lut_id), 0.0)
 
 			for t_i in range(tri_count):
@@ -2450,6 +3107,10 @@ func _bake_blueprint_local_mesh(
 					tuv0 = (fol_pos + Vector2(clampf(tuv0.x, 0.0, 1.0), clampf(tuv0.y, 0.0, 1.0)) * fol_size) * inv_fol_atlas
 					tuv1 = (fol_pos + Vector2(clampf(tuv1.x, 0.0, 1.0), clampf(tuv1.y, 0.0, 1.0)) * fol_size) * inv_fol_atlas
 					tuv2 = (fol_pos + Vector2(clampf(tuv2.x, 0.0, 1.0), clampf(tuv2.y, 0.0, 1.0)) * fol_size) * inv_fol_atlas
+				elif prop_mode:
+					tuv0 = (prop_pos + Vector2(clampf(tuv0.x * prop_uv_scale.x + prop_uv_off.x, 0.0, 1.0), clampf(tuv0.y * prop_uv_scale.y + prop_uv_off.y, 0.0, 1.0)) * prop_size) * inv_prop_atlas
+					tuv1 = (prop_pos + Vector2(clampf(tuv1.x * prop_uv_scale.x + prop_uv_off.x, 0.0, 1.0), clampf(tuv1.y * prop_uv_scale.y + prop_uv_off.y, 0.0, 1.0)) * prop_size) * inv_prop_atlas
+					tuv2 = (prop_pos + Vector2(clampf(tuv2.x * prop_uv_scale.x + prop_uv_off.x, 0.0, 1.0), clampf(tuv2.y * prop_uv_scale.y + prop_uv_off.y, 0.0, 1.0)) * prop_size) * inv_prop_atlas
 				elif uv_mode == "baked_lut" or uv_mode == "face_uv" or uv_mode == "face_uv_opos_y":
 					var op0 := lv0 * eff_uv_scale
 					var op1 := lv1 * eff_uv_scale
@@ -2461,6 +3122,11 @@ func _bake_blueprint_local_mesh(
 					tuv1 = Vector2(op1.dot(ax_r), -op1.dot(ax_u))
 					tuv2 = Vector2(op2.dot(ax_r), -op2.dot(ax_u))
 					if uv_mode == "baked_lut":
+						if period_m.x > 0.0 and period_m.y > 0.0:
+							var uv_sh_bp := Vector2(floor(tuv0.x / period_m.x), floor(tuv0.y / period_m.y)) * period_m
+							tuv0 -= uv_sh_bp
+							tuv1 -= uv_sh_bp
+							tuv2 -= uv_sh_bp
 						tuv2_0 = lut_uv2
 						tuv2_1 = lut_uv2
 						tuv2_2 = lut_uv2
@@ -2468,6 +3134,27 @@ func _bake_blueprint_local_mesh(
 						tuv2_0 = Vector2(op0.y, 0.0)
 						tuv2_1 = Vector2(op1.y, 0.0)
 						tuv2_2 = Vector2(op2.y, 0.0)
+				elif uv_mode == "world_xz_lut":
+					tuv0 = Vector2(p0.x * avg_world_scale.x, p0.z * avg_world_scale.z)
+					tuv1 = Vector2(p1.x * avg_world_scale.x, p1.z * avg_world_scale.z)
+					tuv2 = Vector2(p2.x * avg_world_scale.x, p2.z * avg_world_scale.z)
+					if period_m.x > 0.0 and period_m.y > 0.0:
+						var uv_sh_wxz := Vector2(floor(tuv0.x / period_m.x), floor(tuv0.y / period_m.y)) * period_m
+						tuv0 -= uv_sh_wxz
+						tuv1 -= uv_sh_wxz
+						tuv2 -= uv_sh_wxz
+					tuv2_0 = lut_uv2
+					tuv2_1 = lut_uv2
+					tuv2_2 = lut_uv2
+				elif uv_mode == "keep_uv_baked_lut":
+					if period_m.x > 0.0 and period_m.y > 0.0:
+						var uv_sh_k := Vector2(floor(tuv0.x / period_m.x), floor(tuv0.y / period_m.y)) * period_m
+						tuv0 -= uv_sh_k
+						tuv1 -= uv_sh_k
+						tuv2 -= uv_sh_k
+					tuv2_0 = lut_uv2
+					tuv2_1 = lut_uv2
+					tuv2_2 = lut_uv2
 				elif uv_mode == "glass_xy":
 					tuv0 = Vector2(lv0.x, lv0.y)
 					tuv1 = Vector2(lv1.x, lv1.y)
@@ -2484,7 +3171,7 @@ func _bake_blueprint_local_mesh(
 					c0 = Color(c0.r * fol_tint.r, c0.g * fol_tint.g, c0.b * fol_tint.b, c0.a)
 					c1 = Color(c1.r * fol_tint.r, c1.g * fol_tint.g, c1.b * fol_tint.b, c1.a)
 					c2 = Color(c2.r * fol_tint.r, c2.g * fol_tint.g, c2.b * fol_tint.b, c2.a)
-				elif std_vcol_mode:
+				elif std_vcol_mode or prop_mode:
 					c0 = _bake_std_vertex_color(c0, has_col, std_albedo, std_use_vcol, std_vcol_srgb)
 					c1 = _bake_std_vertex_color(c1, has_col, std_albedo, std_use_vcol, std_vcol_srgb)
 					c2 = _bake_std_vertex_color(c2, has_col, std_albedo, std_use_vcol, std_vcol_srgb)
@@ -2503,7 +3190,13 @@ func _bake_blueprint_local_mesh(
 	for mat_k in ordered_mats:
 		var st_k := st_by_mat[mat_k] as SurfaceTool
 		st_k.index()
-		st_k.commit(bp_mesh)
+		var arr_bp: Array = st_k.commit_to_arrays()
+		if arr_bp.size() <= Mesh.ARRAY_VERTEX or not (arr_bp[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			continue
+		if (arr_bp[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() < 3:
+			continue
+		_strip_white_color_array(arr_bp)
+		bp_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr_bp)
 		var s_idx := bp_mesh.get_surface_count() - 1
 		if s_idx >= 0:
 			bp_mesh.surface_set_material(s_idx, mat_k)
@@ -2598,8 +3291,9 @@ func _build_blueprint_multimeshes(bp_groups: Array[Dictionary], holder: Node3D) 
 			rep_aabb.size.z * mean_wscale.z
 		)
 		var blueprint_max_dim := maxf(scaled_sz.x, maxf(scaled_sz.y, scaled_sz.z))
-		var shadows_lod0: bool = (sec_tag == "CayXanhTruong" and blueprint_max_dim >= 2.8)
-		var shadows_lod1: bool = (sec_tag == "CayXanhTruong" and blueprint_max_dim >= 3.0)
+		# V4: Tắt cast_shadow = OFF cho toàn bộ BP_*_L0 / BP_*_L1 (bóng cây >= 2.6m chuyển sang 1 draw call TreeShadowProxies)
+		var shadows_lod0: bool = false
+		var shadows_lod1: bool = false
 		var vis_end: float = 0.0
 		if sec_tag == "VatPhamNho":
 			if _is_outdoor_landmark_prop(rep_node) or blueprint_max_dim > 2.4:
@@ -2679,6 +3373,140 @@ func _build_blueprint_multimeshes(bp_groups: Array[Dictionary], holder: Node3D) 
 		bp_idx += 1
 
 
+func _emit_shadow_proxy_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, outward_ref: Vector3) -> void:
+	var cr: Vector3 = (b - a).cross(c - a)
+	var v1: Vector3 = b
+	var v2: Vector3 = c
+	# Godot front-facing clockwise triangles satisfy (v1 - a).cross(v2 - a).dot(outward_normal) < 0.0
+	if cr.dot(outward_ref) > 0.0:
+		v1 = c
+		v2 = b
+		cr = -cr
+	var fn: Vector3 = (-cr).normalized() if cr.length_squared() > 1e-12 else outward_ref.normalized()
+	for pt_raw in [a, v1, v2]:
+		var pt := pt_raw as Vector3
+		st.set_normal(fn)
+		st.add_vertex(pt)
+
+
+func _create_unit_tree_shadow_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := _get_or_create_shared_vcol_std_mat()
+	st.set_material(mat)
+
+	# 1. Thân lăng trụ 6 cạnh từ y=0.0..0.44 bán kính 0.11 -> đúng 12 tam giác
+	var r_trunk: float = 0.11
+	var y_t0: float = 0.0
+	var y_t1: float = 0.44
+	for i in range(6):
+		var a0: float = float(i) * TAU / 6.0
+		var a1: float = float((i + 1) % 6) * TAU / 6.0
+		var b0 := Vector3(cos(a0) * r_trunk, y_t0, sin(a0) * r_trunk)
+		var b1 := Vector3(cos(a1) * r_trunk, y_t0, sin(a1) * r_trunk)
+		var t0 := Vector3(cos(a0) * r_trunk, y_t1, sin(a0) * r_trunk)
+		var t1 := Vector3(cos(a1) * r_trunk, y_t1, sin(a1) * r_trunk)
+		var out_dir := Vector3((b0.x + b1.x) * 0.5, 0.0, (b0.z + b1.z) * 0.5)
+		_emit_shadow_proxy_tri(st, b0, b1, t1, out_dir)
+		_emit_shadow_proxy_tri(st, b0, t1, t0, out_dir)
+
+	# 2. Tán chóp/vòm kín 8 tam giác từ y=0.38..1.0 bán kính 0.45 -> tổng đúng 12 + 8 = 20 tam giác
+	var r_canopy: float = 0.45
+	var y_c_bot: float = 0.38
+	var y_c_mid: float = 0.68
+	var y_c_top: float = 1.0
+	var top_pt := Vector3(0.0, y_c_top, 0.0)
+	var bot_pt := Vector3(0.0, y_c_bot, 0.0)
+	var can_center := Vector3(0.0, y_c_mid, 0.0)
+	var eq_pts: Array[Vector3] = []
+	for k in range(4):
+		var ang: float = (float(k) + 0.5) * TAU / 4.0
+		eq_pts.append(Vector3(cos(ang) * r_canopy, y_c_mid, sin(ang) * r_canopy))
+	for k in range(4):
+		var e0: Vector3 = eq_pts[k]
+		var e1: Vector3 = eq_pts[(k + 1) % 4]
+		var up_ref: Vector3 = ((e0 + e1 + top_pt) * 0.3333333) - can_center
+		var dn_ref: Vector3 = ((bot_pt + e1 + e0) * 0.3333333) - can_center
+		_emit_shadow_proxy_tri(st, e0, e1, top_pt, up_ref)
+		_emit_shadow_proxy_tri(st, bot_pt, e1, e0, dn_ref)
+
+	st.index()
+	var arr: Array = st.commit_to_arrays()
+	_strip_white_color_array(arr)
+	var out_mesh := ArrayMesh.new()
+	out_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	out_mesh.surface_set_material(0, mat)
+	return out_mesh
+
+
+func _compute_node_world_aabb(node_root: Node3D) -> Dictionary:
+	var sub_meshes: Array[MeshInstance3D] = []
+	var dummy_mm: Array[MultiMeshInstance3D] = []
+	_collect_render_nodes(node_root, "", false, sub_meshes, dummy_mm)
+	var has_box: bool = false
+	var merged := AABB()
+	for mi in sub_meshes:
+		if mi.mesh == null:
+			continue
+		var w_box: AABB = mi.global_transform * mi.mesh.get_aabb()
+		if not has_box:
+			merged = w_box
+			has_box = true
+		else:
+			merged = merged.merge(w_box)
+	return {"valid": has_box, "aabb": merged}
+
+
+func _build_tree_shadow_proxies(cay_xanh_nodes: Array[Node3D], ultra_root: Node3D) -> void:
+	var tree_world_xfs: Array[Transform3D] = []
+	var centroid := Vector3.ZERO
+
+	for t_node in cay_xanh_nodes:
+		if t_node == null or not t_node.visible:
+			continue
+		var box_info: Dictionary = _compute_node_world_aabb(t_node)
+		if not bool(box_info["valid"]):
+			continue
+		var w_aabb: AABB = box_info["aabb"] as AABB
+		var tree_h: float = w_aabb.size.y
+		if tree_h < TREE_SHADOW_MIN_HEIGHT:
+			continue
+		var canopy_w: float = maxf(w_aabb.size.x, 0.5)
+		var canopy_d: float = maxf(w_aabb.size.z, 0.5)
+		var gp: Vector3 = t_node.global_position
+		var foot_x: float = clampf(gp.x, w_aabb.position.x + canopy_w * 0.15, w_aabb.position.x + w_aabb.size.x - canopy_w * 0.15)
+		var foot_z: float = clampf(gp.z, w_aabb.position.z + canopy_d * 0.15, w_aabb.position.z + w_aabb.size.z - canopy_d * 0.15)
+		var foot_pos := Vector3(foot_x, w_aabb.position.y, foot_z)
+		var wxf := Transform3D(Basis.from_scale(Vector3(canopy_w, tree_h, canopy_d)), foot_pos)
+		tree_world_xfs.append(wxf)
+		centroid += foot_pos
+
+	if tree_world_xfs.is_empty():
+		return
+
+	centroid /= float(tree_world_xfs.size())
+	var unit_mesh: ArrayMesh = _create_unit_tree_shadow_mesh()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = false
+	mm.use_custom_data = false
+	mm.mesh = unit_mesh
+	mm.instance_count = tree_world_xfs.size()
+	for idx in range(tree_world_xfs.size()):
+		var wxf_i: Transform3D = tree_world_xfs[idx]
+		mm.set_instance_transform(idx, Transform3D(wxf_i.basis, wxf_i.origin - centroid))
+
+	var proxy_mmi := MultiMeshInstance3D.new()
+	proxy_mmi.name = "TreeShadowProxies"
+	proxy_mmi.position = centroid
+	proxy_mmi.multimesh = mm
+	proxy_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	ultra_root.add_child(proxy_mmi)
+	print("[ULTRA_BAKE] Built TreeShadowProxies (1 SHADOWS_ONLY MultiMesh draw call, %d trees >= %.1fm, %d total shadow tris)" % [
+		tree_world_xfs.size(), TREE_SHADOW_MIN_HEIGHT, tree_world_xfs.size() * 20
+	])
+
+
 func _order_materials_opaque_first(mat_dict: Dictionary) -> Array[Material]:
 	var opaques: Array[Material] = []
 	var alphas: Array[Material] = []
@@ -2709,6 +3537,10 @@ func _build_spatial_chunks(
 		1.0 / float(maxi(1, _fol_atlas_size.x)),
 		1.0 / float(maxi(1, _fol_atlas_size.y))
 	)
+	var inv_prop_atlas := Vector2(
+		1.0 / float(maxi(1, _prop_atlas_size.x)),
+		1.0 / float(maxi(1, _prop_atlas_size.y))
+	)
 
 	for mi in meshes:
 		var mesh := mi.mesh
@@ -2723,10 +3555,9 @@ func _build_spatial_chunks(
 		)
 
 		var sec := String(mi.get_meta("_ultra_sec", ""))
-		var is_ground_meta := bool(mi.get_meta("_ultra_ground", false))
 		var mname := String(mi.name).to_lower()
-		var force_ground_node := is_ground_meta or sec == "Terrain" or mname.contains("matsanduong") or mname.contains("glass") or mname.contains("aomesh")
-		var mi_casts_shadow := mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var force_ground_node := sec == "Terrain" or mname.contains("matsanduong") or mname.contains("glass") or mname.contains("aomesh")
+		var mi_casts_shadow := (mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF) and (sec != "CayXanhTruong")
 
 		var local_scale := Vector3(xf.basis.x.length(), xf.basis.y.length(), xf.basis.z.length())
 		var det := xf.basis.determinant()
@@ -2748,13 +3579,19 @@ func _build_spatial_chunks(
 			var minfo: Dictionary = _resolve_material_info(raw_mat)
 			var cmat := minfo["mat"] as Material
 			var lut_id: int = int(minfo["lut_id"])
-			var uv_mode := String(_mat_uv_mode.get(cmat, "none"))
+			var uv_mode := String(minfo.get("uv_mode", _mat_uv_mode.get(cmat, "none")))
+			var period_m: Vector2 = minfo.get("period_m", Vector2.ZERO) as Vector2
 			var is_alpha := bool(_mat_is_alpha.get(cmat, false))
-			var is_foliage := bool(_mat_is_foliage.get(cmat, false))
+			var is_baked_west_family: bool = (cmat is ShaderMaterial and (cmat as ShaderMaterial).shader == _baked_west_shader)
 			var fol_mode: bool = bool(minfo.get("fol_mode", false))
 			var fol_pos: Vector2 = minfo.get("fol_pos", Vector2.ZERO) as Vector2
 			var fol_size: Vector2 = minfo.get("fol_size", Vector2.ONE) as Vector2
 			var fol_tint: Color = minfo.get("fol_tint", Color.WHITE) as Color
+			var prop_mode: bool = bool(minfo.get("prop_mode", false))
+			var prop_pos: Vector2 = minfo.get("prop_pos", Vector2.ZERO) as Vector2
+			var prop_size: Vector2 = minfo.get("prop_size", Vector2.ONE) as Vector2
+			var prop_uv_scale: Vector2 = minfo.get("prop_uv_scale", Vector2.ONE) as Vector2
+			var prop_uv_off: Vector2 = minfo.get("prop_uv_off", Vector2.ZERO) as Vector2
 			var std_vcol_mode: bool = bool(minfo.get("std_vcol_mode", false))
 			var std_albedo: Color = minfo.get("std_albedo", Color.WHITE) as Color
 			var std_use_vcol: bool = bool(minfo.get("std_use_mesh_vcol", false))
@@ -2776,7 +3613,13 @@ func _build_spatial_chunks(
 			var idxs := (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array) if has_idx else PackedInt32Array()
 			var tri_count := (idxs.size() / 3) if has_idx else (verts.size() / 3)
 
-			var write_uv2: bool = (not fol_mode) and (not std_vcol_mode) and (has_uv2 or uv_mode == "baked_lut" or uv_mode == "face_uv_opos_y")
+			var write_uv2: bool = (not fol_mode) and (not prop_mode) and (not std_vcol_mode) and (
+				has_uv2
+				or uv_mode == "baked_lut"
+				or uv_mode == "world_xz_lut"
+				or uv_mode == "keep_uv_baked_lut"
+				or uv_mode == "face_uv_opos_y"
+			)
 			var lut_uv2 := Vector2(float(lut_id), 0.0)
 
 			for t_i in range(tri_count):
@@ -2793,23 +3636,33 @@ func _build_spatial_chunks(
 				var w1 := xf * lv1
 				var w2 := xf * lv2
 
-				# Lọc sạch tam giác suy biến diện tích ~0
+				# Lọc sạch tam giác suy biến diện tích ~0 & bụi nhỏ < 0.016m
 				if (w1 - w0).cross(w2 - w0).length_squared() < 1e-10:
+					continue
+				var max_edge := maxf(w0.distance_to(w1), maxf(w1.distance_to(w2), w2.distance_to(w0)))
+				if max_edge < TIER_DUST_MIN_EDGE:
 					continue
 
 				var tier: String = "macro"
 				if is_alpha or force_ground_node:
 					tier = "ground"
-				elif is_foliage or sec == "CayXanhTruong":
-					tier = "macro" if mi_casts_shadow else "ground"
-				else:
-					var max_edge := maxf(w0.distance_to(w1), maxf(w1.distance_to(w2), w2.distance_to(w0)))
-					if max_edge < TIER_MICRO_EDGE:
+				elif sec == "CayXanhTruong":
+					# Cây đơn lẻ (vd CayDa): shadows_on = false (đã có TreeShadowProxies), giữ tán lớn >= 0.16m ở tầm nhìn xa
+					if max_edge < TIER_DETAIL_EDGE:
 						tier = "micro"
-					elif max_edge < TIER_MACRO_EDGE:
+					elif max_edge < LOD1_MIN_EDGE:
 						tier = "detail"
 					else:
+						tier = "ground"
+				else:
+					if max_edge >= TIER_MACRO_EDGE:
 						tier = "macro" if mi_casts_shadow else "ground"
+					elif max_edge >= TIER_STRUCT_EDGE:
+						tier = "struct"
+					elif max_edge >= TIER_DETAIL_EDGE:
+						tier = "detail"
+					else:
+						tier = "micro"
 
 				var ln0 := nrms[i0] if has_nrm else Vector3.UP
 				var ln1 := nrms[i1] if has_nrm else Vector3.UP
@@ -2832,6 +3685,10 @@ func _build_spatial_chunks(
 					tuv0 = (fol_pos + Vector2(clampf(tuv0.x, 0.0, 1.0), clampf(tuv0.y, 0.0, 1.0)) * fol_size) * inv_fol_atlas
 					tuv1 = (fol_pos + Vector2(clampf(tuv1.x, 0.0, 1.0), clampf(tuv1.y, 0.0, 1.0)) * fol_size) * inv_fol_atlas
 					tuv2 = (fol_pos + Vector2(clampf(tuv2.x, 0.0, 1.0), clampf(tuv2.y, 0.0, 1.0)) * fol_size) * inv_fol_atlas
+				elif prop_mode:
+					tuv0 = (prop_pos + Vector2(clampf(tuv0.x * prop_uv_scale.x + prop_uv_off.x, 0.0, 1.0), clampf(tuv0.y * prop_uv_scale.y + prop_uv_off.y, 0.0, 1.0)) * prop_size) * inv_prop_atlas
+					tuv1 = (prop_pos + Vector2(clampf(tuv1.x * prop_uv_scale.x + prop_uv_off.x, 0.0, 1.0), clampf(tuv1.y * prop_uv_scale.y + prop_uv_off.y, 0.0, 1.0)) * prop_size) * inv_prop_atlas
+					tuv2 = (prop_pos + Vector2(clampf(tuv2.x * prop_uv_scale.x + prop_uv_off.x, 0.0, 1.0), clampf(tuv2.y * prop_uv_scale.y + prop_uv_off.y, 0.0, 1.0)) * prop_size) * inv_prop_atlas
 				elif uv_mode == "baked_lut" or uv_mode == "face_uv" or uv_mode == "face_uv_opos_y":
 					var op0 := lv0 * local_scale
 					var op1 := lv1 * local_scale
@@ -2843,6 +3700,11 @@ func _build_spatial_chunks(
 					tuv1 = Vector2(op1.dot(ax_r), -op1.dot(ax_u))
 					tuv2 = Vector2(op2.dot(ax_r), -op2.dot(ax_u))
 					if uv_mode == "baked_lut":
+						if period_m.x > 0.0 and period_m.y > 0.0:
+							var uv_shift := Vector2(floor(tuv0.x / period_m.x), floor(tuv0.y / period_m.y)) * period_m
+							tuv0 -= uv_shift
+							tuv1 -= uv_shift
+							tuv2 -= uv_shift
 						tuv2_0 = lut_uv2
 						tuv2_1 = lut_uv2
 						tuv2_2 = lut_uv2
@@ -2850,6 +3712,27 @@ func _build_spatial_chunks(
 						tuv2_0 = Vector2(op0.y, 0.0)
 						tuv2_1 = Vector2(op1.y, 0.0)
 						tuv2_2 = Vector2(op2.y, 0.0)
+				elif uv_mode == "world_xz_lut":
+					tuv0 = Vector2(w0.x, w0.z)
+					tuv1 = Vector2(w1.x, w1.z)
+					tuv2 = Vector2(w2.x, w2.z)
+					if period_m.x > 0.0 and period_m.y > 0.0:
+						var uv_shift_w := Vector2(floor(tuv0.x / period_m.x), floor(tuv0.y / period_m.y)) * period_m
+						tuv0 -= uv_shift_w
+						tuv1 -= uv_shift_w
+						tuv2 -= uv_shift_w
+					tuv2_0 = lut_uv2
+					tuv2_1 = lut_uv2
+					tuv2_2 = lut_uv2
+				elif uv_mode == "keep_uv_baked_lut":
+					if period_m.x > 0.0 and period_m.y > 0.0:
+						var uv_shift_k := Vector2(floor(tuv0.x / period_m.x), floor(tuv0.y / period_m.y)) * period_m
+						tuv0 -= uv_shift_k
+						tuv1 -= uv_shift_k
+						tuv2 -= uv_shift_k
+					tuv2_0 = lut_uv2
+					tuv2_1 = lut_uv2
+					tuv2_2 = lut_uv2
 				elif uv_mode == "glass_xy":
 					tuv0 = Vector2(lv0.x, lv0.y)
 					tuv1 = Vector2(lv1.x, lv1.y)
@@ -2859,14 +3742,14 @@ func _build_spatial_chunks(
 				var wn1 := (nrm_basis * ln1).normalized()
 				var wn2 := (nrm_basis * ln2).normalized()
 
-				var c0 := cols[i0] if has_col else Color.WHITE
-				var c1 := cols[i1] if has_col else Color.WHITE
-				var c2 := cols[i2] if has_col else Color.WHITE
+				var c0 := Color.WHITE if is_baked_west_family else (cols[i0] if has_col else Color.WHITE)
+				var c1 := Color.WHITE if is_baked_west_family else (cols[i1] if has_col else Color.WHITE)
+				var c2 := Color.WHITE if is_baked_west_family else (cols[i2] if has_col else Color.WHITE)
 				if fol_mode:
 					c0 = Color(c0.r * fol_tint.r, c0.g * fol_tint.g, c0.b * fol_tint.b, c0.a)
 					c1 = Color(c1.r * fol_tint.r, c1.g * fol_tint.g, c1.b * fol_tint.b, c1.a)
 					c2 = Color(c2.r * fol_tint.r, c2.g * fol_tint.g, c2.b * fol_tint.b, c2.a)
-				elif std_vcol_mode:
+				elif std_vcol_mode or prop_mode:
 					c0 = _bake_std_vertex_color(c0, has_col, std_albedo, std_use_vcol, std_vcol_srgb)
 					c1 = _bake_std_vertex_color(c1, has_col, std_albedo, std_use_vcol, std_vcol_srgb)
 					c2 = _bake_std_vertex_color(c2, has_col, std_albedo, std_use_vcol, std_vcol_srgb)
@@ -2939,7 +3822,7 @@ func _build_spatial_chunks(
 			(entry_m["cols"] as Array).append(mm.get_instance_color(idx) if use_col else Color.WHITE)
 			(entry_m["custs"] as Array).append(mm.get_instance_custom_data(idx) if use_cust else Color(0, 0, 0, 0))
 
-	# Kết xuất 48 ô không gian (8x6), mỗi Chunk_* đặt mi.position = center_pos
+	# Kết xuất 24 ô không gian (6x4), mỗi Chunk_* đặt mi.position = center_pos
 	for ci in range(GRID_COLS):
 		for cj in range(GRID_ROWS):
 			var ckey: String = "%d_%d" % [ci, cj]
@@ -2953,6 +3836,7 @@ func _build_spatial_chunks(
 				var cell_tiers: Dictionary = buckets[ckey]
 				_commit_tier_mesh(cell_node, cell_tiers, "macro", "Chunk_Macro_%d_%d" % [ci, cj], true, 0.0)
 				_commit_tier_mesh(cell_node, cell_tiers, "ground", "Chunk_Ground_%d_%d" % [ci, cj], false, 0.0)
+				_commit_tier_mesh(cell_node, cell_tiers, "struct", "Chunk_Struct_%d_%d" % [ci, cj], false, TIER_STRUCT_VIS_END)
 				_commit_tier_mesh(cell_node, cell_tiers, "detail", "Chunk_Detail_%d_%d" % [ci, cj], false, TIER_DETAIL_VIS_END)
 				_commit_tier_mesh(cell_node, cell_tiers, "micro", "Chunk_Micro_%d_%d" % [ci, cj], false, TIER_MICRO_VIS_END)
 
@@ -3025,20 +3909,28 @@ func _emit_st_vert(
 	uv2: Vector2,
 	write_uv2: bool
 ) -> void:
-	var q_pos := Vector3(snappedf(pos.x, 0.0005), snappedf(pos.y, 0.0005), snappedf(pos.z, 0.0005))
-	var q_nrm := Vector3(snappedf(nrm.x, 0.005), snappedf(nrm.y, 0.005), snappedf(nrm.z, 0.005))
-	if q_nrm.length_squared() > 1e-8:
-		q_nrm = q_nrm.normalized()
-	else:
+	var q_pos := Vector3(snappedf(pos.x, POS_SNAP), snappedf(pos.y, POS_SNAP), snappedf(pos.z, POS_SNAP))
+	var n_unit: Vector3 = nrm.normalized() if nrm.length_squared() > 1e-8 else Vector3.UP
+	var q_nrm := Vector3(snappedf(n_unit.x, NRM_SNAP), snappedf(n_unit.y, NRM_SNAP), snappedf(n_unit.z, NRM_SNAP))
+	if q_nrm.length_squared() <= 1e-8:
 		q_nrm = Vector3.UP
-	var uv_step: float = 1.0 / 4096.0
-	var q_uv := Vector2(snappedf(uv.x, uv_step), snappedf(uv.y, uv_step))
+	var q_uv := Vector2(snappedf(uv.x, UV_SNAP), snappedf(uv.y, UV_SNAP))
 	st.set_normal(q_nrm)
 	st.set_color(col)
 	st.set_uv(q_uv)
 	if write_uv2:
 		st.set_uv2(uv2)
 	st.add_vertex(q_pos)
+
+
+func _strip_white_color_array(arr: Array) -> void:
+	if arr.size() <= Mesh.ARRAY_COLOR or not (arr[Mesh.ARRAY_COLOR] is PackedColorArray):
+		return
+	var carr := arr[Mesh.ARRAY_COLOR] as PackedColorArray
+	for c in carr:
+		if not c.is_equal_approx(Color.WHITE):
+			return
+	arr[Mesh.ARRAY_COLOR] = null
 
 
 func _commit_tier_mesh(
@@ -3070,6 +3962,7 @@ func _commit_tier_mesh(
 		var v_arr := arr[Mesh.ARRAY_VERTEX] as PackedVector3Array
 		if v_arr.size() < 3:
 			continue
+		_strip_white_color_array(arr)
 		for v_pt in v_arr:
 			if not has_bounds:
 				min_v = v_pt

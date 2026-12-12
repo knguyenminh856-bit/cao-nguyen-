@@ -119,6 +119,8 @@ jobs:
           test -s build_baked/truong_cao_nguyen_ultra.scn
           test -s build_baked/west_ground_albedo.res
           test -s build_baked/pat_super_atlas.res
+          test -s build_baked/terrain_albedo.res
+          test -s build_baked/foliage_super_atlas.res
           xvfb-run -a -s "-screen 0 1280x720x24" godot --headless --import --path . || true
           ls -lh build_baked/
 
@@ -165,15 +167,22 @@ jobs:
               txt,
               flags=re.MULTILINE,
           )
-          if re.search(r'^anti_aliasing/quality/msaa_3d=.*$', txt, flags=re.MULTILINE):
-              txt = re.sub(
-                  r'^anti_aliasing/quality/msaa_3d=.*$',
-                  'anti_aliasing/quality/msaa_3d=0',
-                  txt,
-                  flags=re.MULTILINE,
-              )
-          else:
-              txt = txt.replace("[rendering]\n", "[rendering]\n\nanti_aliasing/quality/msaa_3d=0\n", 1)
+
+          def set_rendering_key(text: str, key: str, value: str) -> str:
+              pattern = rf'^{re.escape(key)}=.*$'
+              if re.search(pattern, text, flags=re.MULTILINE):
+                  return re.sub(pattern, f'{key}={value}', text, flags=re.MULTILINE)
+              if "[rendering]\n" in text:
+                  return text.replace("[rendering]\n", f"[rendering]\n{key}={value}\n", 1)
+              return text + f"\n[rendering]\n{key}={value}\n"
+
+          for r_key, r_val in [
+              ("anti_aliasing/quality/msaa_3d", "0"),
+              ("lights_and_shadows/directional_shadow/size", "2048"),
+              ("lights_and_shadows/directional_shadow/soft_shadow_filter_quality", "1"),
+          ]:
+              txt = set_rendering_key(txt, r_key, r_val)
+
           p.write_text(txt, encoding="utf-8")
           PY
 

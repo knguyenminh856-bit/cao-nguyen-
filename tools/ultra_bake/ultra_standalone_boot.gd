@@ -3,7 +3,7 @@ extends Node3D
 ## - Nạp trực tiếp res://build_baked/truong_cao_nguyen_ultra.scn (< 0.2 s, 0 chạy sinh mesh thủ tục).
 ## - Ánh sáng Golden Hour / Night + Environment ACES Filmic chuẩn HD-2D:
 ##   MSAA_DISABLED, Sky AUTOMATIC radiance 128, REFLECTION_SOURCE_SKY, Glow TẮT mặc định (ảnh sắc nét, -1 pass blur),
-##   SHADOW_ORTHOGONAL 1-pass (62 m @1.0x / 46 m @0.75x / 36 m @0.60x).
+##   SHADOW_ORTHOGONAL 1-pass + Shadow Atlas 2048/1024 (58 m @1.0x / 44 m @0.75x / 34 m @0.60x).
 ## - Tương thích 100% điều khiển đi bộ 1.70 m (NguoiTest1m7: WASD/chuột + cảm ứng điện thoại mượt gọn),
 ##   nút quay vòng 3 nấc ✨ Sắc Nét (1.0x) -> ⚡ Mượt (0.75x) -> 🚀 Siêu Tốc (0.60x) và bộ đếm FPS / Draw Calls / RAM trực tiếp.
 
@@ -40,7 +40,7 @@ var ultra_fast_scale: bool = false
 var scale_level: int = 0 # 0 = 1.0x, 1 = 0.75x, 2 = 0.60x
 
 const SCALE_FACTORS: Array[float] = [1.0, 0.75, 0.60]
-const SHADOW_DISTANCES: Array[float] = [62.0, 46.0, 36.0]
+const SHADOW_DISTANCES: Array[float] = [58.0, 44.0, 34.0]
 const SCALE_LABELS: Array[String] = ["✨ Sắc Nét (1.0x)", "⚡ Mượt (0.75x)", "🚀 Siêu Tốc (0.60x)"]
 const SCALE_TAGS: Array[String] = ["1.0x", "0.75x", "0.60x"]
 var cold_load_ms: float = 0.0
@@ -114,11 +114,23 @@ func _apply_scale_level(level: int) -> void:
 	vp.use_taa = false
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = SCALE_FACTORS[scale_level]
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	var shadow_dist: float = SHADOW_DISTANCES[scale_level]
+	if scale_level == 0:
+		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+		shadow_dist = 58.0
+	elif scale_level == 1:
+		RenderingServer.directional_shadow_atlas_set_size(1024, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
+		shadow_dist = 44.0
+	else:
+		RenderingServer.directional_shadow_atlas_set_size(1024, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
+		shadow_dist = 34.0
 	if env != null:
 		env.glow_enabled = false
 	if sun != null:
-		sun.directional_shadow_max_distance = SHADOW_DISTANCES[scale_level]
+		sun.directional_shadow_max_distance = shadow_dist
 	if _btn_scale != null:
 		_btn_scale.text = SCALE_LABELS[scale_level]
 
@@ -160,9 +172,9 @@ func _setup_environment() -> void:
 	env.fog_sky_affect = 0.20
 	env.fog_sun_scatter = 0.25
 	env.adjustment_enabled = true
-	env.adjustment_brightness = 0.99
-	env.adjustment_contrast = 1.07
-	env.adjustment_saturation = 1.12
+	env.adjustment_brightness = 1.00
+	env.adjustment_contrast = 1.01
+	env.adjustment_saturation = 1.04
 
 	var attrs := CameraAttributesPractical.new()
 	var we := WorldEnvironment.new()
@@ -398,11 +410,11 @@ func _apply_lighting(n: float) -> void:
 	var to_light := _sun_dir(sun_golden.x, sun_golden.y).slerp(_sun_dir(moon.x, moon.y), n)
 	sun.transform = Transform3D(Basis.looking_at(-to_light, Vector3.UP), Vector3.ZERO)
 	sun.light_color = _lerp_hex("#ffb46e", "#8fa8ff", n)
-	sun.light_energy = lerpf(4.4, 0.6, n) * 0.72
+	sun.light_energy = lerpf(4.02, 0.65, n) * 0.72
 
-	env.ambient_light_energy = lerpf(0.68, 0.62, n)
-	env.ambient_light_sky_contribution = 0.48
-	env.ambient_light_color = _lerp_hex("#6f7fb8", "#2a3a78", n)
+	env.ambient_light_energy = lerpf(0.86, 0.68, n)
+	env.ambient_light_sky_contribution = 0.44
+	env.ambient_light_color = _lerp_hex("#7e92cc", "#2e4082", n)
 	env.fog_light_color = _lerp_hex("#d8c2a8", "#1e2a50", n)
 	env.glow_hdr_threshold = lerpf(1.0, 1.3, n)
 	env.fog_density = lerpf(0.85, 0.95, n)

@@ -12,7 +12,7 @@ extends SceneTree
 ##   - scene_build_ms : Load + Instantiate + Procedural Build (trước frame OpenGL đầu tiên được vẽ xong)
 ##   - first_frame_ms : tổng thời gian tới hết RenderingServer.frame_post_draw đầu tiên
 ##     (AFTER AOT: scene_build_ms chốt ngay sau add_child; BEFORE: sau 14 frame + _ensure_all_built)
-## 3 cấu hình: before (1.0x, MSAA_2X) | after (1.0x, MSAA off) | after_060x (0.60x Siêu Tốc, MSAA off).
+## 3 cấu hình: before (1.0x, MSAA_2X, Shadow 4096) | after (1.0x, MSAA off, Shadow 2048) | after_060x (0.60x Siêu Tốc, MSAA off, Shadow 1024).
 ## Giữa các suite luôn chờ GPU GC (3 process_frame + 2 frame_post_draw) trước khi bấm giờ suite kế tiếp.
 ## VISUAL_MAGENTA_CHECK: quét pixel tím hồng (r>0.85, b>0.85, g<0.15) trên 6 ảnh after + 6 ảnh 0.60x.
 
@@ -125,7 +125,9 @@ func _run_benchmark() -> void:
 	await process_frame
 	await process_frame
 
-	# 1. Đo BẢN HIỆN TẠI (khôi phục đúng MSAA_2X như project.godot)
+	# 1. Đo BẢN HIỆN TẠI (khôi phục chính xác thiết lập shadow & MSAA_2X mặc định của project.godot / Godot 4)
+	RenderingServer.directional_shadow_atlas_set_size(4096, true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	root.msaa_3d = Viewport.MSAA_2X
 	root.scaling_3d_scale = 1.0
 	var before_data: Dictionary = await _benchmark_suite("before", BEFORE_SCENE_PATH, true, 1.0)
@@ -366,17 +368,20 @@ func _benchmark_mobile_suite(scale: float) -> Dictionary:
 	var inst := packed.instantiate() as Node3D
 	root.add_child(inst)
 	await process_frame
-	# Gọi hàm cấu hình chất lượng của boot script nếu có (tên hàm có thể đổi giữa các phiên bản V2/V3)
-	if inst.has_method("_configure_viewport_scale"):
-		inst.call("_configure_viewport_scale", scale)
-	elif inst.has_method("set_ultra_quality_scale"):
+	# Gọi set_ultra_quality_scale(scale) trước warmup để ultra_standalone_boot.gd tự áp Shadow Atlas 1024 + MSAA_DISABLED
+	if inst.has_method("set_ultra_quality_scale"):
 		inst.call("set_ultra_quality_scale", scale)
+	elif inst.has_method("_configure_viewport_scale"):
+		inst.call("_configure_viewport_scale", scale)
 	elif inst.has_method("_configure_viewport_ultra"):
 		inst.call("_configure_viewport_ultra", true)
-	# Chốt cứng scale + MSAA OFF trên viewport gốc (ghi đè mọi giá trị boot script đã đặt, vd 0.75x)
-	root.msaa_3d = Viewport.MSAA_DISABLED
-	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	root.scaling_3d_scale = scale
+		root.msaa_3d = Viewport.MSAA_DISABLED
+		root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+		root.scaling_3d_scale = scale
+	else:
+		root.msaa_3d = Viewport.MSAA_DISABLED
+		root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+		root.scaling_3d_scale = scale
 	await RenderingServer.frame_post_draw
 	_lock_benchmark_mode(inst)
 	await process_frame
@@ -658,7 +663,9 @@ func _write_reports(before_data: Dictionary, after_data: Dictionary, mobile_data
 	}
 
 	var report_obj := {
+		"version": "V4",
 		"renderer": "Godot 4.7.2-stable OpenGL3 (gl_compatibility)",
+		"shadow_atlas": "Before 4096 -> After 2048/1024",
 		"resolution": "1280x720",
 		"output_dir": OUT_DIR,
 		"warmup_frames": WARMUP_FRAMES,
@@ -683,12 +690,12 @@ func _write_reports(before_data: Dictionary, after_data: Dictionary, mobile_data
 		push_error("[BENCHMARK] Cannot open benchmark_report.json for write!")
 
 	var md := PackedStringArray()
-	md.append("## ⚡ Báo Cáo Đo Thực Nghiệm OpenGL3: Bản Hiện Tại vs Bản Đóng Gói Ultra AOT (V3)")
+	md.append("## ⚡ Báo Cáo Đo Thực Nghiệm OpenGL3: Bản Hiện Tại vs Bản Đóng Gói Ultra AOT (V4)")
 	md.append("")
-	md.append("- **Môi trường đo**: Godot `4.7.2-stable` (`gl_compatibility` / OpenGL3, `1280×720`, tắt VSync).")
-	md.append("- **Trước (`before`)**: `truong_cao_nguyen.tscn`, `1.0x`, `MSAA_2X` — **%d frame** sau **%d frame** warm-up × 6 góc camera." % [BENCH_FRAMES, WARMUP_FRAMES])
-	md.append("- **Sau Sắc Nét (`after`)**: `ultra_standalone_boot.tscn`, `1.0x`, `MSAA_DISABLED` — **%d frame** sau **%d frame** warm-up × 6 góc camera." % [BENCH_FRAMES, WARMUP_FRAMES])
-	md.append("- **Sau ⚡ Siêu Tốc Điện Thoại (`after_060x`)**: `%s`, `MSAA_DISABLED` — **%d frame** sau **%d frame** warm-up × 6 góc camera." % [m_label, MOBILE_BENCH_FRAMES, MOBILE_WARMUP_FRAMES])
+	md.append("- **Môi trường đo**: Godot `4.7.2-stable` (`gl_compatibility` / OpenGL3, `1280×720`, tắt VSync, `Shadow Atlas: Before 4096 -> After 2048/1024`).")
+	md.append("- **Trước (`before`)**: `truong_cao_nguyen.tscn`, `1.0x`, `MSAA_2X`, Shadow Atlas `4096` — **%d frame** sau **%d frame** warm-up × 6 góc camera." % [BENCH_FRAMES, WARMUP_FRAMES])
+	md.append("- **Sau Sắc Nét (`after`)**: `ultra_standalone_boot.tscn`, `1.0x`, `MSAA_DISABLED`, Shadow Atlas `2048` — **%d frame** sau **%d frame** warm-up × 6 góc camera." % [BENCH_FRAMES, WARMUP_FRAMES])
+	md.append("- **Sau ⚡ Siêu Tốc Điện Thoại (`after_060x`)**: `%s`, `MSAA_DISABLED`, Shadow Atlas `1024` — **%d frame** sau **%d frame** warm-up × 6 góc camera." % [m_label, MOBILE_BENCH_FRAMES, MOBILE_WARMUP_FRAMES])
 	md.append("- GPU GC được chờ trọn (3 `process_frame` + 2 `frame_post_draw`) giữa các suite để VRAM của suite trước không làm lệch đồng hồ suite sau.")
 	md.append("")
 	md.append("### 1. Tổng Hợp Mức Tăng Tốc Toàn Khuôn Viên")
