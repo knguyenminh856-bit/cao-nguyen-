@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+	<title>Cao Nguyen HD-2D</title>
+	<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+	<style>
+		html, body {
+			margin: 0;
+			padding: 0;
+			border: 0;
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			background: #0d131a;
+			color: #f0f4f8;
+			font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+			touch-action: none;
+			-webkit-touch-callout: none;
+			user-select: none;
+			-webkit-user-select: none;
+		}
+		#canvas {
+			display: block;
+			width: 100vw;
+			height: 100dvh;
+			touch-action: none;
+			-webkit-touch-callout: none;
+			user-select: none;
+			-webkit-user-select: none;
+		}
+		#canvas:focus {
+			outline: none;
+		}
+		#status {
+			position: fixed;
+			inset: 0;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			align-items: center;
+			background: radial-gradient(circle at 50% 35%, #192534 0%, #0b1017 100%);
+			z-index: 10;
+			padding: 24px;
+			box-sizing: border-box;
+		}
+		#status-splash {
+			max-width: 96px;
+			max-height: 96px;
+			margin-bottom: 16px;
+			border-radius: 14px;
+			object-fit: contain;
+		}
+		#status-splash.show-image--false {
+			display: none;
+		}
+		#status-splash.use-filter--false {
+			image-rendering: pixelated;
+		}
+		.ultra-card {
+			width: min(420px, 90vw);
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 12px;
+			text-align: center;
+		}
+		.ultra-title {
+			font-size: 1.15rem;
+			font-weight: 700;
+			letter-spacing: 0.02em;
+			color: #f8fafc;
+		}
+		.ultra-sub {
+			font-size: 0.84rem;
+			color: #94a3b8;
+			min-height: 1.2em;
+		}
+		.progress-track {
+			width: 100%;
+			height: 10px;
+			border-radius: 999px;
+			background: rgba(255, 255, 255, 0.1);
+			overflow: hidden;
+			box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+		}
+		.progress-fill {
+			width: 0%;
+			height: 100%;
+			border-radius: 999px;
+			background: linear-gradient(90deg, #38bdf8, #34d399);
+			transition: width 120ms ease-out;
+		}
+		.progress-pct {
+			font-size: 0.9rem;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+			color: #38bdf8;
+		}
+		#status-notice {
+			display: none;
+			margin-top: 10px;
+			background: rgba(127, 29, 29, 0.85);
+			border: 1px solid #ef4444;
+			border-radius: 10px;
+			padding: 12px 16px;
+			color: #fee2e2;
+			font-size: 0.85rem;
+			line-height: 1.4;
+			max-width: min(480px, 92vw);
+			word-break: break-word;
+		}
+	</style>
+</head>
+<body>
+	<canvas id="canvas">
+		Trình duyệt không hỗ trợ HTML5 Canvas.
+	</canvas>
+	<noscript>Vui lòng bật JavaScript để chạy Cao Nguyên Ultra.</noscript>
+
+	<div id="status">
+		<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+		<div class="ultra-card">
+			<div class="ultra-title">Cao Nguyen HD-2D — Ultra</div>
+			<div id="status-detail" class="ultra-sub">Đang khởi tạo bộ giải nén siêu tốc...</div>
+			<div id="progress-wrap" class="progress-track">
+				<div id="progress-fill" class="progress-fill"></div>
+			</div>
+			<div id="progress-pct" class="progress-pct">0%</div>
+			<div id="status-notice"></div>
+		</div>
+	</div>
+
+	<script>
+		window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+		window.__ULTRA_GZIP_SIZES__ = {"index.pck":23596478,"index.wasm":10054758};
+		window.__ULTRA_ASSET_HASHES__ = {"index.pck":"57915e140f33","index.wasm":"fc74679e3b97"};
+		window.__ULTRA_FILE_SIZES__ = {};
+
+		(function () {
+			const CACHE_NAME = 'caonguyen-ultra-v1';
+			const origFetch = window.fetch.bind(window);
+			const hasDecomp = typeof DecompressionStream === 'function';
+			const hasCaches = typeof window.caches !== 'undefined';
+
+			function setDetail(text) {
+				const el = document.getElementById('status-detail');
+				if (el) el.textContent = text;
+			}
+
+			function fmtMB(bytes) {
+				return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+			}
+
+			function ensureTypedResponse(resp, contentType) {
+				if (!resp || !resp.ok || !resp.body) {
+					return resp;
+				}
+				const curType = (resp.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+				const hasEncoding = resp.headers.has('Content-Encoding');
+				if (curType === contentType && !hasEncoding) {
+					return resp;
+				}
+				const cleanHeaders = new Headers();
+				resp.headers.forEach(function (val, key) {
+					const lk = key.toLowerCase();
+					if (lk !== 'content-type' && lk !== 'content-encoding' && lk !== 'content-length') {
+						cleanHeaders.set(key, val);
+					}
+				});
+				cleanHeaders.set('Content-Type', contentType);
+				return new Response(resp.body, {
+					status: resp.status || 200,
+					statusText: resp.statusText || 'OK',
+					headers: cleanHeaders,
+				});
+			}
+
+			window.fetch = async function (input, init) {
+				const rawUrl = (typeof input === 'string')
+					? input
+					: (input && typeof input.url === 'string' ? input.url : '');
+				if (!rawUrl) {
+					return origFetch(input, init);
+				}
+
+				const method = (init && init.method)
+					? init.method.toUpperCase()
+					: (typeof input === 'object' && input && input.method ? input.method.toUpperCase() : 'GET');
+				if (method !== 'GET') {
+					return origFetch(input, init);
+				}
+
+				let parsed;
+				try {
+					parsed = new URL(rawUrl, window.location.href);
+				} catch (_) {
+					return origFetch(input, init);
+				}
+
+				const isTarget = parsed.origin === window.location.origin && /\.(wasm|pck)$/i.test(parsed.pathname);
+				if (!isTarget) {
+					return origFetch(input, init);
+				}
+
+				const fileName = parsed.pathname.split('/').pop() || '';
+				const isWasm = /\.wasm$/i.test(fileName);
+				const contentType = isWasm ? 'application/wasm' : 'application/octet-stream';
+				const expectedSize = (window.__ULTRA_FILE_SIZES__ && window.__ULTRA_FILE_SIZES__[fileName]) || 0;
+				const assetHash = (window.__ULTRA_ASSET_HASHES__ && window.__ULTRA_ASSET_HASHES__[fileName]) || '';
+				const versionTag = assetHash ? (assetHash + '_' + expectedSize) : (expectedSize ? String(expectedSize) : '1');
+				const cacheKey = parsed.origin + parsed.pathname + '?v=' + versionTag;
+
+				if (hasCaches) {
+					try {
+						const cache = await window.caches.open(CACHE_NAME);
+						const cached = await cache.match(cacheKey);
+						if (cached && cached.ok && cached.body) {
+							setDetail('Đang nạp siêu tốc từ Cache (< 0.3s)...');
+							return ensureTypedResponse(cached, contentType);
+						}
+					} catch (_) {
+						// Ignore restricted storage contexts
+					}
+				}
+
+				if (hasDecomp) {
+					const gzSizes = window.__ULTRA_GZIP_SIZES__ || {};
+					const gzBytes = gzSizes[fileName] || 0;
+					const gzUrl = parsed.origin + parsed.pathname + '.gzbin' + parsed.search;
+					const isReqObj = (typeof Request !== 'undefined') && (input instanceof Request);
+					const fetchTarget = isReqObj ? new Request(gzUrl, input) : gzUrl;
+					const fetchInit = isReqObj ? undefined : Object.assign({ credentials: 'same-origin' }, init || {});
+
+					try {
+						const res = isReqObj ? await origFetch(fetchTarget) : await origFetch(fetchTarget, fetchInit);
+						if (res.ok && res.body) {
+							if (gzBytes > 0) {
+								setDetail('Đang tải gói nén ' + fileName + ' (' + fmtMB(gzBytes) + ')...');
+							} else {
+								setDetail('Đang tải & giải nén ' + fileName + '...');
+							}
+							const hdrs = new Headers({ 'Content-Type': contentType });
+							const decompressed = res.body.pipeThrough(new DecompressionStream('gzip'));
+
+							if (hasCaches) {
+								const [forEngine, forCache] = decompressed.tee();
+								window.caches.open(CACHE_NAME).then(function (cache) {
+									return cache.put(cacheKey, new Response(forCache, {
+										status: 200,
+										statusText: 'OK',
+										headers: new Headers({ 'Content-Type': contentType }),
+									})).catch(function (putErr) {
+										try { forCache.cancel().catch(function () {}); } catch (_) {}
+										try { cache.delete(cacheKey).catch(function () {}); } catch (_) {}
+										throw putErr;
+									});
+								}).catch(function () {
+									try { forCache.cancel().catch(function () {}); } catch (_) {}
+								});
+								return new Response(forEngine, {
+									status: 200,
+									statusText: 'OK',
+									headers: hdrs,
+								});
+							}
+
+							return new Response(decompressed, {
+								status: 200,
+								statusText: 'OK',
+								headers: hdrs,
+							});
+						} else {
+							console.warn('[ultra] .gzbin unavailable (' + (res ? res.status : 'no-res') + '), falling back to raw asset:', gzUrl);
+						}
+					} catch (gzErr) {
+						console.warn('[ultra] .gzbin fetch fallback:', gzUrl, gzErr);
+					}
+				}
+
+				const rawRes = await origFetch(input, init);
+				return isWasm ? ensureTypedResponse(rawRes, 'application/wasm') : rawRes;
+			};
+		}());
+	</script>
+
+	<script src="index.js"></script>
+	<script>
+		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":75339040,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+		const GODOT_THREADS_ENABLED = false;
+		window.__ULTRA_FILE_SIZES__ = (GODOT_CONFIG && GODOT_CONFIG.fileSizes) ? GODOT_CONFIG.fileSizes : {};
+
+		const engine = new Engine(GODOT_CONFIG);
+
+		(function () {
+			const statusOverlay = document.getElementById('status');
+			const progressWrap = document.getElementById('progress-wrap');
+			const progressFill = document.getElementById('progress-fill');
+			const progressPct = document.getElementById('progress-pct');
+			const statusNotice = document.getElementById('status-notice');
+			const statusDetail = document.getElementById('status-detail');
+
+			let initializing = true;
+
+			function hideOverlay() {
+				if (!initializing) return;
+				initializing = false;
+				if (statusOverlay && statusOverlay.parentNode) {
+					statusOverlay.remove();
+				}
+			}
+
+			function showNotice(text) {
+				while (statusNotice.lastChild) {
+					statusNotice.removeChild(statusNotice.lastChild);
+				}
+				const lines = String(text || 'Lỗi không xác định.').split('\n');
+				lines.forEach(function (line, idx) {
+					if (idx > 0) statusNotice.appendChild(document.createElement('br'));
+					statusNotice.appendChild(document.createTextNode(line));
+				});
+				statusNotice.style.display = 'block';
+				if (progressWrap) progressWrap.style.display = 'none';
+				if (progressPct) progressPct.style.display = 'none';
+				if (statusDetail) statusDetail.textContent = 'Không thể khởi chạy WebGL2';
+				initializing = false;
+			}
+
+			function displayFailureNotice(err) {
+				console.error(err);
+				if (err instanceof Error) {
+					showNotice(err.message);
+				} else if (typeof err === 'string') {
+					showNotice(err);
+				} else {
+					showNotice('An unknown error occurred.');
+				}
+			}
+
+			const missing = Engine.getMissingFeatures({
+				threads: GODOT_THREADS_ENABLED,
+			});
+
+			if (missing.length !== 0) {
+				const missingErr = new Error('Trình duyệt thiếu tính năng bắt buộc:\n' + missing.join('\n'));
+				displayFailureNotice(missingErr);
+				return;
+			}
+
+			engine.startGame({
+				'onProgress': function (current, total) {
+					if (current > 0 && total > 0) {
+						const pct = Math.min(100, Math.round((current / total) * 100));
+						if (progressFill) progressFill.style.width = pct + '%';
+						if (progressPct) progressPct.textContent = pct + '%';
+						if (pct >= 100 && statusDetail) {
+							statusDetail.textContent = 'Đang biên dịch shader WebGL2 & vào trường...';
+						}
+					} else if (progressPct) {
+						progressPct.textContent = '...';
+					}
+				},
+			}).then(hideOverlay, displayFailureNotice);
+		}());
+	</script>
+</body>
+</html>
+

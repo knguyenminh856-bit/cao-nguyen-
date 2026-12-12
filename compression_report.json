@@ -1,0 +1,44 @@
+{
+  "files": [
+    {
+      "file": "index.pck",
+      "raw_bytes": 75339040,
+      "gzbin_bytes": 23596478,
+      "ratio": 3.19
+    },
+    {
+      "file": "index.wasm",
+      "raw_bytes": 39514754,
+      "gzbin_bytes": 10054758,
+      "ratio": 3.93
+    }
+  ],
+  "removed_duplicates": [
+    {
+      "file": "index.apple-touch-icon.png.import",
+      "bytes": 978
+    },
+    {
+      "file": "index.icon.png.import",
+      "bytes": 943
+    },
+    {
+      "file": "index.pck",
+      "bytes": 75339040
+    },
+    {
+      "file": "index.png.import",
+      "bytes": 927
+    },
+    {
+      "file": "index.wasm",
+      "bytes": 39514754
+    }
+  ],
+  "total_raw_bytes": 114853794,
+  "total_gzbin_bytes": 33651236,
+  "total_gzip_ratio": 3.41,
+  "raw_web_export_bytes": 115197733,
+  "final_web_ultra_package_bytes": 33993138,
+  "package_size_reduction_x": 3.39
+}
