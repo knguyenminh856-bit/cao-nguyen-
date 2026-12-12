@@ -2,9 +2,10 @@ extends Node3D
 ## Scene khởi động siêu tốc cho bản đóng gói Cao Nguyên Ultra (.pck Web & Windows 64-bit).
 ## - Nạp trực tiếp res://build_baked/truong_cao_nguyen_ultra.scn (< 0.2 s, 0 chạy sinh mesh thủ tục).
 ## - Ánh sáng Golden Hour / Night + Environment ACES Filmic chuẩn HD-2D:
-##   MSAA_DISABLED, Sky AUTOMATIC radiance 128, REFLECTION_SOURCE_SKY, Glow HDR Screen (tự tắt ở 0.75x), SHADOW_PARALLEL_2_SPLITS (72 m / 50 m).
+##   MSAA_DISABLED, Sky AUTOMATIC radiance 128, REFLECTION_SOURCE_SKY, Glow TẮT mặc định (ảnh sắc nét, -1 pass blur),
+##   SHADOW_ORTHOGONAL 1-pass (62 m @1.0x / 46 m @0.75x / 36 m @0.60x).
 ## - Tương thích 100% điều khiển đi bộ 1.70 m (NguoiTest1m7: WASD/chuột + cảm ứng điện thoại mượt gọn),
-##   nút chuyển nhanh ⚡ Siêu Mượt (0.75x) / ✨ Sắc Nét (1.0x) và bộ đếm FPS / Draw Calls / RAM trực tiếp.
+##   nút quay vòng 3 nấc ✨ Sắc Nét (1.0x) -> ⚡ Mượt (0.75x) -> 🚀 Siêu Tốc (0.60x) và bộ đếm FPS / Draw Calls / RAM trực tiếp.
 
 const ULTRA_SCN_PATH := "res://build_baked/truong_cao_nguyen_ultra.scn"
 const FALLBACK_SCN_PATH := "res://maps/truong_cao_nguyen/truong_cao_nguyen.tscn"
@@ -36,6 +37,12 @@ var pan_offset: Vector3 = Vector3.ZERO
 var night: float = 0.0
 var night_target: float = 0.0
 var ultra_fast_scale: bool = false
+var scale_level: int = 0 # 0 = 1.0x, 1 = 0.75x, 2 = 0.60x
+
+const SCALE_FACTORS: Array[float] = [1.0, 0.75, 0.60]
+const SHADOW_DISTANCES: Array[float] = [62.0, 46.0, 36.0]
+const SCALE_LABELS: Array[String] = ["✨ Sắc Nét (1.0x)", "⚡ Mượt (0.75x)", "🚀 Siêu Tốc (0.60x)"]
+const SCALE_TAGS: Array[String] = ["1.0x", "0.75x", "0.60x"]
 var cold_load_ms: float = 0.0
 
 var _campus_node: Node3D
@@ -76,22 +83,44 @@ func _ready() -> void:
 	_setup_hud()
 
 	cold_load_ms = float(Time.get_ticks_usec() - t0) / 1000.0
-	print("[ULTRA_BOOT] Loaded in %.2f ms (MSAA=OFF, 2-Split Shadow 72m, Sky=AUTOMATIC)" % cold_load_ms)
+	print("[ULTRA_BOOT] Loaded in %.2f ms (MSAA=OFF, Ortho 1-Pass Shadow %.0fm, Glow=OFF, Sky=AUTOMATIC)" % [cold_load_ms, SHADOW_DISTANCES[scale_level]])
 
 
+## Giữ nguyên chữ ký cũ cho benchmark_before_after.gd: true -> nấc 0.75x, false -> nấc 1.0x.
 func _configure_viewport_ultra(use_fast_075: bool) -> void:
-	ultra_fast_scale = use_fast_075
+	_apply_scale_level(1 if use_fast_075 else 0)
+
+
+func _configure_viewport_scale(target_scale: float) -> void:
+	set_ultra_quality_scale(target_scale)
+
+
+func set_ultra_quality_scale(target_scale: float) -> void:
+	if target_scale <= 0.65:
+		_apply_scale_level(2)
+	elif target_scale <= 0.88:
+		_apply_scale_level(1)
+	else:
+		_apply_scale_level(0)
+	get_viewport().scaling_3d_scale = clampf(target_scale, 0.35, 1.0)
+
+
+func _apply_scale_level(level: int) -> void:
+	scale_level = clampi(level, 0, SCALE_FACTORS.size() - 1)
+	ultra_fast_scale = scale_level > 0
 	var vp := get_viewport()
 	vp.msaa_3d = Viewport.MSAA_DISABLED
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.use_taa = false
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	vp.scaling_3d_scale = 0.75 if use_fast_075 else 1.0
+	vp.scaling_3d_scale = SCALE_FACTORS[scale_level]
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	if env != null:
-		env.glow_enabled = not use_fast_075
+		env.glow_enabled = false
 	if sun != null:
-		sun.directional_shadow_max_distance = 50.0 if use_fast_075 else 72.0
+		sun.directional_shadow_max_distance = SHADOW_DISTANCES[scale_level]
+	if _btn_scale != null:
+		_btn_scale.text = SCALE_LABELS[scale_level]
 
 
 func _setup_environment() -> void:
@@ -107,7 +136,8 @@ func _setup_environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.glow_enabled = not ultra_fast_scale
+	# Glow TẮT mặc định: cắt trọn chuỗi blur mip toàn màn hình (~50 ms/frame trên GPU di động), giữ ảnh pixel sắc nét.
+	env.glow_enabled = false
 	env.glow_normalized = false
 	env.glow_intensity = 0.55
 	env.glow_strength = 1.0
@@ -146,14 +176,14 @@ func _setup_sun() -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "UltraSun"
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 50.0 if ultra_fast_scale else 72.0
-	sun.directional_shadow_split_1 = 0.10
+	# 1 shadow pass duy nhất (Orthogonal) thay cho 2 split -> giảm một nửa số lần vẽ lại cảnh vào shadow map.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = SHADOW_DISTANCES[scale_level]
 	sun.directional_shadow_blend_splits = false
 	sun.light_angular_distance = 0.0
-	sun.shadow_blur = 1.1
-	sun.shadow_bias = 0.038
-	sun.shadow_normal_bias = 1.2
+	sun.shadow_blur = 0.9
+	sun.shadow_bias = 0.032
+	sun.shadow_normal_bias = 1.15
 	add_child(sun)
 
 
@@ -231,7 +261,7 @@ func _setup_hud() -> void:
 	bar.add_theme_constant_override("separation", 8)
 	_hud_layer.add_child(bar)
 
-	_btn_scale = _make_hud_button("✨ Sắc Nét (1.0x)")
+	_btn_scale = _make_hud_button(SCALE_LABELS[scale_level])
 	_btn_scale.pressed.connect(_on_toggle_scale)
 	bar.add_child(_btn_scale)
 
@@ -312,9 +342,7 @@ func _make_hud_button(txt: String) -> Button:
 
 
 func _on_toggle_scale() -> void:
-	_configure_viewport_ultra(not ultra_fast_scale)
-	if _btn_scale != null:
-		_btn_scale.text = "⚡ Siêu Mượt (0.75x)" if ultra_fast_scale else "✨ Sắc Nét (1.0x)"
+	_apply_scale_level((scale_level + 1) % SCALE_FACTORS.size())
 
 
 func _on_cycle_walk_mode() -> void:
@@ -520,7 +548,7 @@ func _process(delta: float) -> void:
 			var prims := int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 			var ram_mb := Performance.get_monitor(Performance.MEMORY_STATIC) / (1024.0 * 1024.0)
 			var vram_mb := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / (1024.0 * 1024.0)
-			var scale_tag := "0.75x" if ultra_fast_scale else "1.0x"
+			var scale_tag: String = SCALE_TAGS[scale_level]
 			_perf_label.text = "⚡ %d FPS (%.1f ms) | Draw Calls: %d | Tris: %dk | RAM: %.0f MB | VRAM: %.0f MB [%s]" % [
 				int(round(fps)),
 				frame_ms,
