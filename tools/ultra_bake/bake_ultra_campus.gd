@@ -900,8 +900,8 @@ func _run_bake() -> void:
 		quit(1)
 		return
 
-	# Lưu nhị phân .scn KHÔNG bật FLAG_COMPRESS (tránh bọc Zstd kép để gzip -9 / zip -9 nén sâu xuống ~2-4 MB & nạp thẳng siêu tốc)
-	var save_err := ResourceSaver.save(packed_out, OUT_SCN_PATH)
+	# Lưu nhị phân .scn bật FLAG_COMPRESS (nén Zstd bên trong .pck để giảm mạnh RAM MEMFS WASM trên trình duyệt)
+	var save_err := ResourceSaver.save(packed_out, OUT_SCN_PATH, ResourceSaver.FLAG_COMPRESS)
 	if save_err != OK:
 		push_error("[ULTRA_BAKE] ResourceSaver.save failed with error " + str(save_err))
 		quit(1)

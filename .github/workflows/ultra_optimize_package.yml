@@ -178,8 +178,8 @@ jobs:
 
           for r_key, r_val in [
               ("anti_aliasing/quality/msaa_3d", "0"),
-              ("lights_and_shadows/directional_shadow/size", "2048"),
-              ("lights_and_shadows/directional_shadow/soft_shadow_filter_quality", "1"),
+              ("lights_and_shadows/directional_shadow/size", "1024"),
+              ("lights_and_shadows/directional_shadow/soft_shadow_filter_quality", "0"),
           ]:
               txt = set_rendering_key(txt, r_key, r_val)
 
@@ -225,6 +225,69 @@ jobs:
               echo "| \`$(basename "$f")\` | $(du -h "$f" | cut -f1) ($(stat -c %s "$f") bytes) |"
             done
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cloud Web Boot Smoke Test (Headless Chromium WebGL2)
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium
+
+          mkdir -p smoke_out release_assets bench_out
+          SMOKE_RC=0
+          python3 tools/ultra_bake/web_boot_smoke_test.py \
+            --web-dir dist/web \
+            --port 8060 \
+            --screenshot smoke_out/web_boot_proof.png \
+            --report smoke_out/web_boot_report.json \
+            --timeout 300 || SMOKE_RC=$?
+
+          if [ -s smoke_out/web_boot_proof.png ]; then
+            cp smoke_out/web_boot_proof.png release_assets/web_boot_proof.png
+            cp smoke_out/web_boot_proof.png bench_out/web_boot_proof.png
+          fi
+          if [ -s smoke_out/web_boot_report.json ]; then
+            cp smoke_out/web_boot_report.json release_assets/web_boot_report.json
+            cp smoke_out/web_boot_report.json bench_out/web_boot_report.json
+          fi
+
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          rp = Path("smoke_out/web_boot_report.json")
+          print("")
+          print("### 🌐 Cloud Web Boot Smoke Test (Headless Chromium + SwiftShader WebGL2)")
+          print("")
+          if not rp.is_file():
+              print("> ⚠️ `web_boot_report.json` was not generated.")
+          else:
+              d = json.loads(rp.read_text(encoding="utf-8"))
+              ok_str = "✅ PASS" if d.get("ok") else "❌ FAIL"
+              t_ms = d.get("time_to_ready_ms")
+              t_disp = f"{t_ms} ms" if t_ms is not None else "TIMEOUT"
+              errs = d.get("console_errors") or []
+              print("| Metric | Value |")
+              print("| :--- | :--- |")
+              print(f"| **Status** | **{ok_str}** (`{d.get('ready_via')}`) |")
+              print(f"| **Time to Ready** | `{t_disp}` |")
+              print(f"| **WebGL2 MAX_VARYING_VECTORS** | `{d.get('max_varying_vectors')}` |")
+              print(f"| **WebGL2 MAX_TEXTURE_SIZE** | `{d.get('max_texture_size')}` |")
+              print(f"| **WebGL2 Renderer** | `{d.get('webgl_renderer')}` |")
+              print(f"| **Last Stage** | `{d.get('last_stage')}` |")
+              print(f"| **Console / Page Errors** | `{len(errs)}` |")
+              if errs:
+                  print("")
+                  print("<details><summary>Captured Console/Page Errors</summary>")
+                  print("")
+                  print("```text")
+                  for line in errs[:30]:
+                      print(line)
+                  print("```")
+                  print("</details>")
+          PY
+
+          exit "$SMOKE_RC"
 
       - name: Upload CaoNguyen-Web-Ultra Artifact
         uses: actions/upload-artifact@v4

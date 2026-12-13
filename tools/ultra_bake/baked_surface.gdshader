@@ -1,13 +1,14 @@
-// Pre-baked HD-2D architectural & prop surface shader V3 (100% gl_compatibility / WebGL2).
+// Pre-baked HD-2D architectural & prop surface shader V4 (100% gl_compatibility / WebGL2).
 // Collapses ~280+ surface/concrete/ext_surf/paver/hex/arch/flora ShaderMaterials into ONE shared ShaderMaterial via:
 //   1. Pre-computed planar object-space UV stored in vertex UV, and material palette index stored in UV2.x.
-//   2. 7-row float32 RGBA Palette LUT fetched ONCE PER VERTEX in vertex() (texelFetch rows 0,1,2,3,5,6) and passed
-//      through 6 flat varyings (row 4 = emission is fetched per-pixel ONLY when the material emits).
+//   2. 7-row float32 RGBA Palette LUT (tiny, always cache-resident): rows 5 & 6 (atlas rect, texel density,
+//      special mode, emit flag, m_id) are fetched ONCE per vertex into 2 flat vec4 outputs; rows 0..3 (colors +
+//      rough/spec/bump/moss) and row 4 (emission, only when v_r6.z > 0.5) are texelFetch'ed in fragment().
 //   3. Single pat_super_atlas RGBA8 lookup via exact integer texelFetch (0% atlas border bleeding, 100% crisp Nearest).
 //   4. 0 per-pixel vnoise: macro variation comes from the baked tile alpha (big = pt.a).
 //   5. special_mode == 3: full pre-baked sRGB albedo tile (paver / hex paver / arch / flora surface) decoded to linear.
 //   6. Distance LOD: cotangent dFdx/dFdy bump only when bump > 0.02 and dist < 9.0m (dist_sq < 81.0).
-// Varying budget: 6 flat vec4 (LUT rows) + 1 vec4 (wpos.xyz + world normal y) = 7 user slots (WebGL2 min 15 total).
+// Varying budget: 3 user vec4 (2 flat LUT slots + 1 world pos/normal.y), well below WebGL2 MAX_VARYING_VECTORS = 15.
 shader_type spatial;
 render_mode cull_back;
 #include "res://hd2d/shaders/common.gdshaderinc"
@@ -15,29 +16,21 @@ render_mode cull_back;
 uniform sampler2D pat_atlas : filter_nearest, repeat_disable;
 uniform sampler2D palette_lut : filter_nearest, repeat_disable;
 
-varying vec4 v_r0; // c0_lin.rgb, rough
-varying vec4 v_r1; // c1_lin.rgb, spec
-varying vec4 v_r2; // c2_lin.rgb, bump
-varying vec4 v_r3; // c3_lin.rgb, moss
-varying vec4 v_r5; // atlas_x, atlas_y, tile_w, tile_h
-varying vec4 v_r6; // texel_v, special_mode, has_emit_flag (0/1), 0
-varying vec3 wpos;
-varying vec3 wnrm;
+varying flat vec4 v_r5; // atlas_x, atlas_y, tile_w, tile_h
+varying flat vec4 v_r6; // texel_v, special_mode, has_emit (0/1), float(m_id)
+varying vec4 v_wpos_up; // wpos.xyz, wnrm.y
 
 void vertex() {
-	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 raw_wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	wnrm = dot(raw_wn, raw_wn) > 1e-12 ? normalize(raw_wn) : vec3(0.0, 1.0, 0.0);
+	vec3 wnrm = dot(raw_wn, raw_wn) > 1e-12 ? normalize(raw_wn) : vec3(0.0, 1.0, 0.0);
+	v_wpos_up = vec4(wpos, wnrm.y);
 
 	int m_id = max(int(floor(UV2.x + 0.5)), 0);
-	v_r0 = texelFetch(palette_lut, ivec2(m_id, 0), 0);
-	v_r1 = texelFetch(palette_lut, ivec2(m_id, 1), 0);
-	v_r2 = texelFetch(palette_lut, ivec2(m_id, 2), 0);
-	v_r3 = texelFetch(palette_lut, ivec2(m_id, 3), 0);
 	v_r5 = texelFetch(palette_lut, ivec2(m_id, 5), 0);
 	vec4 r6 = texelFetch(palette_lut, ivec2(m_id, 6), 0);
 	float emis_v = texelFetch(palette_lut, ivec2(m_id, 4), 0).a;
-	v_r6 = vec4(r6.x, r6.y, (emis_v > 0.001) ? 1.0 : 0.0, 0.0);
+	v_r6 = vec4(r6.x, r6.y, (emis_v > 0.001) ? 1.0 : 0.0, float(m_id));
 }
 
 void cotangent(vec3 N, vec3 p, vec2 uv, out vec3 T, out vec3 B) {
@@ -55,18 +48,24 @@ void cotangent(vec3 N, vec3 p, vec2 uv, out vec3 T, out vec3 B) {
 }
 
 void fragment() {
+	vec3 wpos = v_wpos_up.xyz;
 	if (CAMERA_POSITION_WORLD.y < water_level && wpos.y < water_level) {
 		discard;
 	}
 
-	vec3 c0 = v_r0.rgb;
-	float rough_v = v_r0.a;
-	vec3 c1 = v_r1.rgb;
-	float spec_v = v_r1.a;
-	vec3 c2 = v_r2.rgb;
-	float bump_v = v_r2.a;
-	vec3 c3 = v_r3.rgb;
-	float moss_v = v_r3.a;
+	int m_id = max(int(floor(v_r6.w + 0.5)), 0);
+	vec4 r0 = texelFetch(palette_lut, ivec2(m_id, 0), 0);
+	vec4 r1 = texelFetch(palette_lut, ivec2(m_id, 1), 0);
+	vec4 r2 = texelFetch(palette_lut, ivec2(m_id, 2), 0);
+	vec4 r3 = texelFetch(palette_lut, ivec2(m_id, 3), 0);
+	vec3 c0 = r0.rgb;
+	float rough_v = r0.a;
+	vec3 c1 = r1.rgb;
+	float spec_v = r1.a;
+	vec3 c2 = r2.rgb;
+	float bump_v = r2.a;
+	vec3 c3 = r3.rgb;
+	float moss_v = r3.a;
 
 	ivec2 atlas_off = ivec2(int(floor(v_r5.x + 0.5)), int(floor(v_r5.y + 0.5)));
 	ivec2 t_sz = max(ivec2(int(floor(v_r5.z + 0.5)), int(floor(v_r5.w + 0.5))), ivec2(1));
@@ -94,7 +93,7 @@ void fragment() {
 		col = ramp4(pt.r + (big - 0.5) * 0.12, c0, c1, c2, c3);
 	}
 
-	float up = clamp(wnrm.y, 0.0, 1.0);
+	float up = clamp(v_wpos_up.w, 0.0, 1.0);
 	if (moss_v > 0.001) {
 		if (pt.a > 1.0 - moss_v * (0.3 + up * 0.6)) {
 			col = ramp4(
@@ -133,8 +132,7 @@ void fragment() {
 		}
 	}
 
-	if (v_r6.z > 0.001) {
-		int m_id = max(int(floor(UV2.x + 0.5)), 0);
+	if (v_r6.z > 0.5) {
 		vec4 r4 = texelFetch(palette_lut, ivec2(m_id, 4), 0);
 		EMISSION = r4.rgb * r4.a * (0.7 + 0.6 * pt.r);
 	}

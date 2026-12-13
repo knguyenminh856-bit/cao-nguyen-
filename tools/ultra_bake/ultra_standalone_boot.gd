@@ -65,11 +65,18 @@ var _joy_vec: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
-	var t0 := Time.get_ticks_usec()
+	var t0: int = Time.get_ticks_usec()
+	var force_sync_cli: bool = false
 	for arg in OS.get_cmdline_user_args():
-		var sa := String(arg)
+		var sa: String = String(arg)
 		if sa == "--no-hud" or sa == "--bench" or sa.begins_with("--shot="):
 			hud_on = false
+			force_sync_cli = true
+	for arg in OS.get_cmdline_args():
+		var sa2: String = String(arg)
+		if sa2 == "--no-hud" or sa2 == "--bench" or sa2.begins_with("--shot="):
+			hud_on = false
+			force_sync_cli = true
 
 	RenderingServer.global_shader_parameter_set("wind_dir", Vector2(0.85, 0.52).normalized())
 	RenderingServer.global_shader_parameter_set("water_level", -1000.0)
@@ -79,11 +86,15 @@ func _ready() -> void:
 	_setup_sun()
 	_setup_camera()
 	_apply_lighting(0.0)
-	_load_baked_campus()
-	_setup_hud()
 
-	cold_load_ms = float(Time.get_ticks_usec() - t0) / 1000.0
-	print("[ULTRA_BOOT] Loaded in %.2f ms (MSAA=OFF, Ortho 1-Pass Shadow %.0fm, Glow=OFF, Sky=AUTOMATIC)" % [cold_load_ms, SHADOW_DISTANCES[scale_level]])
+	if not OS.has_feature("web") or force_sync_cli:
+		_load_baked_campus()
+		_setup_hud()
+		cold_load_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+		print("[ULTRA_BOOT] Loaded in %.2f ms (MSAA=OFF, Ortho 1-Pass Shadow %.0fm, Glow=OFF, Sky=AUTOMATIC)" % [cold_load_ms, SHADOW_DISTANCES[scale_level]])
+	else:
+		_setup_hud()
+		_staged_web_boot(t0)
 
 
 ## Giữ nguyên chữ ký cũ cho benchmark_before_after.gd: true -> nấc 0.75x, false -> nấc 1.0x.
@@ -234,6 +245,152 @@ func _load_baked_campus() -> void:
 		if inst != null:
 			inst.queue_free()
 	push_error("[ULTRA_BOOT] Failed to load both ULTRA_SCN_PATH and FALLBACK_SCN_PATH!")
+
+
+func _js_stage(text: String, pct: int) -> void:
+	if not OS.has_feature("web"):
+		return
+	var clamped_pct: int = clampi(pct, 0, 100)
+	var cmd: String = "window.__ultraBootStage && window.__ultraBootStage(%s, %d)" % [JSON.stringify(text), clamped_pct]
+	JavaScriptBridge.eval(cmd, true)
+
+
+func _js_ready() -> void:
+	if not OS.has_feature("web"):
+		return
+	JavaScriptBridge.eval("window.__ultraBootReady && window.__ultraBootReady()", true)
+
+
+func _js_error(msg: String) -> void:
+	if not OS.has_feature("web"):
+		return
+	var safe_msg: String = JSON.stringify(msg)
+	var cmd: String = "window.__ultraBootError ? window.__ultraBootError(%s) : console.error(%s)" % [safe_msg, safe_msg]
+	JavaScriptBridge.eval(cmd, true)
+
+
+func _collect_geometry_nodes(node: Node, out_nodes: Array[GeometryInstance3D], out_vis: Array[bool]) -> void:
+	if node is GeometryInstance3D:
+		var gi: GeometryInstance3D = node as GeometryInstance3D
+		out_nodes.append(gi)
+		out_vis.append(gi.visible)
+		gi.visible = false
+	for child in node.get_children():
+		_collect_geometry_nodes(child, out_nodes, out_vis)
+
+
+func _staged_web_boot(t0_usec: int) -> void:
+	_js_stage("Đang nạp khuôn viên 5%", 5)
+	await get_tree().process_frame
+
+	var target_path: String = ""
+	var candidates: Array[String] = [ULTRA_SCN_PATH, FALLBACK_SCN_PATH]
+	for scn_path in candidates:
+		if ResourceLoader.exists(scn_path):
+			target_path = scn_path
+			break
+
+	if target_path == "":
+		var miss_err: String = "[ULTRA_BOOT] Không tìm thấy gói cảnh đã bake trong .pck!"
+		push_error(miss_err)
+		_js_error(miss_err)
+		return
+
+	var packed: PackedScene = null
+	var req_err: Error = ResourceLoader.load_threaded_request(target_path, "PackedScene")
+	if req_err == OK:
+		var prog: Array = []
+		var last_disp_pct: int = -1
+		var last_ratio: float = -1.0
+		var stalled_frames: int = 0
+		while true:
+			prog.clear()
+			var st: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(target_path, prog)
+			if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				var ratio: float = clampf(float(prog[0]), 0.0, 1.0) if prog.size() > 0 else 0.0
+				if absf(ratio - last_ratio) < 0.0001:
+					stalled_frames += 1
+				else:
+					last_ratio = ratio
+					stalled_frames = 0
+				var disp_pct: int = 5 + int(round(ratio * 40.0))
+				var load_pct_100: int = int(round(ratio * 100.0))
+				if disp_pct != last_disp_pct:
+					last_disp_pct = disp_pct
+					_js_stage("Đang nạp khuôn viên %d%%" % load_pct_100, disp_pct)
+				if stalled_frames >= 90:
+					_js_stage("Đang hoàn tất nạp khuôn viên...", 42)
+					await get_tree().process_frame
+					var forced_res: Resource = ResourceLoader.load_threaded_get(target_path)
+					packed = forced_res as PackedScene
+					break
+				await get_tree().process_frame
+			elif st == ResourceLoader.THREAD_LOAD_LOADED:
+				var loaded_res: Resource = ResourceLoader.load_threaded_get(target_path)
+				packed = loaded_res as PackedScene
+				break
+			else:
+				break
+
+	if packed == null:
+		_js_stage("Đang nạp khuôn viên...", 42)
+		await get_tree().process_frame
+		packed = load(target_path) as PackedScene
+
+	if packed == null and target_path != FALLBACK_SCN_PATH and ResourceLoader.exists(FALLBACK_SCN_PATH):
+		packed = load(FALLBACK_SCN_PATH) as PackedScene
+
+	if packed == null:
+		var load_err: String = "[ULTRA_BOOT] Không thể nạp PackedScene trên WebGL2: " + target_path
+		push_error(load_err)
+		_js_error(load_err)
+		return
+
+	_js_stage("Đang dựng cây cảnh 3D...", 45)
+	await get_tree().process_frame
+
+	var inst: Node = packed.instantiate()
+	if not (inst is Node3D):
+		if inst != null:
+			inst.queue_free()
+		var type_err: String = "[ULTRA_BOOT] Scene gốc không phải Node3D!"
+		push_error(type_err)
+		_js_error(type_err)
+		return
+
+	_campus_node = inst as Node3D
+	var geo_nodes: Array[GeometryInstance3D] = []
+	var geo_orig_vis: Array[bool] = []
+	_collect_geometry_nodes(_campus_node, geo_nodes, geo_orig_vis)
+
+	add_child(_campus_node)
+	_actor = _campus_node.get_node_or_null("NguoiTest1m7") as Node3D
+	if _actor == null:
+		_actor = _campus_node.find_child("NguoiTest1m7", true, false) as Node3D
+
+	await get_tree().process_frame
+
+	var total_geo: int = geo_nodes.size()
+	var batch_size: int = 6
+	var idx: int = 0
+	while idx < total_geo:
+		var end_idx: int = mini(idx + batch_size, total_geo)
+		while idx < end_idx:
+			var gi: GeometryInstance3D = geo_nodes[idx]
+			if is_instance_valid(gi):
+				gi.visible = geo_orig_vis[idx]
+			idx += 1
+		var compile_pct: int = 45 + int(round((float(idx) / float(maxi(total_geo, 1))) * 53.0))
+		_js_stage("Biên dịch shader %d/%d" % [idx, total_geo], compile_pct)
+		await RenderingServer.frame_post_draw
+
+	_js_stage("Hoàn tất vào trường...", 100)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	cold_load_ms = float(Time.get_ticks_usec() - t0_usec) / 1000.0
+	print("[ULTRA_BOOT] READY staged_ms=%.0f" % cold_load_ms)
+	_js_ready()
 
 
 func _setup_hud() -> void:
