@@ -23,9 +23,6 @@ void vertex() {
 
 void fragment() {
 	vec3 wpos = v_wpos_up.xyz;
-	if (CAMERA_POSITION_WORLD.y < water_level && wpos.y < water_level) {
-		discard;
-	}
 	vec2 uv = clamp((wpos.xz - bounds_min) * bounds_inv_size, vec2(0.00025), vec2(0.99975));
 	vec3 col = texture(albedo_tex, uv).rgb;
 

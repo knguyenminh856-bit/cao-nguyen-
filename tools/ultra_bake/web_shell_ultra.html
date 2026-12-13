@@ -25,6 +25,8 @@
 			display: block;
 			width: 100vw;
 			height: 100dvh;
+			image-rendering: pixelated;
+			image-rendering: crisp-edges;
 			touch-action: none;
 			-webkit-touch-callout: none;
 			user-select: none;
@@ -601,6 +603,31 @@
 					if (progressPct) progressPct.textContent = '...';
 				},
 			};
+		}());
+	</script>
+
+	<script>
+		(function () {
+			try {
+				const rawDpr = Number(window.devicePixelRatio) || 1;
+				const isCoarse = (typeof window.matchMedia === 'function') && window.matchMedia('(pointer: coarse)').matches;
+				const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+				const isMobile = isCoarse || /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+				if (isMobile) {
+					Object.defineProperty(window, 'devicePixelRatio', {
+						get: () => 1.0,
+						configurable: true,
+					});
+				} else {
+					const desktopDpr = Math.min(rawDpr || 1, 1.25);
+					Object.defineProperty(window, 'devicePixelRatio', {
+						get: () => desktopDpr,
+						configurable: true,
+					});
+				}
+			} catch (e) {
+				console.warn('[ultra] devicePixelRatio cap skipped:', e);
+			}
 		}());
 	</script>
 

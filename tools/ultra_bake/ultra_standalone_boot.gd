@@ -1,9 +1,9 @@
 extends Node3D
 ## Scene khởi động siêu tốc cho bản đóng gói Cao Nguyên Ultra (.pck Web & Windows 64-bit).
 ## - Nạp trực tiếp res://build_baked/truong_cao_nguyen_ultra.scn (< 0.2 s, 0 chạy sinh mesh thủ tục).
-## - Ánh sáng Golden Hour / Night + Environment ACES Filmic chuẩn HD-2D:
-##   MSAA_DISABLED, Sky AUTOMATIC radiance 32, REFLECTION_SOURCE_DISABLED, Glow TẮT mặc định (ảnh sắc nét, -1 pass blur),
-##   SHADOW_ORTHOGONAL 1-pass + Shadow Atlas 1024/1024/512 + HARD (52 m @1.0x / 40 m @0.75x / 32 m @0.60x).
+## - Ánh sáng Golden Hour / Night + Environment ACES Filmic chuẩn HD-2D (khóa cố định tránh ANGLE recompile shader):
+##   MSAA_DISABLED, Sky INCREMENTAL radiance 32, AMBIENT_SOURCE_COLOR, REFLECTION_SOURCE_DISABLED, Fog DEPTH cố định, Glow TẮT,
+##   SHADOW_ORTHOGONAL 1-pass + Shadow Atlas 1024/512/512 + HARD (46 m @1.0x / 32 m @0.75x / 22 m @0.60x).
 ## - Tương thích 100% điều khiển đi bộ 1.70 m (NguoiTest1m7: WASD/chuột + cảm ứng điện thoại mượt gọn),
 ##   nút quay vòng 3 nấc ✨ Sắc Nét (1.0x) -> ⚡ Mượt (0.75x) -> 🚀 Siêu Tốc (0.60x) và bộ đếm FPS / Draw Calls / RAM trực tiếp.
 
@@ -40,7 +40,8 @@ var ultra_fast_scale: bool = false
 var scale_level: int = 0 # 0 = 1.0x, 1 = 0.75x, 2 = 0.60x
 
 const SCALE_FACTORS: Array[float] = [1.0, 0.75, 0.60]
-const SHADOW_DISTANCES: Array[float] = [52.0, 40.0, 32.0]
+const SHADOW_DISTANCES: Array[float] = [46.0, 32.0, 22.0]
+const CAM_FAR_LEVELS: Array[float] = [165.0, 128.0, 96.0]
 const SCALE_LABELS: Array[String] = ["✨ Sắc Nét (1.0x)", "⚡ Mượt (0.75x)", "🚀 Siêu Tốc (0.60x)"]
 const SCALE_TAGS: Array[String] = ["1.0x", "0.75x", "0.60x"]
 var cold_load_ms: float = 0.0
@@ -81,7 +82,10 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("wind_dir", Vector2(0.85, 0.52).normalized())
 	RenderingServer.global_shader_parameter_set("water_level", -1000.0)
 
-	_configure_viewport_ultra(false)
+	if OS.has_feature("web") and not force_sync_cli:
+		if DisplayServer.is_touchscreen_available() or OS.has_feature("web_android") or OS.has_feature("web_ios"):
+			scale_level = 2
+	_apply_scale_level(scale_level)
 	_setup_environment()
 	_setup_sun()
 	_setup_camera()
@@ -91,7 +95,7 @@ func _ready() -> void:
 		_load_baked_campus()
 		_setup_hud()
 		cold_load_ms = float(Time.get_ticks_usec() - t0) / 1000.0
-		print("[ULTRA_BOOT] Loaded in %.2f ms (MSAA=OFF, Ortho 1-Pass Shadow %.0fm, Glow=OFF, Sky=AUTOMATIC)" % [cold_load_ms, SHADOW_DISTANCES[scale_level]])
+		print("[ULTRA_BOOT] Loaded in %.2f ms (MSAA=OFF, Ortho 1-Pass Shadow %.0fm, Glow=OFF, Sky=INCREMENTAL)" % [cold_load_ms, SHADOW_DISTANCES[scale_level]])
 	else:
 		_setup_hud()
 		_staged_web_boot(t0)
@@ -129,20 +133,15 @@ func _apply_scale_level(level: int) -> void:
 	if scale_level == 0:
 		RenderingServer.directional_shadow_atlas_set_size(1024, true)
 		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
-		shadow_dist = 52.0
+		shadow_dist = 46.0
 	elif scale_level == 1:
-		RenderingServer.directional_shadow_atlas_set_size(1024, true)
-		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
-		shadow_dist = 40.0
-	else:
 		RenderingServer.directional_shadow_atlas_set_size(512, true)
 		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
 		shadow_dist = 32.0
-	if env != null:
-		env.glow_enabled = false
-		env.fog_enabled = scale_level == 0
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if scale_level == 0 else Environment.AMBIENT_SOURCE_COLOR
-		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	else:
+		RenderingServer.directional_shadow_atlas_set_size(512, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
+		shadow_dist = 22.0
 	if sun != null:
 		sun.directional_shadow_max_distance = shadow_dist
 	if _btn_scale != null:
@@ -157,9 +156,9 @@ func _setup_environment() -> void:
 	sky_mat.shader = SKY_SHADER
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
-	sky.process_mode = Sky.PROCESS_MODE_AUTOMATIC
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	# Glow TẮT mặc định: cắt trọn chuỗi blur mip toàn màn hình (~50 ms/frame trên GPU di động), giữ ảnh pixel sắc nét.
@@ -219,7 +218,7 @@ func _setup_camera() -> void:
 	cam.name = "UltraCamera3D"
 	cam.fov = fov
 	cam.near = 0.25
-	cam.far = 420.0
+	cam.far = 320.0
 	cam.current = true
 	add_child(cam)
 	_update_orbit_camera()
@@ -367,11 +366,14 @@ func _staged_web_boot(t0_usec: int) -> void:
 	_actor = _campus_node.get_node_or_null("NguoiTest1m7") as Node3D
 	if _actor == null:
 		_actor = _campus_node.find_child("NguoiTest1m7", true, false) as Node3D
+	if _actor != null:
+		_actor.set_process(false)
+		_actor.set_process_unhandled_input(false)
 
 	await get_tree().process_frame
 
 	var total_geo: int = geo_nodes.size()
-	var batch_size: int = 6
+	var batch_size: int = 24
 	var idx: int = 0
 	while idx < total_geo:
 		var end_idx: int = mini(idx + batch_size, total_geo)
@@ -383,6 +385,10 @@ func _staged_web_boot(t0_usec: int) -> void:
 		var compile_pct: int = 45 + int(round((float(idx) / float(maxi(total_geo, 1))) * 53.0))
 		_js_stage("Biên dịch shader %d/%d" % [idx, total_geo], compile_pct)
 		await RenderingServer.frame_post_draw
+
+	if _actor != null and is_instance_valid(_actor):
+		_actor.set_process(true)
+		_actor.set_process_unhandled_input(true)
 
 	_js_stage("Hoàn tất vào trường...", 100)
 	await get_tree().process_frame
@@ -597,6 +603,10 @@ func _cam_fwd_from(y_deg: float, p_deg: float) -> Vector3:
 func _update_orbit_camera() -> void:
 	if cam == null:
 		return
+	if not _has_cam_pose and _actor != null and int(_actor.get("walk_mode")) != 0:
+		cam.far = CAM_FAR_LEVELS[scale_level]
+	else:
+		cam.far = 320.0
 	if _has_cam_pose and not _cam_pose_pos.is_equal_approx(_cam_pose_look):
 		cam.fov = fov
 		cam.near = 0.10
@@ -640,12 +650,14 @@ func _unhandled_input(e: InputEvent) -> void:
 		if sd.index == _joy_touch_idx and _joy_base != null:
 			_update_joystick(sd.position, _joy_base.global_position + _joy_base.size * 0.5)
 		elif sd.index == _look_touch_idx:
+			var rel_x: float = clampf(sd.relative.x, -60.0, 60.0)
+			var rel_y: float = clampf(sd.relative.y, -60.0, 60.0)
 			if in_walk and _actor != null:
-				_actor.set("_look_yaw", float(_actor.get("_look_yaw")) - sd.relative.x * 0.0045)
-				_actor.set("_look_pitch", clampf(float(_actor.get("_look_pitch")) - sd.relative.y * 0.0038, -1.25, 1.25))
+				_actor.set("_look_yaw", float(_actor.get("_look_yaw")) - rel_x * 0.0045)
+				_actor.set("_look_pitch", clampf(float(_actor.get("_look_pitch")) - rel_y * 0.0038, -1.25, 1.25))
 			else:
-				yaw_deg += sd.relative.x * 0.28
-				pitch_deg = clampf(pitch_deg + sd.relative.y * 0.22, 7.0, 85.0)
+				yaw_deg += rel_x * 0.28
+				pitch_deg = clampf(pitch_deg + rel_y * 0.22, 7.0, 85.0)
 		return
 
 	# Điều khiển chuột Toàn Cảnh khi walk_mode == 0
@@ -691,6 +703,11 @@ func _process(delta: float) -> void:
 		_apply_lighting(night)
 
 	var cur_mode := int(_actor.get("walk_mode")) if _actor != null else 0
+	if cam != null:
+		if not _has_cam_pose and _actor != null and cur_mode != 0:
+			cam.far = CAM_FAR_LEVELS[scale_level]
+		else:
+			cam.far = 320.0
 	if _touch_box != null:
 		_touch_box.visible = hud_on and (cur_mode != 0)
 	_sync_mode_button_text(cur_mode)

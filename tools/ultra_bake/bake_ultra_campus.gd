@@ -41,22 +41,22 @@ const SPORTS_COURT_MIN := Vector2(-81.0, -30.5)
 const SPORTS_COURT_SIZE := Vector2(36.0, 46.5)
 const SPORTS_COURT_TEX_SIZE := Vector2i(1024, 1323)
 
-# HLOD 2 tầng cho blueprint MultiMesh (V4)
+# HLOD 2 tầng cho blueprint MultiMesh (V7)
 const HLOD_MIN_BP_TRIS := 180
-const HLOD_SWITCH_DIST := 14.0
-const LOD0_MIN_EDGE := 0.018
-const LOD1_MIN_EDGE := 0.22
-const LOD1_FOLIAGE_KEEP_OF_9 := 2
-const LOD1_FOLIAGE_GROW := 1.40
+const HLOD_SWITCH_DIST := 10.0
+const LOD0_MIN_EDGE := 0.032
+const LOD1_MIN_EDGE := 0.26
+const LOD1_FOLIAGE_KEEP_OF_9 := 1
+const LOD1_FOLIAGE_GROW := 1.62
 
-# Ngưỡng HLOD lưới tĩnh 4x3 (V5: 4 tầng + lọc bụi < 0.025m)
+# Ngưỡng HLOD lưới tĩnh 4x3 (V7: 4 tầng + lọc bụi < 0.025m, bảo toàn chữ cổng trường >= 0.005m)
 const TIER_MACRO_EDGE := 0.56
 const TIER_STRUCT_EDGE := 0.28
 const TIER_DETAIL_EDGE := 0.14
 const TIER_DUST_MIN_EDGE := 0.025
-const TIER_STRUCT_VIS_END := 85.0
-const TIER_DETAIL_VIS_END := 26.0
-const TIER_MICRO_VIS_END := 12.0
+const TIER_STRUCT_VIS_END := 68.0
+const TIER_DETAIL_VIS_END := 22.0
+const TIER_MICRO_VIS_END := 10.0
 
 const TREE_SHADOW_MIN_HEIGHT := 2.6
 
@@ -684,7 +684,7 @@ func _save_lossless_portable_tex(img: Image, save_path: String) -> Texture2D:
 
 func _run_bake() -> void:
 	var t0_usec := Time.get_ticks_usec()
-	print("[ULTRA_BAKE] Starting Cloud AOT Bake V5 for Truong Cao Nguyen...")
+	print("[ULTRA_BAKE] Starting Cloud AOT Bake V7 for Truong Cao Nguyen...")
 	_prepare_bake_globals()
 
 	var abs_baked := ProjectSettings.globalize_path(BAKED_DIR)
@@ -1118,18 +1118,33 @@ func _build_and_save_pat_super_atlas() -> void:
 func _finalize_palette_lut_texture() -> void:
 	var n_mats: int = maxi(1, _palette_entries.size())
 	var lut_w: int = _next_pow2(maxi(16, n_mats))
-	var lut_img := Image.create_empty(lut_w, 7, false, Image.FORMAT_RGBAF)
+	var lut_img := Image.create_empty(lut_w, 8, false, Image.FORMAT_RGBA8)
 	lut_img.fill(Color(0.0, 0.0, 0.0, 0.0))
 
 	for idx in range(_palette_entries.size()):
 		var p_info: Dictionary = _palette_entries[idx]
-		lut_img.set_pixel(idx, 0, p_info["r0"] as Color)
-		lut_img.set_pixel(idx, 1, p_info["r1"] as Color)
-		lut_img.set_pixel(idx, 2, p_info["r2"] as Color)
-		lut_img.set_pixel(idx, 3, p_info["r3"] as Color)
-		lut_img.set_pixel(idx, 4, p_info["r4"] as Color)
-		lut_img.set_pixel(idx, 5, p_info["r5"] as Color)
-		lut_img.set_pixel(idx, 6, p_info["r6"] as Color)
+		var r0: Color = p_info["r0"] as Color
+		var r1: Color = p_info["r1"] as Color
+		var r2: Color = p_info["r2"] as Color
+		var r3: Color = p_info["r3"] as Color
+		var r4: Color = p_info["r4"] as Color
+		var r5: Color = p_info["r5"] as Color
+		var r6: Color = p_info["r6"] as Color
+		lut_img.set_pixel(idx, 0, Color(clampf(r0.r, 0.0, 1.0), clampf(r0.g, 0.0, 1.0), clampf(r0.b, 0.0, 1.0), clampf(r0.a, 0.0, 1.0)))
+		lut_img.set_pixel(idx, 1, Color(clampf(r1.r, 0.0, 1.0), clampf(r1.g, 0.0, 1.0), clampf(r1.b, 0.0, 1.0), clampf(r1.a, 0.0, 1.0)))
+		lut_img.set_pixel(idx, 2, Color(clampf(r2.r, 0.0, 1.0), clampf(r2.g, 0.0, 1.0), clampf(r2.b, 0.0, 1.0), clampf(r2.a, 0.0, 1.0)))
+		lut_img.set_pixel(idx, 3, Color(clampf(r3.r, 0.0, 1.0), clampf(r3.g, 0.0, 1.0), clampf(r3.b, 0.0, 1.0), clampf(r3.a, 0.0, 1.0)))
+		lut_img.set_pixel(idx, 4, Color(clampf(r4.r, 0.0, 1.0), clampf(r4.g, 0.0, 1.0), clampf(r4.b, 0.0, 1.0), clampf(r4.a / 4.0, 0.0, 1.0)))
+		var ax: int = clampi(int(round(r5.r)), 0, 65535)
+		var ay: int = clampi(int(round(r5.g)), 0, 65535)
+		lut_img.set_pixel(idx, 5, Color8(ax >> 8, ax & 255, ay >> 8, ay & 255))
+		var tw: int = clampi(int(round(r5.b)), 1, 65535)
+		var th: int = clampi(int(round(r5.a)), 1, 65535)
+		lut_img.set_pixel(idx, 6, Color8(tw >> 8, tw & 255, th >> 8, th & 255))
+		var texel_i: int = clampi(int(round(r6.r)), 1, 255)
+		var sm_i: int = clampi(int(round(r6.g)), 0, 255)
+		var emit_b: int = 255 if r4.a > 0.001 else 0
+		lut_img.set_pixel(idx, 7, Color8(texel_i, sm_i, emit_b, 0))
 
 	var lut_tex := ImageTexture.create_from_image(lut_img)
 	var lut_path: String = BAKED_DIR + "/palette_lut.res"
@@ -1139,7 +1154,7 @@ func _finalize_palette_lut_texture() -> void:
 	var loaded_lut := ResourceLoader.load(lut_path, "ImageTexture", ResourceLoader.CACHE_MODE_REPLACE) as ImageTexture
 	var final_lut: Texture2D = loaded_lut if loaded_lut != null else lut_tex
 	_shared_baked_surf_mat.set_shader_parameter("palette_lut", final_lut)
-	print("[ULTRA_BAKE] Built palette_lut.res (%dx7 RGBAF, %d material palettes -> 1 shared ShaderMaterial)" % [
+	print("[ULTRA_BAKE] Built palette_lut.res (%dx8 RGBA8, %d material palettes -> 1 shared ShaderMaterial)" % [
 		lut_w, _palette_entries.size()
 	])
 
@@ -3296,9 +3311,9 @@ func _build_blueprint_multimeshes(bp_groups: Array[Dictionary], holder: Node3D) 
 			if _is_outdoor_landmark_prop(rep_node) or blueprint_max_dim > 2.4:
 				vis_end = 0.0
 			elif blueprint_max_dim < 1.1:
-				vis_end = 38.0
+				vis_end = 26.0
 			else:
-				vis_end = 80.0
+				vis_end = 54.0
 
 		# Gom cụm thích ứng (V5): ít node / vùng hẹp -> 1 cụm; vừa -> 2x2; nhiều -> 3x2 (giảm multimesh_nodes)
 		var min_x: float = INF
@@ -3545,6 +3560,18 @@ func _order_materials_opaque_first(mat_dict: Dictionary) -> Array[Material]:
 	return out
 
 
+func _is_gate_mesh(mi: Node) -> bool:
+	var cur: Node = mi
+	for _step in range(7):
+		if cur == null:
+			break
+		var nm: String = String(cur.name)
+		if nm.contains("KhungCongHangRao") or nm.contains("CongTruong"):
+			return true
+		cur = cur.get_parent()
+	return false
+
+
 func _build_spatial_chunks(
 	meshes: Array[MeshInstance3D],
 	multimeshes: Array[MultiMeshInstance3D],
@@ -3577,6 +3604,8 @@ func _build_spatial_chunks(
 		var mname := String(mi.name).to_lower()
 		var force_ground_node := sec == "Terrain" or mname.contains("matsanduong") or mname.contains("glass") or mname.contains("aomesh")
 		var mi_casts_shadow := (mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF) and (sec != "CayXanhTruong")
+		var is_gate_node := _is_gate_mesh(mi)
+		var min_edge_cut: float = 0.005 if is_gate_node else TIER_DUST_MIN_EDGE
 
 		var local_scale := Vector3(xf.basis.x.length(), xf.basis.y.length(), xf.basis.z.length())
 		var det := xf.basis.determinant()
@@ -3659,7 +3688,7 @@ func _build_spatial_chunks(
 				if (w1 - w0).cross(w2 - w0).length_squared() < 1e-10:
 					continue
 				var max_edge := maxf(w0.distance_to(w1), maxf(w1.distance_to(w2), w2.distance_to(w0)))
-				if max_edge < TIER_DUST_MIN_EDGE:
+				if max_edge < min_edge_cut:
 					continue
 
 				var tier: String = "macro"
@@ -3676,7 +3705,7 @@ func _build_spatial_chunks(
 				else:
 					if max_edge >= TIER_MACRO_EDGE:
 						tier = "macro" if mi_casts_shadow else "ground"
-					elif max_edge >= TIER_STRUCT_EDGE:
+					elif is_gate_node or max_edge >= TIER_STRUCT_EDGE:
 						tier = "struct"
 					elif max_edge >= TIER_DETAIL_EDGE:
 						tier = "detail"
